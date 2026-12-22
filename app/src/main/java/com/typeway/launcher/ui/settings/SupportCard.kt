@@ -7,7 +7,6 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.typeway.launcher.R
 import com.typeway.launcher.data.SupportLinkKind
 import com.typeway.launcher.data.SupportLinks
+import com.typeway.launcher.ui.theme.LocalAppDarkTheme
 
 private val SupportLightSurface = Color(0xFFFFF7CC)
 private val SupportLightBorder = Color(0xFFEBD071)
@@ -71,7 +71,7 @@ fun SupportCard(
     onCollapsedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalAppDarkTheme.current
     val surfaceColor = if (dark) SupportDarkSurface else SupportLightSurface
     val borderColor = if (dark) SupportDarkBorder else SupportLightBorder
     val textColor = if (dark) SupportDarkText else SupportLightText

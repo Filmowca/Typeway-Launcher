@@ -1,5 +1,6 @@
 package com.typeway.launcher.ui.settings
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,9 +23,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Label
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +35,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -51,6 +56,7 @@ import com.typeway.launcher.R
 import com.typeway.launcher.data.AppCustomization
 import com.typeway.launcher.data.AppEntry
 import com.typeway.launcher.search.SearchNormalizer
+import com.typeway.launcher.security.rememberHiddenAppsUnlockRequest
 import com.typeway.launcher.ui.components.AppIcon
 import com.typeway.launcher.ui.home.EditAliasesDialog
 
@@ -58,14 +64,118 @@ import com.typeway.launcher.ui.home.EditAliasesDialog
 fun HiddenAppsManagerRoute(viewModel: LauncherViewModel) {
     val apps by viewModel.apps.collectAsStateWithLifecycle()
     val customization by viewModel.customization.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val noLockMessage = stringResource(R.string.hidden_apps_auth_no_lock)
+    val failedMessage = stringResource(R.string.hidden_apps_auth_failed)
 
-    HiddenAppsManagerScreen(
-        apps = apps,
-        customization = customization,
-        onBack = viewModel::closeHiddenAppsManager,
-        onSetAliases = viewModel::setAppAliases,
-        onToggleHidden = viewModel::toggleAppHidden,
+    // Never flash the hidden-apps list before a configured biometric gate resolves.
+    var unlocked by remember { mutableStateOf(false) }
+    val requestUnlock = rememberHiddenAppsUnlockRequest(
+        onUnlocked = { unlocked = true },
+        onFailure = { noDeviceLock ->
+            Toast.makeText(
+                context,
+                if (noDeviceLock) noLockMessage else failedMessage,
+                Toast.LENGTH_SHORT,
+            ).show()
+        },
     )
+
+    LaunchedEffect(settings.hiddenAppsBiometricEnabled, unlocked) {
+        if (settings.hiddenAppsBiometricEnabled && !unlocked) {
+            requestUnlock()
+        }
+    }
+
+    if (settings.hiddenAppsBiometricEnabled && !unlocked) {
+        HiddenAppsLockedScreen(
+            onBack = viewModel::closeHiddenAppsManager,
+            onUnlock = requestUnlock,
+        )
+    } else {
+        HiddenAppsManagerScreen(
+            apps = apps,
+            customization = customization,
+            secretPhrase = settings.hiddenAppsSecretPhrase,
+            biometricEnabled = settings.hiddenAppsBiometricEnabled,
+            onSecretPhraseChange = viewModel::setHiddenAppsSecretPhrase,
+            onBiometricChange = viewModel::setHiddenAppsBiometricEnabled,
+            onBack = viewModel::closeHiddenAppsManager,
+            onSetAliases = viewModel::setAppAliases,
+            onToggleHidden = viewModel::toggleAppHidden,
+        )
+    }
+}
+
+@Composable
+private fun HiddenAppsLockedScreen(
+    onBack: () -> Unit,
+    onUnlock: () -> Unit,
+) {
+    BackHandler(onBack = onBack)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.back),
+                    tint = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+            Text(
+                text = stringResource(R.string.hidden_apps_manager_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 32.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    imageVector = Icons.Filled.Lock,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(48.dp),
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                Text(
+                    text = stringResource(R.string.hidden_apps_locked_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.hidden_apps_locked_message),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(modifier = Modifier.height(18.dp))
+                Button(onClick = onUnlock, shape = RoundedCornerShape(50)) {
+                    Text(text = stringResource(R.string.hidden_apps_unlock_button))
+                }
+            }
+        }
+    }
 }
 
 /** Manage hidden apps and custom aliases/tags for every installed app. */
@@ -73,6 +183,10 @@ fun HiddenAppsManagerRoute(viewModel: LauncherViewModel) {
 fun HiddenAppsManagerScreen(
     apps: List<AppEntry>,
     customization: AppCustomization,
+    secretPhrase: String,
+    biometricEnabled: Boolean,
+    onSecretPhraseChange: (String) -> Unit,
+    onBiometricChange: (Boolean) -> Unit,
     onBack: () -> Unit,
     onSetAliases: (componentKey: String, rawInput: String) -> Unit,
     onToggleHidden: (componentKey: String) -> Unit,
@@ -128,6 +242,29 @@ fun HiddenAppsManagerScreen(
             )
         }
 
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+        ) {
+            OutlinedTextField(
+                value = secretPhrase,
+                onValueChange = onSecretPhraseChange,
+                label = { Text(text = stringResource(R.string.hidden_apps_secret_phrase_label)) },
+                supportingText = { Text(text = stringResource(R.string.hidden_apps_secret_phrase_hint)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            SettingsToggleRow(
+                title = stringResource(R.string.hidden_apps_biometric_title),
+                description = stringResource(R.string.hidden_apps_biometric_summary),
+                checked = biometricEnabled,
+                onCheckedChange = onBiometricChange,
+            )
+            SettingsDivider()
+            Spacer(modifier = Modifier.height(6.dp))
+        }
+
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
@@ -149,7 +286,8 @@ fun HiddenAppsManagerScreen(
         if (filteredApps.isEmpty()) {
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
+                    .weight(1f)
                     .padding(horizontal = 32.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -162,7 +300,9 @@ fun HiddenAppsManagerScreen(
             }
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {

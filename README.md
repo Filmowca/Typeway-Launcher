@@ -44,6 +44,19 @@ copying, modifying, redistributing or commercial use without written permission 
   permission): previous / play-pause / next and tap-to-open-player, toggleable in Settings → Home.
 - **Permissions & Status hub** with live ON/OFF chips and one-tap deep links for default launcher,
   APK update installs, Calendar, Contacts, Local Files, Notification Access and Accessibility Service.
+- **True bottom-up search results**: the #1 match, calculator result or web search fallback is
+  anchored directly above the search bar & keyboard, with tonal highlight + `↵` Enter hint, quick
+  system actions (flashlight, Wi-Fi, Bluetooth, battery, sound, display, apps, settings), and group
+  headers above contacts/files in reverse layout.
+- **Keyboard ergonomics**: hide keyboard on opening All Apps and while scrolling results, Enter opens
+  the top result — all configurable in Settings → Keyboard & Search.
+- **Appearance**: Material You + six pastel palettes (Sage, Lavender, Peach, Sky, Sand, Blush),
+  Monochrome, System/Light/Dark theme, AMOLED true black, Home text color (Auto/Light/Dark),
+  At a Glance alignment, clock font weight and tactile haptics.
+- **Hidden apps quick access**: customizable secret search phrase (`#tajne` by default) with optional
+  framework BiometricPrompt / device-credential protection before revealing hidden apps.
+- **A–Z drawer top strip** (Recently installed / Most used / Off), A–Z alphabet rail with tactile
+  ticks, and swipe-up-to-drawer gesture.
 
 ### At a Glance
 - **Local calendar events** via `CalendarContract` — strictly opt-in: enable in Settings, choose
@@ -120,7 +133,7 @@ apps" permission if needed, and opens the system package installer.
 
 Releases are created automatically by GitHub Actions on every push to `main` (and on `v*` tags or
 manual `workflow_dispatch` runs). The workflow extracts `versionName` from
-`app/build.gradle.kts` (currently `v0.6.0`), decodes the release keystore from `KEYSTORE_BASE64`,
+`app/build.gradle.kts` (currently `v0.7.0`), decodes the release keystore from `KEYSTORE_BASE64`,
 builds and signature-verifies `app-release.apk` with `apksigner` (failing fast if it is missing,
 unsigned or debug-signed), publishes `typeway-v<version>-release.apk`, and cleans up the decoded
 keystore with `if: always()`. Without signing secrets it validates an unsigned release build and

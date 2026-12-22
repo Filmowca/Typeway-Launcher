@@ -29,4 +29,6 @@ data class AppEntry(
     val userHandle: UserHandle? = null,
     /** True when [icon] was loaded from the selected external icon pack. */
     val iconFromPack: Boolean = false,
+    /** Package firstInstallTime (epoch ms) from PackageManager, used by the A–Z top strip. */
+    val firstInstallTime: Long = 0L,
 )

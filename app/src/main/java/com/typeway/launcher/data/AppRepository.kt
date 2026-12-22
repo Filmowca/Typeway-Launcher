@@ -181,6 +181,13 @@ class AppRepository(context: Context) {
 
         val entries = ArrayList<AppEntry>()
         val seenIds = HashSet<String>()
+        val firstInstallTimes = HashMap<String, Long>()
+        fun installTimeFor(packageName: String): Long = firstInstallTimes.getOrPut(packageName) {
+            runCatching {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(packageName, 0).firstInstallTime
+            }.getOrDefault(0L)
+        }
 
         for (user in profiles) {
             val userSerial = runCatching { userManager?.getSerialNumberForUser(user) }.getOrNull()
@@ -228,6 +235,7 @@ class AppRepository(context: Context) {
                     userSerialNumber = userSerial,
                     userHandle = user,
                     iconFromPack = packIcon != null,
+                    firstInstallTime = installTimeFor(component.packageName),
                 )
             }
         }
@@ -291,6 +299,7 @@ class AppRepository(context: Context) {
                         userSerialNumber = primarySerial,
                         userHandle = primaryUser,
                         iconFromPack = packIcon != null,
+                        firstInstallTime = installTimeFor(component.packageName),
                     )
                 }
             }

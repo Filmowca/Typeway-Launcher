@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -61,6 +62,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,10 +75,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -110,26 +116,40 @@ import com.typeway.launcher.media.NowPlayingState
 import com.typeway.launcher.search.ContactEntry
 import com.typeway.launcher.search.FileEntry
 import com.typeway.launcher.search.InlineCalculator
+import com.typeway.launcher.search.HiddenAppsAccess
 import com.typeway.launcher.search.InlineResult
+import com.typeway.launcher.search.SearchOrderInput
+import com.typeway.launcher.search.SearchOrderPlanner
+import com.typeway.launcher.search.SearchResultGroup
+import com.typeway.launcher.search.SearchSlot
+import com.typeway.launcher.search.SystemActionId
+import com.typeway.launcher.search.SystemActionMatch
+import com.typeway.launcher.search.SystemActionsProvider
 import com.typeway.launcher.search.WebSearch
 import com.typeway.launcher.search.WebSearchEngine
+import com.typeway.launcher.security.rememberHiddenAppsUnlockRequest
 import com.typeway.launcher.ui.components.AppIcon
+import com.typeway.launcher.ui.components.rememberTypewayHaptics
 import com.typeway.launcher.ui.home.AddToFolderDialog
 import com.typeway.launcher.ui.home.AppDrawerOverlay
 import com.typeway.launcher.ui.home.AppContextMenuSheet
 import com.typeway.launcher.ui.home.AtAGlanceSection
-import com.typeway.launcher.ui.home.ContactsResultGroup
+import com.typeway.launcher.ui.home.ContactSearchResultRow
 import com.typeway.launcher.ui.home.EditAliasesDialog
 import com.typeway.launcher.ui.home.FavoriteDisplayItem
 import com.typeway.launcher.ui.home.FavoriteItemActionsSheet
 import com.typeway.launcher.ui.home.FavoritesIdleZone
-import com.typeway.launcher.ui.home.FilesResultGroup
+import com.typeway.launcher.ui.home.FileSearchResultRow
 import com.typeway.launcher.ui.home.FolderSheet
 import com.typeway.launcher.ui.home.HomeQuickMenuSheet
+import com.typeway.launcher.ui.home.SearchGroupLabel
+import com.typeway.launcher.ui.home.SystemActionResultRow
 import com.typeway.launcher.ui.home.TextInputDialog
 import com.typeway.launcher.ui.home.WidgetOptionsSheet
 import com.typeway.launcher.ui.home.WidgetsTopArea
 import com.typeway.launcher.ui.system.OverlayBackHandler
+import com.typeway.launcher.ui.theme.LocalHomeOverlayPalette
+import com.typeway.launcher.ui.theme.rememberHomeOverlayPalette
 import com.typeway.launcher.weather.WeatherError
 import com.typeway.launcher.weather.WeatherMode
 import com.typeway.launcher.weather.WeatherSnapshot
@@ -162,31 +182,40 @@ fun HomeRoute(
     val isLaunching by viewModel.isLaunching.collectAsStateWithLifecycle()
     val nowPlaying by viewModel.nowPlaying.collectAsStateWithLifecycle()
     val homeActionTick by viewModel.homeActionTick.collectAsStateWithLifecycle()
+    val flashlightOn by viewModel.flashlightOn.collectAsStateWithLifecycle()
+    val hiddenAppsUnlocked by viewModel.hiddenAppsUnlocked.collectAsStateWithLifecycle()
+    val aToZTopStripApps by viewModel.aToZTopStripApps.collectAsStateWithLifecycle()
+    val homeOverlayPalette = rememberHomeOverlayPalette(settings.homeTextColor)
 
-    HomeScreen(
-        viewModel = viewModel,
-        settings = settings,
-        query = query,
-        results = results,
-        contactResults = contactResults,
-        fileResults = fileResults,
-        whatsappAvailable = whatsappAvailable,
-        apps = apps,
-        favorites = favorites,
-        customization = customization,
-        calendarEvents = calendarEvents,
-        calendarPermissionGranted = calendarPermissionGranted,
-        weather = weather,
-        weatherLoading = weatherLoading,
-        weatherError = weatherError,
-        isLaunching = isLaunching,
-        nowPlaying = nowPlaying,
-        homeActionTick = homeActionTick,
-        rootOverlayOpen = rootOverlayOpen,
-        homeResetTick = homeResetTick,
-        onAddWidget = onAddWidget,
-        modifier = modifier,
-    )
+    CompositionLocalProvider(LocalHomeOverlayPalette provides homeOverlayPalette) {
+        HomeScreen(
+            viewModel = viewModel,
+            settings = settings,
+            query = query,
+            results = results,
+            contactResults = contactResults,
+            fileResults = fileResults,
+            whatsappAvailable = whatsappAvailable,
+            apps = apps,
+            favorites = favorites,
+            customization = customization,
+            calendarEvents = calendarEvents,
+            calendarPermissionGranted = calendarPermissionGranted,
+            weather = weather,
+            weatherLoading = weatherLoading,
+            weatherError = weatherError,
+            isLaunching = isLaunching,
+            nowPlaying = nowPlaying,
+            homeActionTick = homeActionTick,
+            flashlightOn = flashlightOn,
+            hiddenAppsUnlocked = hiddenAppsUnlocked,
+            aToZTopStripApps = aToZTopStripApps,
+            rootOverlayOpen = rootOverlayOpen,
+            homeResetTick = homeResetTick,
+            onAddWidget = onAddWidget,
+            modifier = modifier,
+        )
+    }
 }
 
 private data class FolderSheetRequest(
@@ -219,6 +248,9 @@ fun HomeScreen(
     isLaunching: Boolean,
     nowPlaying: NowPlayingState?,
     homeActionTick: Int,
+    flashlightOn: Boolean,
+    hiddenAppsUnlocked: Boolean,
+    aToZTopStripApps: List<AppEntry>,
     rootOverlayOpen: Boolean,
     homeResetTick: Int,
     onAddWidget: (String?) -> Unit,
@@ -230,9 +262,17 @@ fun HomeScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val currentOnResume by rememberUpdatedState(viewModel::onResume)
-    val haptics = LocalHapticFeedback.current
+    val typewayHaptics = rememberTypewayHaptics()
     val imeVisible = WindowInsets.isImeVisible
     val shortcutsState by viewModel.shortcutsState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val calculatorCopiedMessage = stringResource(R.string.calculator_copied_to_clipboard)
+    val noAppMessage = stringResource(R.string.files_no_app_to_open)
+    val quickActionUnavailableMessage = stringResource(R.string.quick_action_unavailable)
+    val flashlightUnavailableMessage = stringResource(R.string.quick_action_flashlight_unavailable)
+    val hiddenAuthNoLockMessage = stringResource(R.string.hidden_apps_auth_no_lock)
+    val hiddenAuthFailedMessage = stringResource(R.string.hidden_apps_auth_failed)
 
     // --- Overlay state (sheets, dialogs). While any overlay is open we pause keyboard lock. ---
     var folderSheetRequest by remember { mutableStateOf<FolderSheetRequest?>(null) }
@@ -261,6 +301,14 @@ fun HomeScreen(
         keyboardController?.hide()
     }
 
+    fun openAppDrawer() {
+        if (settings.hideKeyboardOnAllApps) {
+            focusManager.clearFocus()
+            keyboardController?.hide()
+        }
+        showAzDrawer = true
+    }
+
     fun clearOverlayStates() {
         folderSheetRequest = null
         appMenuApp = null
@@ -287,7 +335,9 @@ fun HomeScreen(
 
     fun closeDrawerAndRestoreKeyboard() {
         showAzDrawer = false
-        closeOverlayAndRestoreKeyboard()
+        if (settings.hideKeyboardOnAllApps) {
+            closeOverlayAndRestoreKeyboard()
+        }
     }
 
     // Pressing the system Home button while Typeway is already showing closes any open sheet.
@@ -321,8 +371,7 @@ fun HomeScreen(
 
             HomeButtonAction.OPEN_AZ_DRAWER -> {
                 clearOverlayStates()
-                prepareOverlay()
-                showAzDrawer = true
+                openAppDrawer()
             }
 
             HomeButtonAction.NOTHING -> Unit
@@ -423,6 +472,29 @@ fun HomeScreen(
         }
     }
 
+    val swipeUpForDrawerModifier = Modifier.pointerInput(anyOverlayOpen, query.isNotBlank()) {
+        if (anyOverlayOpen || query.isNotBlank()) return@pointerInput
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val pointerId = down.id
+            val startX = down.position.x
+            val startY = down.position.y
+            val threshold = SWIPE_OPEN_DRAWER_THRESHOLD.toPx()
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                if (!change.pressed) break
+                val dx = change.position.x - startX
+                val dy = change.position.y - startY
+                if (dy < -threshold && abs(dy) > abs(dx) * 1.2f) {
+                    openAppDrawer()
+                    break
+                }
+                if (abs(dx) > threshold && abs(dx) > abs(dy)) break
+            }
+        }
+    }
+
     val drawerApps = remember(apps, customization) {
         apps.filter { it.id !in customization.hiddenKeys }
     }
@@ -470,6 +542,135 @@ fun HomeScreen(
         shortcutsState?.appId == shortcutTargetApp.id &&
         shortcutsState?.loading == true
 
+    val inlineResult = remember(query) { InlineCalculator.evaluate(query) }
+    val quickActionMatches = remember(query, settings.quickActionsEnabled) {
+        if (settings.quickActionsEnabled) {
+            SystemActionsProvider.match(query, limit = QUICK_ACTION_RESULT_LIMIT)
+        } else {
+            emptyList()
+        }
+    }
+    val webSearchUrl = remember(settings.webSearchEngine, query) {
+        WebSearch.searchUrl(settings.webSearchEngine, query)
+    }
+    val searchPlan = remember(
+        query,
+        results,
+        quickActionMatches,
+        contactResults,
+        fileResults,
+        inlineResult,
+        webSearchUrl,
+    ) {
+        SearchOrderPlanner.plan(
+            SearchOrderInput(
+                hasCalculator = inlineResult != null,
+                appIds = results.map { it.id },
+                quickActionIds = quickActionMatches.map { it.action.name },
+                exactQuickActionId = quickActionMatches.firstOrNull { it.exact }?.action?.name,
+                contactIds = contactResults.map { it.contactId.toString() },
+                fileIds = fileResults.map { it.uri },
+                hasWebFallback = webSearchUrl != null,
+            ),
+        )
+    }
+    val appsByIdSearch = remember(results) { results.associateBy { it.id } }
+    val quickMatchesById = remember(quickActionMatches) {
+        quickActionMatches.associateBy { it.action.name }
+    }
+    val contactsById = remember(contactResults) { contactResults.associateBy { it.contactId.toString() } }
+    val filesByUri = remember(fileResults) { fileResults.associateBy { it.uri } }
+
+    fun copyCalculatorResult(result: InlineResult) {
+        clipboard.setText(AnnotatedString(result.clipboardValue))
+        Toast.makeText(context, calculatorCopiedMessage, Toast.LENGTH_SHORT).show()
+        typewayHaptics.confirm()
+    }
+
+    fun performQuickAction(action: SystemActionId) {
+        val success = if (action == SystemActionId.FLASHLIGHT) {
+            viewModel.toggleFlashlight()
+        } else {
+            viewModel.performSystemAction(action)
+        }
+        if (success) {
+            if (action == SystemActionId.FLASHLIGHT) {
+                typewayHaptics.confirm()
+            } else {
+                typewayHaptics.contextClick()
+                focusManager.clearFocus()
+                keyboardController?.hide()
+            }
+        } else {
+            Toast.makeText(
+                context,
+                if (action == SystemActionId.FLASHLIGHT) flashlightUnavailableMessage else quickActionUnavailableMessage,
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
+
+    fun executeTopSearchResult() {
+        if (!settings.enterLaunchesTopResult) return
+        val top = searchPlan.firstOrNull() ?: return
+        when (top) {
+            SearchSlot.Calculator -> inlineResult?.let { copyCalculatorResult(it) }
+            is SearchSlot.App -> appsByIdSearch[top.id]?.let { app ->
+                focusManager.clearFocus()
+                viewModel.launchApp(app)
+            }
+
+            is SearchSlot.QuickAction -> quickMatchesById[top.id]?.let { match ->
+                performQuickAction(match.action)
+            }
+
+            is SearchSlot.Contact -> contactsById[top.id]?.let { contact ->
+                viewModel.openContactCard(contact)
+            }
+
+            is SearchSlot.File -> filesByUri[top.id]?.let { file ->
+                if (!viewModel.openIndexedFile(file)) {
+                    Toast.makeText(context, noAppMessage, Toast.LENGTH_SHORT).show()
+                }
+            }
+
+            SearchSlot.WebFallback -> webSearchUrl?.let { url -> viewModel.openWebUrl(url) }
+            is SearchSlot.GroupHeader -> Unit
+        }
+    }
+
+    // Hidden apps secret phrase: trigger biometric/PIN unlock once per phrase entry when enabled.
+    val secretQueryActive = HiddenAppsAccess.matchesSecretPhrase(query, settings.hiddenAppsSecretPhrase)
+    var hiddenAuthPromptedForQuery by remember { mutableStateOf<String?>(null) }
+    val requestHiddenUnlock = rememberHiddenAppsUnlockRequest(
+        onUnlocked = { viewModel.unlockHiddenApps() },
+        onFailure = { noDeviceLock ->
+            Toast.makeText(
+                context,
+                if (noDeviceLock) hiddenAuthNoLockMessage else hiddenAuthFailedMessage,
+                Toast.LENGTH_SHORT,
+            ).show()
+            hiddenAuthPromptedForQuery = null
+            viewModel.clearQuery()
+        },
+    )
+    val currentRequestHiddenUnlock by rememberUpdatedState(requestHiddenUnlock)
+    LaunchedEffect(
+        query,
+        settings.hiddenAppsSecretPhrase,
+        settings.hiddenAppsBiometricEnabled,
+        hiddenAppsUnlocked,
+    ) {
+        if (secretQueryActive && settings.hiddenAppsBiometricEnabled && !hiddenAppsUnlocked) {
+            if (hiddenAuthPromptedForQuery != query) {
+                hiddenAuthPromptedForQuery = query
+                currentRequestHiddenUnlock()
+            }
+        } else if (!secretQueryActive) {
+            hiddenAuthPromptedForQuery = null
+        }
+    }
+
     val isSearching = query.isNotBlank()
     val showTopArea = !isSearching && (
         settings.showAtAGlance ||
@@ -498,7 +699,7 @@ fun HomeScreen(
                     if (!anyOverlayOpen) {
                         detectTapGestures(
                             onLongPress = {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                typewayHaptics.longPress()
                                 prepareOverlay()
                                 showHomeMenu = true
                             },
@@ -513,7 +714,8 @@ fun HomeScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .imePadding()
-                .then(swipeDownToHideModifier),
+                .then(swipeDownToHideModifier)
+                .then(swipeUpForDrawerModifier),
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val maxTopHeight = (maxHeight * 0.56f).coerceAtLeast(180.dp)
@@ -581,11 +783,23 @@ fun HomeScreen(
                         if (searching) {
                             SearchModeContent(
                                 query = query,
-                                results = results,
-                                contactResults = contactResults,
-                                fileResults = fileResults,
+                                plan = searchPlan,
+                                inlineResult = inlineResult,
+                                appsById = appsByIdSearch,
+                                quickMatchesById = quickMatchesById,
+                                contactsById = contactsById,
+                                filesByUri = filesByUri,
+                                webSearchUrl = webSearchUrl,
                                 webEngine = settings.webSearchEngine,
                                 whatsappAvailable = whatsappAvailable,
+                                flashlightOn = flashlightOn,
+                                showEnterHint = settings.enterLaunchesTopResult,
+                                hideKeyboardOnScroll = settings.hideKeyboardOnScroll && settings.allowHidingKeyboard,
+                                imeVisible = imeVisible,
+                                onHideKeyboard = {
+                                    focusManager.clearFocus()
+                                    keyboardController?.hide()
+                                },
                                 onLaunchApp = { app ->
                                     focusManager.clearFocus()
                                     viewModel.launchApp(app)
@@ -594,6 +808,8 @@ fun HomeScreen(
                                     prepareOverlay()
                                     appMenuApp = app
                                 },
+                                onOpenQuickAction = { match -> performQuickAction(match.action) },
+                                onCopyCalculator = { result -> copyCalculatorResult(result) },
                                 onOpenWebUrl = viewModel::openWebUrl,
                                 onOpenContact = viewModel::openContactCard,
                                 onCallContact = viewModel::dialContact,
@@ -610,6 +826,7 @@ fun HomeScreen(
                                 showLabels = settings.showFavoriteLabels,
                                 onLaunchApp = { app -> viewModel.launchApp(app) },
                                 onOpenFolder = { folderItem ->
+                                    typewayHaptics.contextClick()
                                     prepareOverlay()
                                     folderSheetRequest = FolderSheetRequest(folderItem.folder.id, startEditing = false)
                                 },
@@ -628,23 +845,14 @@ fun HomeScreen(
                     SearchBar(
                         query = query,
                         onQueryChange = viewModel::onQueryChange,
-                        onSearchAction = {
-                            val topMatch = results.firstOrNull()
-                            if (topMatch != null) {
-                                focusManager.clearFocus()
-                                viewModel.launchApp(topMatch)
-                            }
-                        },
+                        onSearchAction = { executeTopSearchResult() },
                         onClear = {
                             viewModel.clearQuery()
                             runCatching { focusRequester.requestFocus() }
                             keyboardController?.show()
                         },
                         onSettingsClick = openSettingsAction,
-                        onAppsClick = {
-                            prepareOverlay()
-                            showAzDrawer = true
-                        },
+                        onAppsClick = { openAppDrawer() },
                         onSearchBarTap = {
                             scope.launch {
                                 runCatching { focusRequester.requestFocus() }
@@ -665,6 +873,8 @@ fun HomeScreen(
         if (showAzDrawer) {
             AppDrawerOverlay(
                 apps = drawerApps,
+                topStripApps = aToZTopStripApps,
+                topStripMode = settings.aToZTopStripMode,
                 onLaunchApp = { app ->
                     showAzDrawer = false
                     viewModel.launchApp(app)
@@ -694,7 +904,10 @@ fun HomeScreen(
                 folderApps = folderApps,
                 allApps = apps,
                 initialEditing = activeFolderRequest.startEditing,
-                onDismiss = { closeOverlayAndRestoreKeyboard() },
+                onDismiss = {
+                    typewayHaptics.contextClick()
+                    closeOverlayAndRestoreKeyboard()
+                },
                 onLaunchApp = { app ->
                     closeOverlayForLaunch()
                     viewModel.launchApp(app)
@@ -938,13 +1151,24 @@ fun HomeScreen(
 @Composable
 private fun SearchModeContent(
     query: String,
-    results: List<AppEntry>,
-    contactResults: List<ContactEntry>,
-    fileResults: List<FileEntry>,
+    plan: List<SearchSlot>,
+    inlineResult: InlineResult?,
+    appsById: Map<String, AppEntry>,
+    quickMatchesById: Map<String, SystemActionMatch>,
+    contactsById: Map<String, ContactEntry>,
+    filesByUri: Map<String, FileEntry>,
+    webSearchUrl: String?,
     webEngine: WebSearchEngine,
     whatsappAvailable: Boolean,
+    flashlightOn: Boolean,
+    showEnterHint: Boolean,
+    hideKeyboardOnScroll: Boolean,
+    imeVisible: Boolean,
+    onHideKeyboard: () -> Unit,
     onLaunchApp: (AppEntry) -> Unit,
     onLongPressApp: (AppEntry) -> Unit,
+    onOpenQuickAction: (SystemActionMatch) -> Unit,
+    onCopyCalculator: (InlineResult) -> Unit,
     onOpenWebUrl: (String) -> Unit,
     onOpenContact: (ContactEntry) -> Unit,
     onCallContact: (ContactEntry) -> Unit,
@@ -953,11 +1177,6 @@ private fun SearchModeContent(
     onOpenFile: (FileEntry) -> Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val inlineResult = remember(query) { InlineCalculator.evaluate(query) }
-    val context = LocalContext.current
-    val noAppMessage = stringResource(R.string.files_no_app_to_open)
-    val hasAnyResults = results.isNotEmpty() || contactResults.isNotEmpty() || fileResults.isNotEmpty()
-
     Column(modifier = modifier.fillMaxSize()) {
         if (webEngine != WebSearchEngine.OFF) {
             WebSearchPillsRow(
@@ -967,43 +1186,45 @@ private fun SearchModeContent(
             )
         }
 
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        ) {
-            when {
-                hasAnyResults -> SearchResultsList(
-                    results = results,
-                    contactResults = contactResults,
-                    fileResults = fileResults,
-                    whatsappAvailable = whatsappAvailable,
-                    onLaunchApp = onLaunchApp,
-                    onLongPressApp = onLongPressApp,
-                    onOpenContact = onOpenContact,
-                    onCallContact = onCallContact,
-                    onSmsContact = onSmsContact,
-                    onWhatsAppContact = onWhatsAppContact,
-                    onOpenFile = { file ->
-                        if (!onOpenFile(file)) {
-                            Toast.makeText(context, noAppMessage, Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                )
-
-                inlineResult == null -> NoResults(query = query)
-                else -> Unit
-            }
-        }
-
-        if (inlineResult != null) {
-            InlineCalculatorCard(
-                result = inlineResult,
+        if (plan.isNotEmpty()) {
+            SearchResultsList(
+                query = query,
+                plan = plan,
+                inlineResult = inlineResult,
+                appsById = appsById,
+                quickMatchesById = quickMatchesById,
+                contactsById = contactsById,
+                filesByUri = filesByUri,
+                webSearchUrl = webSearchUrl,
+                webEngine = webEngine,
+                whatsappAvailable = whatsappAvailable,
+                flashlightOn = flashlightOn,
+                showEnterHint = showEnterHint,
+                hideKeyboardOnScroll = hideKeyboardOnScroll,
+                imeVisible = imeVisible,
+                onHideKeyboard = onHideKeyboard,
+                onLaunchApp = onLaunchApp,
+                onLongPressApp = onLongPressApp,
+                onOpenQuickAction = onOpenQuickAction,
+                onCopyCalculator = onCopyCalculator,
+                onOpenWebUrl = onOpenWebUrl,
+                onOpenContact = onOpenContact,
+                onCallContact = onCallContact,
+                onSmsContact = onSmsContact,
+                onWhatsAppContact = onWhatsAppContact,
+                onOpenFile = onOpenFile,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 4.dp, bottom = 6.dp),
+                    .weight(1f)
+                    .fillMaxWidth(),
             )
+        } else {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            ) {
+                NoResults(query = query)
+            }
         }
     }
 }
@@ -1086,21 +1307,28 @@ private fun WebSearchPill(
 @Composable
 private fun InlineCalculatorCard(
     result: InlineResult,
+    isTopMatch: Boolean,
+    showEnterHint: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val clipboard = LocalClipboardManager.current
-    val context = LocalContext.current
-    val copiedMessage = stringResource(R.string.calculator_copied_to_clipboard)
+    val containerColor = if (isTopMatch) {
+        MaterialTheme.colorScheme.secondaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f)
+    }
+    val contentColor = if (isTopMatch) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
 
     Surface(
-        onClick = {
-            clipboard.setText(AnnotatedString(result.clipboardValue))
-            Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
-        },
+        onClick = onClick,
         modifier = modifier,
         shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        color = containerColor,
+        contentColor = contentColor,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -1125,7 +1353,7 @@ private fun InlineCalculatorCard(
                 Text(
                     text = result.expression,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f),
+                    color = contentColor.copy(alpha = 0.75f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1141,15 +1369,24 @@ private fun InlineCalculatorCard(
             Icon(
                 imageVector = Icons.Filled.ContentCopy,
                 contentDescription = stringResource(R.string.calculator_copy),
-                tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
+                tint = contentColor.copy(alpha = 0.8f),
                 modifier = Modifier.size(20.dp),
             )
+            if (isTopMatch && showEnterHint) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.search_enter_indicator),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = contentColor.copy(alpha = 0.75f),
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun NoResults(query: String, modifier: Modifier = Modifier) {
+    val palette = LocalHomeOverlayPalette.current
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -1159,12 +1396,8 @@ private fun NoResults(query: String, modifier: Modifier = Modifier) {
         Text(
             text = stringResource(R.string.no_results, query.trim()),
             style = MaterialTheme.typography.bodyLarge.copy(
-                color = Color.White.copy(alpha = 0.9f),
-                shadow = androidx.compose.ui.graphics.Shadow(
-                    color = Color.Black.copy(alpha = 0.55f),
-                    offset = androidx.compose.ui.geometry.Offset(0f, 2f),
-                    blurRadius = 8f,
-                ),
+                color = palette.textColor.copy(alpha = 0.92f),
+                shadow = palette.shadow,
             ),
             textAlign = TextAlign.Center,
         )
@@ -1173,55 +1406,228 @@ private fun NoResults(query: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun SearchResultsList(
-    results: List<AppEntry>,
-    contactResults: List<ContactEntry>,
-    fileResults: List<FileEntry>,
+    query: String,
+    plan: List<SearchSlot>,
+    inlineResult: InlineResult?,
+    appsById: Map<String, AppEntry>,
+    quickMatchesById: Map<String, SystemActionMatch>,
+    contactsById: Map<String, ContactEntry>,
+    filesByUri: Map<String, FileEntry>,
+    webSearchUrl: String?,
+    webEngine: WebSearchEngine,
     whatsappAvailable: Boolean,
+    flashlightOn: Boolean,
+    showEnterHint: Boolean,
+    hideKeyboardOnScroll: Boolean,
+    imeVisible: Boolean,
+    onHideKeyboard: () -> Unit,
     onLaunchApp: (AppEntry) -> Unit,
     onLongPressApp: (AppEntry) -> Unit,
+    onOpenQuickAction: (SystemActionMatch) -> Unit,
+    onCopyCalculator: (InlineResult) -> Unit,
+    onOpenWebUrl: (String) -> Unit,
     onOpenContact: (ContactEntry) -> Unit,
     onCallContact: (ContactEntry) -> Unit,
     onSmsContact: (ContactEntry) -> Unit,
     onWhatsAppContact: (ContactEntry) -> Unit,
-    onOpenFile: (FileEntry) -> Unit,
+    onOpenFile: (FileEntry) -> Boolean,
     modifier: Modifier = Modifier,
 ) {
-    // reverseLayout = true anchors results to the bottom: index 0 (#1 app match) sits directly
-    // above the search bar/thumb, with contact and file groups stacked cleanly above apps.
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        reverseLayout = true,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        itemsIndexed(
-            items = results,
-            key = { _, app -> app.id },
-        ) { index, app ->
-            AppResultRow(
-                app = app,
-                isTopMatch = index == 0,
-                onClick = { onLaunchApp(app) },
-                onLongClick = { onLongPressApp(app) },
-            )
+    val context = LocalContext.current
+    val noAppMessage = stringResource(R.string.files_no_app_to_open)
+    val listState = rememberLazyListState()
+
+    // Always keep index 0 (the #1 match / calculator / web fallback) anchored above the keyboard.
+    LaunchedEffect(query) {
+        if (plan.isNotEmpty()) {
+            runCatching { listState.scrollToItem(0) }
         }
-        if (contactResults.isNotEmpty()) {
-            item(key = "contacts_group") {
-                ContactsResultGroup(
-                    contacts = contactResults,
-                    whatsappAvailable = whatsappAvailable,
-                    onOpenContact = onOpenContact,
-                    onCall = onCallContact,
-                    onSms = onSmsContact,
-                    onWhatsApp = onWhatsAppContact,
-                )
+    }
+
+    val currentHideOnScroll by rememberUpdatedState(hideKeyboardOnScroll)
+    val currentImeVisible by rememberUpdatedState(imeVisible)
+    val currentOnHideKeyboard by rememberUpdatedState(onHideKeyboard)
+    val hideKeyboardOnScrollConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (currentHideOnScroll && currentImeVisible && abs(available.y) > 0f) {
+                    currentOnHideKeyboard()
+                }
+                return Offset.Zero
             }
         }
-        if (fileResults.isNotEmpty()) {
-            item(key = "files_group") {
-                FilesResultGroup(
-                    files = fileResults,
-                    onOpenFile = onOpenFile,
+    }
+
+    // reverseLayout = true anchors index 0 at the very bottom immediately above the search bar and
+    // keyboard; higher indices stack upwards (#2, #3, quick actions, contacts, files, web fallback).
+    LazyColumn(
+        state = listState,
+        modifier = modifier
+            .fillMaxSize()
+            .nestedScroll(hideKeyboardOnScrollConnection),
+        reverseLayout = true,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.Bottom),
+    ) {
+        itemsIndexed(
+            items = plan,
+            key = { _, slot -> searchSlotKey(slot) },
+        ) { index, slot ->
+            when (slot) {
+                SearchSlot.Calculator -> inlineResult?.let { result ->
+                    InlineCalculatorCard(
+                        result = result,
+                        isTopMatch = index == 0,
+                        showEnterHint = showEnterHint && index == 0,
+                        onClick = { onCopyCalculator(result) },
+                    )
+                }
+
+                is SearchSlot.App -> appsById[slot.id]?.let { app ->
+                    AppResultRow(
+                        app = app,
+                        isTopMatch = slot.isTopMatch,
+                        showEnterHint = showEnterHint && slot.isTopMatch,
+                        onClick = { onLaunchApp(app) },
+                        onLongClick = { onLongPressApp(app) },
+                    )
+                }
+
+                is SearchSlot.QuickAction -> quickMatchesById[slot.id]?.let { match ->
+                    SystemActionResultRow(
+                        match = match,
+                        flashlightOn = flashlightOn,
+                        isTopMatch = slot.isTopMatch,
+                        showEnterHint = showEnterHint && slot.isTopMatch,
+                        onClick = { onOpenQuickAction(match) },
+                    )
+                }
+
+                is SearchSlot.Contact -> contactsById[slot.id]?.let { contact ->
+                    ContactSearchResultRow(
+                        contact = contact,
+                        whatsappAvailable = whatsappAvailable,
+                        onOpenContact = { onOpenContact(contact) },
+                        onCall = { onCallContact(contact) },
+                        onSms = { onSmsContact(contact) },
+                        onWhatsApp = { onWhatsAppContact(contact) },
+                    )
+                }
+
+                is SearchSlot.File -> filesByUri[slot.id]?.let { file ->
+                    FileSearchResultRow(
+                        file = file,
+                        onClick = {
+                            if (!onOpenFile(file)) {
+                                Toast.makeText(context, noAppMessage, Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                    )
+                }
+
+                is SearchSlot.GroupHeader -> {
+                    val labelRes = when (slot.group) {
+                        SearchResultGroup.QUICK_ACTIONS -> R.string.search_group_actions
+                        SearchResultGroup.CONTACTS -> R.string.search_group_contacts
+                        SearchResultGroup.FILES -> R.string.search_group_files
+                    }
+                    SearchGroupLabel(
+                        text = stringResource(labelRes),
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+
+                SearchSlot.WebFallback -> if (webSearchUrl != null) {
+                    WebSearchFallbackRow(
+                        query = query,
+                        engine = webEngine,
+                        isTopMatch = index == 0,
+                        showEnterHint = showEnterHint && index == 0,
+                        onClick = { onOpenWebUrl(webSearchUrl) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun searchSlotKey(slot: SearchSlot): String = when (slot) {
+    SearchSlot.Calculator -> "slot_calculator"
+    is SearchSlot.App -> "slot_app_${slot.id}"
+    is SearchSlot.QuickAction -> "slot_quick_${slot.id}"
+    is SearchSlot.Contact -> "slot_contact_${slot.id}"
+    is SearchSlot.File -> "slot_file_${slot.id}"
+    is SearchSlot.GroupHeader -> "slot_header_${slot.group.name}"
+    SearchSlot.WebFallback -> "slot_web_fallback"
+}
+
+@Composable
+private fun WebSearchFallbackRow(
+    query: String,
+    engine: WebSearchEngine,
+    isTopMatch: Boolean,
+    showEnterHint: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val containerColor = if (isTopMatch) {
+        MaterialTheme.colorScheme.secondaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f)
+    }
+    val contentColor = if (isTopMatch) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = containerColor,
+        contentColor = contentColor,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.search_web_for_query, query.trim()),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = contentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(R.string.search_web_fallback_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = contentColor.copy(alpha = 0.78f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (isTopMatch && showEnterHint) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.search_enter_indicator),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = contentColor.copy(alpha = 0.75f),
                 )
             }
         }
@@ -1233,11 +1639,12 @@ private fun SearchResultsList(
 private fun AppResultRow(
     app: AppEntry,
     isTopMatch: Boolean,
+    showEnterHint: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val haptics = LocalHapticFeedback.current
+    val typewayHaptics = rememberTypewayHaptics()
     val shape = RoundedCornerShape(20.dp)
     val containerColor = if (isTopMatch) {
         MaterialTheme.colorScheme.secondaryContainer
@@ -1257,7 +1664,7 @@ private fun AppResultRow(
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    typewayHaptics.longPress()
                     onLongClick()
                 },
             ),
@@ -1278,6 +1685,14 @@ private fun AppResultRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
+            if (isTopMatch && showEnterHint) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.search_enter_indicator),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = contentColor.copy(alpha = 0.75f),
+                )
+            }
         }
     }
 }
@@ -1416,4 +1831,6 @@ private fun SearchBar(
 
 private const val FOCUS_DELAY_MS = 90L
 private const val KEYBOARD_DELAY_MS = 60L
+private const val QUICK_ACTION_RESULT_LIMIT = 4
 private val SWIPE_HIDE_THRESHOLD = 56.dp
+private val SWIPE_OPEN_DRAWER_THRESHOLD = 64.dp

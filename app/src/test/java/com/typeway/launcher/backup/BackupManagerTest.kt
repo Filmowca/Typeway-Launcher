@@ -4,10 +4,16 @@ import com.typeway.launcher.data.AppCustomization
 import com.typeway.launcher.data.AppUsage
 import com.typeway.launcher.data.FavoriteApp
 import com.typeway.launcher.data.FavoritesConfig
+import com.typeway.launcher.data.AToZTopStripMode
+import com.typeway.launcher.data.AppThemeMode
+import com.typeway.launcher.data.AtAGlanceAlignment
+import com.typeway.launcher.data.ClockFontWeightOption
+import com.typeway.launcher.data.ColorPaletteOption
 import com.typeway.launcher.data.ComponentKeys
 import com.typeway.launcher.data.FavoritesDisplayMode
 import com.typeway.launcher.data.FavoritesOps
 import com.typeway.launcher.data.HomeButtonAction
+import com.typeway.launcher.data.HomeTextColor
 import com.typeway.launcher.data.QueryPick
 import com.typeway.launcher.data.UsageData
 import com.typeway.launcher.data.UserSettings
@@ -34,14 +40,28 @@ class BackupManagerTest {
         autoLaunchSingleMatch = true,
         clearSearchOnAppLaunch = false,
         homeButtonAction = HomeButtonAction.OPEN_AZ_DRAWER,
+        hideKeyboardOnAllApps = false,
+        hideKeyboardOnScroll = false,
+        enterLaunchesTopResult = false,
+        quickActionsEnabled = false,
+        hiddenAppsSecretPhrase = "#sekret",
+        hiddenAppsBiometricEnabled = true,
         onboardingCompleted = true,
         supportCardCollapsed = true,
+        appThemeMode = AppThemeMode.DARK,
+        colorPalette = ColorPaletteOption.LAVENDER,
+        amoledBlack = true,
+        hapticsEnabled = false,
         webSearchEngine = WebSearchEngine.BRAVE,
         contactsSearchEnabled = true,
         filesSearchMode = FilesSearchMode.SELECTED_FOLDERS,
         filesFolderUris = setOf("content://com.android.externalstorage.documents/tree/primary%3ADocuments"),
         showAtAGlance = false,
         nowPlayingEnabled = true,
+        homeTextColor = HomeTextColor.DARK,
+        atAGlanceAlignment = AtAGlanceAlignment.CENTER,
+        clockFontWeight = ClockFontWeightOption.BOLD,
+        aToZTopStripMode = AToZTopStripMode.MOST_USED,
         wallpaperScrimAlpha = 0.45f,
         favoritesDisplayMode = FavoritesDisplayMode.COMPACT_PILLS,
         favoriteIconSizeDp = 48,
@@ -111,7 +131,7 @@ class BackupManagerTest {
         settings: UserSettings = sampleSettings,
         includeUsage: Boolean = true,
     ): TypewayBackup = BackupManager.createBackup(
-        appVersion = "0.6.0",
+        appVersion = "0.7.0",
         exportedAtEpochMs = exportedAt,
         settings = settings,
         favorites = sampleFavorites,
@@ -128,7 +148,7 @@ class BackupManagerTest {
         // Human-readable pretty JSON with required version metadata.
         assertTrue(encoded.contains("\n"))
         assertTrue(encoded.contains("\"schemaVersion\": 1"))
-        assertTrue(encoded.contains("\"appVersion\": \"0.6.0\""))
+        assertTrue(encoded.contains("\"appVersion\": \"0.7.0\""))
         assertTrue(encoded.contains("\"exportedAtEpochMs\": $exportedAt"))
         assertTrue(encoded.contains("\"usage\""))
 
@@ -143,12 +163,26 @@ class BackupManagerTest {
         assertEquals(true, restored.keyboardAndSearch.autoLaunchSingleMatch)
         assertEquals(false, restored.keyboardAndSearch.clearSearchOnAppLaunch)
         assertEquals(HomeButtonAction.OPEN_AZ_DRAWER, restored.keyboardAndSearch.homeButtonAction)
+        assertEquals(false, restored.keyboardAndSearch.hideKeyboardOnAllApps)
+        assertEquals(false, restored.keyboardAndSearch.hideKeyboardOnScroll)
+        assertEquals(false, restored.keyboardAndSearch.enterLaunchesTopResult)
+        assertEquals(false, restored.keyboardAndSearch.quickActionsEnabled)
+        assertEquals("#sekret", restored.keyboardAndSearch.hiddenAppsSecretPhrase)
+        assertEquals(true, restored.keyboardAndSearch.hiddenAppsBiometricEnabled)
         assertEquals(WebSearchEngine.BRAVE, restored.keyboardAndSearch.webSearchEngine)
         assertEquals(true, restored.keyboardAndSearch.contactsSearchEnabled)
         assertEquals(FilesSearchMode.SELECTED_FOLDERS, restored.keyboardAndSearch.filesSearchMode)
         assertEquals(sampleSettings.filesFolderUris, restored.keyboardAndSearch.filesFolderUris)
         assertEquals(true, restored.homeAndVisual.onboardingCompleted)
         assertEquals(true, restored.homeAndVisual.supportCardCollapsed)
+        assertEquals(AppThemeMode.DARK, restored.homeAndVisual.appThemeMode)
+        assertEquals(ColorPaletteOption.LAVENDER, restored.homeAndVisual.colorPalette)
+        assertEquals(true, restored.homeAndVisual.amoledBlack)
+        assertEquals(false, restored.homeAndVisual.hapticsEnabled)
+        assertEquals(HomeTextColor.DARK, restored.homeAndVisual.homeTextColor)
+        assertEquals(AtAGlanceAlignment.CENTER, restored.homeAndVisual.atAGlanceAlignment)
+        assertEquals(ClockFontWeightOption.BOLD, restored.homeAndVisual.clockFontWeight)
+        assertEquals(AToZTopStripMode.MOST_USED, restored.homeAndVisual.aToZTopStripMode)
         assertEquals(true, restored.homeAndVisual.nowPlayingEnabled)
         assertEquals("com.example.iconpack", restored.homeAndVisual.iconPackPackage)
         assertEquals(0.45f, restored.homeAndVisual.wallpaperScrimAlpha, 0.0001f)
@@ -239,16 +273,39 @@ class BackupManagerTest {
         val restored = (parsed as BackupParseResult.Success).backup
         assertEquals(true, restored.keyboardAndSearch.clearSearchOnAppLaunch)
         assertEquals(HomeButtonAction.TOGGLE_KEYBOARD, restored.keyboardAndSearch.homeButtonAction)
+        assertEquals(true, restored.keyboardAndSearch.hideKeyboardOnAllApps)
+        assertEquals(true, restored.keyboardAndSearch.hideKeyboardOnScroll)
+        assertEquals(true, restored.keyboardAndSearch.enterLaunchesTopResult)
+        assertEquals(true, restored.keyboardAndSearch.quickActionsEnabled)
+        assertEquals("#tajne", restored.keyboardAndSearch.hiddenAppsSecretPhrase)
+        assertEquals(false, restored.keyboardAndSearch.hiddenAppsBiometricEnabled)
         // Missing onboardingCompleted in old backups means an existing user: no onboarding re-run.
         assertEquals(true, restored.homeAndVisual.onboardingCompleted)
         assertEquals(false, restored.homeAndVisual.supportCardCollapsed)
         assertEquals(false, restored.homeAndVisual.nowPlayingEnabled)
         assertNull(restored.homeAndVisual.iconPackPackage)
+        assertEquals(AppThemeMode.SYSTEM, restored.homeAndVisual.appThemeMode)
+        assertEquals(ColorPaletteOption.MATERIAL_YOU, restored.homeAndVisual.colorPalette)
+        assertEquals(false, restored.homeAndVisual.amoledBlack)
+        assertEquals(true, restored.homeAndVisual.hapticsEnabled)
+        assertEquals(HomeTextColor.AUTO, restored.homeAndVisual.homeTextColor)
+        assertEquals(AtAGlanceAlignment.START, restored.homeAndVisual.atAGlanceAlignment)
+        assertEquals(ClockFontWeightOption.REGULAR, restored.homeAndVisual.clockFontWeight)
+        assertEquals(AToZTopStripMode.RECENTLY_INSTALLED, restored.homeAndVisual.aToZTopStripMode)
         assertEquals(0L, restored.favorites.items.single().app?.userSerialNumber)
 
         val imported = BackupManager.toImportedSettings(restored)
         assertEquals(true, imported.clearSearchOnAppLaunch)
         assertEquals(HomeButtonAction.TOGGLE_KEYBOARD, imported.homeButtonAction)
+        assertEquals(true, imported.hideKeyboardOnAllApps)
+        assertEquals("#tajne", imported.hiddenAppsSecretPhrase)
+        assertEquals(AppThemeMode.SYSTEM, imported.appThemeMode)
+        assertEquals(ColorPaletteOption.MATERIAL_YOU, imported.colorPalette)
+        assertEquals(false, imported.amoledBlack)
+        assertEquals(true, imported.hapticsEnabled)
+        assertEquals(AtAGlanceAlignment.START, imported.atAGlanceAlignment)
+        assertEquals(ClockFontWeightOption.REGULAR, imported.clockFontWeight)
+        assertEquals(AToZTopStripMode.RECENTLY_INSTALLED, imported.aToZTopStripMode)
         assertEquals(true, imported.onboardingCompleted)
         assertNull(imported.iconPackPackage)
     }
@@ -263,13 +320,13 @@ class BackupManagerTest {
         assertEquals(BackupParseResult.Invalid, BackupManager.parse("""{"schemaVersion": 1}"""))
         assertEquals(
             BackupParseResult.Invalid,
-            BackupManager.parse("""{"schemaVersion": "1", "appVersion": "0.6.0"}"""),
+            BackupManager.parse("""{"schemaVersion": "1", "appVersion": "0.7.0"}"""),
         )
 
         val encoded = BackupManager.encode(backup())
         assertEquals(BackupParseResult.Invalid, BackupManager.parse(encoded.take(encoded.length / 2)))
         // Blank appVersion fails validation.
-        val blankVersion = encoded.replace("\"appVersion\": \"0.6.0\"", "\"appVersion\": \"\"")
+        val blankVersion = encoded.replace("\"appVersion\": \"0.7.0\"", "\"appVersion\": \"\"")
         assertEquals(BackupParseResult.Invalid, BackupManager.parse(blankVersion))
     }
 

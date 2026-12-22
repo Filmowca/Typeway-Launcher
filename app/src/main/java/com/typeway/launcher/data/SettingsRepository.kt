@@ -86,6 +86,32 @@ class SettingsRepository(context: Context) {
         dataStore.edit { preferences -> preferences[Keys.HOME_BUTTON_ACTION] = action.name }
     }
 
+    suspend fun setHideKeyboardOnAllApps(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.HIDE_KEYBOARD_ON_ALL_APPS] = enabled }
+    }
+
+    suspend fun setHideKeyboardOnScroll(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.HIDE_KEYBOARD_ON_SCROLL] = enabled }
+    }
+
+    suspend fun setEnterLaunchesTopResult(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.ENTER_LAUNCHES_TOP_RESULT] = enabled }
+    }
+
+    suspend fun setQuickActionsEnabled(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.QUICK_ACTIONS_ENABLED] = enabled }
+    }
+
+    /** Empty string explicitly disables secret-phrase quick access. */
+    suspend fun setHiddenAppsSecretPhrase(phrase: String) {
+        val clean = phrase.trimStart()
+        dataStore.edit { preferences -> preferences[Keys.HIDDEN_APPS_SECRET_PHRASE] = clean }
+    }
+
+    suspend fun setHiddenAppsBiometricEnabled(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.HIDDEN_APPS_BIOMETRIC_ENABLED] = enabled }
+    }
+
     suspend fun setWebSearchEngine(engine: WebSearchEngine) {
         dataStore.edit { preferences -> preferences[Keys.WEB_SEARCH_ENGINE] = engine.name }
     }
@@ -117,6 +143,24 @@ class SettingsRepository(context: Context) {
         }
     }
 
+    // --- Appearance & theme ----------------------------------------------------------------
+
+    suspend fun setAppThemeMode(mode: AppThemeMode) {
+        dataStore.edit { preferences -> preferences[Keys.APP_THEME_MODE] = mode.name }
+    }
+
+    suspend fun setColorPalette(palette: ColorPaletteOption) {
+        dataStore.edit { preferences -> preferences[Keys.COLOR_PALETTE] = palette.name }
+    }
+
+    suspend fun setAmoledBlack(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.AMOLED_BLACK] = enabled }
+    }
+
+    suspend fun setHapticsEnabled(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.HAPTICS_ENABLED] = enabled }
+    }
+
     // --- Onboarding, support card & home screen -------------------------------------------
 
     suspend fun setOnboardingCompleted(completed: Boolean) {
@@ -137,6 +181,22 @@ class SettingsRepository(context: Context) {
 
     suspend fun setShowAtAGlance(show: Boolean) {
         dataStore.edit { preferences -> preferences[Keys.SHOW_AT_A_GLANCE] = show }
+    }
+
+    suspend fun setHomeTextColor(color: HomeTextColor) {
+        dataStore.edit { preferences -> preferences[Keys.HOME_TEXT_COLOR] = color.name }
+    }
+
+    suspend fun setAtAGlanceAlignment(alignment: AtAGlanceAlignment) {
+        dataStore.edit { preferences -> preferences[Keys.AT_A_GLANCE_ALIGNMENT] = alignment.name }
+    }
+
+    suspend fun setClockFontWeight(weight: ClockFontWeightOption) {
+        dataStore.edit { preferences -> preferences[Keys.CLOCK_FONT_WEIGHT] = weight.name }
+    }
+
+    suspend fun setAToZTopStripMode(mode: AToZTopStripMode) {
+        dataStore.edit { preferences -> preferences[Keys.AT_OZ_TOP_STRIP_MODE] = mode.name }
     }
 
     suspend fun setWallpaperScrimAlpha(alpha: Float) {
@@ -284,6 +344,16 @@ class SettingsRepository(context: Context) {
             preferences[Keys.AUTO_LAUNCH_SINGLE_MATCH] = settings.autoLaunchSingleMatch
             preferences[Keys.CLEAR_SEARCH_ON_APP_LAUNCH] = settings.clearSearchOnAppLaunch
             preferences[Keys.HOME_BUTTON_ACTION] = settings.homeButtonAction.name
+            preferences[Keys.HIDE_KEYBOARD_ON_ALL_APPS] = settings.hideKeyboardOnAllApps
+            preferences[Keys.HIDE_KEYBOARD_ON_SCROLL] = settings.hideKeyboardOnScroll
+            preferences[Keys.ENTER_LAUNCHES_TOP_RESULT] = settings.enterLaunchesTopResult
+            preferences[Keys.QUICK_ACTIONS_ENABLED] = settings.quickActionsEnabled
+            preferences[Keys.HIDDEN_APPS_SECRET_PHRASE] = settings.hiddenAppsSecretPhrase
+            preferences[Keys.HIDDEN_APPS_BIOMETRIC_ENABLED] = settings.hiddenAppsBiometricEnabled
+            preferences[Keys.APP_THEME_MODE] = settings.appThemeMode.name
+            preferences[Keys.COLOR_PALETTE] = settings.colorPalette.name
+            preferences[Keys.AMOLED_BLACK] = settings.amoledBlack
+            preferences[Keys.HAPTICS_ENABLED] = settings.hapticsEnabled
             preferences[Keys.ONBOARDING_COMPLETED] = settings.onboardingCompleted
             preferences[Keys.SUPPORT_CARD_COLLAPSED] = settings.supportCardCollapsed
             preferences[Keys.WEB_SEARCH_ENGINE] = settings.webSearchEngine.name
@@ -292,6 +362,10 @@ class SettingsRepository(context: Context) {
             preferences[Keys.FILES_FOLDER_URIS] = settings.filesFolderUris
             preferences[Keys.SHOW_AT_A_GLANCE] = settings.showAtAGlance
             preferences[Keys.NOW_PLAYING_ENABLED] = settings.nowPlayingEnabled
+            preferences[Keys.HOME_TEXT_COLOR] = settings.homeTextColor.name
+            preferences[Keys.AT_A_GLANCE_ALIGNMENT] = settings.atAGlanceAlignment.name
+            preferences[Keys.CLOCK_FONT_WEIGHT] = settings.clockFontWeight.name
+            preferences[Keys.AT_OZ_TOP_STRIP_MODE] = settings.aToZTopStripMode.name
             preferences[Keys.WALLPAPER_SCRIM_ALPHA] = settings.wallpaperScrimAlpha.coerceIn(
                 UserSettings.MIN_WALLPAPER_SCRIM_ALPHA,
                 UserSettings.MAX_WALLPAPER_SCRIM_ALPHA,
@@ -334,14 +408,29 @@ class SettingsRepository(context: Context) {
         autoLaunchSingleMatch = this[Keys.AUTO_LAUNCH_SINGLE_MATCH] ?: false,
         clearSearchOnAppLaunch = this[Keys.CLEAR_SEARCH_ON_APP_LAUNCH] ?: true,
         homeButtonAction = enumOrDefault(this[Keys.HOME_BUTTON_ACTION], HomeButtonAction.TOGGLE_KEYBOARD),
+        hideKeyboardOnAllApps = this[Keys.HIDE_KEYBOARD_ON_ALL_APPS] ?: true,
+        hideKeyboardOnScroll = this[Keys.HIDE_KEYBOARD_ON_SCROLL] ?: true,
+        enterLaunchesTopResult = this[Keys.ENTER_LAUNCHES_TOP_RESULT] ?: true,
+        quickActionsEnabled = this[Keys.QUICK_ACTIONS_ENABLED] ?: true,
+        hiddenAppsSecretPhrase = this[Keys.HIDDEN_APPS_SECRET_PHRASE]
+            ?: UserSettings.DEFAULT_HIDDEN_APPS_SECRET_PHRASE,
+        hiddenAppsBiometricEnabled = this[Keys.HIDDEN_APPS_BIOMETRIC_ENABLED] ?: false,
         webSearchEngine = enumOrDefault(this[Keys.WEB_SEARCH_ENGINE], WebSearchEngine.DUCKDUCKGO),
         contactsSearchEnabled = this[Keys.CONTACTS_SEARCH_ENABLED] ?: false,
         filesSearchMode = enumOrDefault(this[Keys.FILES_SEARCH_MODE], FilesSearchMode.OFF),
         filesFolderUris = this[Keys.FILES_FOLDER_URIS].orEmpty(),
         onboardingCompleted = this[Keys.ONBOARDING_COMPLETED] ?: false,
         supportCardCollapsed = this[Keys.SUPPORT_CARD_COLLAPSED] ?: false,
+        appThemeMode = enumOrDefault(this[Keys.APP_THEME_MODE], AppThemeMode.SYSTEM),
+        colorPalette = enumOrDefault(this[Keys.COLOR_PALETTE], ColorPaletteOption.MATERIAL_YOU),
+        amoledBlack = this[Keys.AMOLED_BLACK] ?: false,
+        hapticsEnabled = this[Keys.HAPTICS_ENABLED] ?: true,
         showAtAGlance = this[Keys.SHOW_AT_A_GLANCE] ?: true,
         nowPlayingEnabled = this[Keys.NOW_PLAYING_ENABLED] ?: false,
+        homeTextColor = enumOrDefault(this[Keys.HOME_TEXT_COLOR], HomeTextColor.AUTO),
+        atAGlanceAlignment = enumOrDefault(this[Keys.AT_A_GLANCE_ALIGNMENT], AtAGlanceAlignment.START),
+        clockFontWeight = enumOrDefault(this[Keys.CLOCK_FONT_WEIGHT], ClockFontWeightOption.REGULAR),
+        aToZTopStripMode = enumOrDefault(this[Keys.AT_OZ_TOP_STRIP_MODE], AToZTopStripMode.RECENTLY_INSTALLED),
         wallpaperScrimAlpha = (this[Keys.WALLPAPER_SCRIM_ALPHA] ?: UserSettings.DEFAULT_WALLPAPER_SCRIM_ALPHA)
             .coerceIn(
                 UserSettings.MIN_WALLPAPER_SCRIM_ALPHA,
@@ -401,6 +490,16 @@ class SettingsRepository(context: Context) {
         val AUTO_LAUNCH_SINGLE_MATCH = booleanPreferencesKey("auto_launch_single_match")
         val CLEAR_SEARCH_ON_APP_LAUNCH = booleanPreferencesKey("clear_search_on_app_launch")
         val HOME_BUTTON_ACTION = stringPreferencesKey("home_button_action")
+        val HIDE_KEYBOARD_ON_ALL_APPS = booleanPreferencesKey("hide_keyboard_on_all_apps")
+        val HIDE_KEYBOARD_ON_SCROLL = booleanPreferencesKey("hide_keyboard_on_scroll")
+        val ENTER_LAUNCHES_TOP_RESULT = booleanPreferencesKey("enter_launches_top_result")
+        val QUICK_ACTIONS_ENABLED = booleanPreferencesKey("quick_actions_enabled")
+        val HIDDEN_APPS_SECRET_PHRASE = stringPreferencesKey("hidden_apps_secret_phrase")
+        val HIDDEN_APPS_BIOMETRIC_ENABLED = booleanPreferencesKey("hidden_apps_biometric_enabled")
+        val APP_THEME_MODE = stringPreferencesKey("app_theme_mode")
+        val COLOR_PALETTE = stringPreferencesKey("color_palette")
+        val AMOLED_BLACK = booleanPreferencesKey("amoled_black")
+        val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val SUPPORT_CARD_COLLAPSED = booleanPreferencesKey("support_card_collapsed")
         val NOW_PLAYING_ENABLED = booleanPreferencesKey("now_playing_enabled")
@@ -410,6 +509,10 @@ class SettingsRepository(context: Context) {
         val FILES_SEARCH_MODE = stringPreferencesKey("files_search_mode")
         val FILES_FOLDER_URIS = stringSetPreferencesKey("files_folder_uris")
         val SHOW_AT_A_GLANCE = booleanPreferencesKey("show_at_a_glance")
+        val HOME_TEXT_COLOR = stringPreferencesKey("home_text_color")
+        val AT_A_GLANCE_ALIGNMENT = stringPreferencesKey("at_a_glance_alignment")
+        val CLOCK_FONT_WEIGHT = stringPreferencesKey("clock_font_weight")
+        val AT_OZ_TOP_STRIP_MODE = stringPreferencesKey("a_to_z_top_strip_mode")
         val WALLPAPER_SCRIM_ALPHA = floatPreferencesKey("wallpaper_scrim_alpha")
         val FAVORITES_DISPLAY_MODE = stringPreferencesKey("favorites_display_mode")
         val FAVORITE_ICON_SIZE_DP = intPreferencesKey("favorite_icon_size_dp")

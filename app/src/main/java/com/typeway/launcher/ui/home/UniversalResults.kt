@@ -57,24 +57,20 @@ import com.typeway.launcher.search.ContactEntry
 import com.typeway.launcher.search.FileEntry
 import com.typeway.launcher.search.FileType
 import com.typeway.launcher.search.formatFileSize
+import com.typeway.launcher.ui.theme.LocalHomeOverlayPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
-private val GroupLabelShadow = Shadow(
-    color = Color.Black.copy(alpha = 0.55f),
-    offset = Offset(0f, 1.5f),
-    blurRadius = 6f,
-)
-
 @Composable
-private fun SearchGroupLabel(text: String, modifier: Modifier = Modifier) {
+fun SearchGroupLabel(text: String, modifier: Modifier = Modifier) {
+    val palette = LocalHomeOverlayPalette.current
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge.copy(
-            color = Color.White,
+            color = palette.textColor,
             fontWeight = FontWeight.SemiBold,
-            shadow = GroupLabelShadow,
+            shadow = palette.shadow,
         ),
         modifier = modifier.padding(horizontal = 4.dp, vertical = 2.dp),
     )
@@ -101,7 +97,7 @@ fun ContactsResultGroup(
         Spacer(modifier = Modifier.size(4.dp))
         contacts.forEachIndexed { index, contact ->
             if (index > 0) Spacer(modifier = Modifier.size(6.dp))
-            ContactResultRow(
+            ContactSearchResultRow(
                 contact = contact,
                 whatsappAvailable = whatsappAvailable,
                 onOpenContact = { onOpenContact(contact) },
@@ -114,7 +110,7 @@ fun ContactsResultGroup(
 }
 
 @Composable
-private fun ContactResultRow(
+fun ContactSearchResultRow(
     contact: ContactEntry,
     whatsappAvailable: Boolean,
     onOpenContact: () -> Unit,
@@ -271,7 +267,7 @@ fun FilesResultGroup(
         Spacer(modifier = Modifier.size(4.dp))
         files.forEachIndexed { index, file ->
             if (index > 0) Spacer(modifier = Modifier.size(6.dp))
-            FileResultRow(
+            FileSearchResultRow(
                 file = file,
                 onClick = { onOpenFile(file) },
             )
@@ -280,7 +276,7 @@ fun FilesResultGroup(
 }
 
 @Composable
-private fun FileResultRow(
+fun FileSearchResultRow(
     file: FileEntry,
     onClick: () -> Unit,
 ) {

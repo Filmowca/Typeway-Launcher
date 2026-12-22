@@ -247,7 +247,7 @@ Backup & Restore. v0.5.0 release hardening adds consistent release signing, R8 r
   HTTPS hosts only, ZIP magic check), exposes it via `FileProvider` (`cache-path updates/`), and
   launches the package installer with `FLAG_GRANT_READ_URI_PERMISSION | FLAG_ACTIVITY_NEW_TASK`
   after the `canRequestPackageInstalls()` / `ACTION_MANAGE_UNKNOWN_APP_SOURCES` flow.
-- **Version:** `versionCode = 7`, `versionName = "0.6.0"` (Milestone 6).
+- **Version:** `versionCode = 8`, `versionName = "0.7.0"` (Milestone 7).
 - **Serialization dependency:** `kotlinx-serialization-json` (1.8.1) with the Kotlin serialization
   Gradle plugin (same version as Kotlin); used for favorites, widget slots, weather place/cache,
   launch usage/frecency, and app customization (aliases + hidden apps). No Room/KSP plugins.
@@ -307,10 +307,13 @@ app/src/main/java/com/typeway/launcher/
 │   ├── AppShortcutsRepository.kt # static/dynamic shortcuts via LauncherApps (permission-guarded)
 │   ├── UserSettings.kt / SettingsRepository.kt # all settings incl. contacts/files modes, themed icons, backup apply
 ├── SettingsActivity.kt          # Standalone Typeway Settings LAUNCHER activity (onboarding gate, widget flow)
-├── network/SimpleHttpClient.kt  # HttpURLConnection GET + GitHub APK download, User-Agent (0.6.0)
+├── network/SimpleHttpClient.kt  # HttpURLConnection GET + GitHub APK download, User-Agent (0.7.0)
 ├── search/
 │   ├── SearchNormalizer.kt / AppSearchMatcher.kt / FuzzyMatcher.kt
 │   ├── InlineCalculator.kt / WebSearch.kt
+│   ├── SearchOrderPlanner.kt    # pure bottom-up search slot ordering (#1/calculator/web fallback at index 0)
+│   ├── SystemActionsProvider.kt / SystemActionsController.kt # quick system actions + zero-permission torch
+│   ├── HiddenAppsAccess.kt      # pure secret hidden-apps phrase matching
 │   ├── ContactsModels.kt / ContactsSearchProvider.kt  # pure phone utils + ContactSearchLogic; ContactsContract
 │   └── FilesModels.kt / FilesSearchProvider.kt        # FilesSearchMode, classifier, size format, filenames;
 │                                                      # SAF/all-files scanners, FileProvider/SAF open
@@ -325,6 +328,7 @@ app/src/main/java/com/typeway/launcher/
 │   ├── NowPlayingController.kt  # MediaSessionManager sessions, callbacks, transport controls
 │   └── NotificationAccess.kt    # Notification Access status + settings deep link
 ├── permissions/DeviceStatus.kt  # default-launcher / app-details / all-files deep links
+├── security/HiddenAppsAuth.kt   # framework BiometricPrompt + KeyguardManager fallback
 ├── service/
 │   ├── TypewayNotificationListenerService.kt # opt-in Notification Access component
 │   ├── TypewayAccessibilityService.kt        # optional lock-screen / shade gestures (no content)
@@ -337,14 +341,16 @@ app/src/main/java/com/typeway/launcher/
     ├── SettingsScreen.kt        # sections incl. Search & privacy (sources + hidden/aliases/history),
     │                            # Home, Calendar, Weather, Clock, Updates, Backup & restore, About
     ├── components/AppIcon.kt    # LocalThemedIconsEnabled + monochrome-tinted Material You icons
+    ├── components/Haptics.kt    # LocalHapticsEnabled + gated TypewayHaptics helper
     ├── home/                    # AtAGlanceSection (with Now Playing), FavoritesSection, FolderSheet, ContextSheets,
     │                            # WidgetsSection, UniversalResults, AppDrawerOverlay (A–Z drawer)
     ├── onboarding/OnboardingScreen.kt # skippable 3-step first-run guide
-    ├── settings/                # Settings sections incl. SupportCard, IconPackPicker, PermissionsStatus,
+    ├── settings/                # Settings sections incl. Appearance, SupportCard, IconPackPicker, PermissionsStatus,
     │                            # SearchSources, Backup, Home, Calendar, Weather, Clock, Updates, Privacy,
     │                            # FavoritesManager, HiddenAppsManager, pickers
     ├── system/                  # BackInterceptLayout (pre-IME API 26–32), OverlayBackHandler (API 33+)
-    ├── theme/Theme.kt           # Dynamic Material 3 theme + fallbacks
+    ├── theme/Theme.kt           # Material You + 6 pastel + monochrome palettes, System/Light/Dark, AMOLED
+    ├── theme/HomeOverlay.kt     # Home text color resolution (Auto/Light/Dark) + wallpaper luminance
     └── weather/WeatherUi.kt     # Condition → icon + localized description mapping
 ```
 
@@ -435,6 +441,14 @@ an earlier one unless explicitly asked.
   keys, badged icons, exact-profile launch/shortcuts/favorites and backward-compatible backups;
   Permissions & Status hub with live chips and deep links; clear-search-on-launch and Home-button
   action ergonomics; localized EN/PL strings, R8 rules, unit tests and `versionCode = 7`.
+- **Milestone 7 — True Bottom-Up Search, Ergonomics, Themes, Typography, Quick Actions & Hidden Apps (done, v0.7.0):**
+  Bottom-up reverseLayout search with #1/calculator/exact quick-action/web fallback at index 0 and
+  group headers above items; keyboard ergonomics (hide on A–Z open, hide on scroll, Enter launches
+  top result); Material You + six pastel palettes + monochrome, System/Light/Dark theme and AMOLED
+  true black; Home text color, At a Glance alignment and clock weight; Spotlight quick system
+  actions with zero-permission flashlight torch toggle; secret hidden-apps phrase with optional
+  framework BiometricPrompt/device-credential unlock; A–Z recent/most-used top strip, alphabet rail
+  and gated haptics; backup/default compatibility and unit tests. `versionCode = 8`.
 - **Future work** (only when explicitly requested as a new milestone):
   - Further home-screen/widget enhancements, performance polish, additional gesture customization.
 

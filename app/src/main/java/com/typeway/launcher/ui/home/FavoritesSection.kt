@@ -47,13 +47,9 @@ import com.typeway.launcher.data.AppEntry
 import com.typeway.launcher.data.FavoriteFolder
 import com.typeway.launcher.data.FavoritesDisplayMode
 import com.typeway.launcher.ui.components.AppIcon
+import com.typeway.launcher.ui.components.LocalHapticsEnabled
+import com.typeway.launcher.ui.theme.LocalHomeOverlayPalette
 import kotlin.math.ceil
-
-private val FavoriteLabelShadow = Shadow(
-    color = Color.Black.copy(alpha = 0.58f),
-    offset = Offset(0f, 1.5f),
-    blurRadius = 6f,
-)
 
 /** Resolved pinned item ready for display (missing/uninstalled apps are omitted). */
 sealed interface FavoriteDisplayItem {
@@ -125,6 +121,7 @@ fun FavoritesIdleZone(
 
 @Composable
 private fun EmptyFavoritesHint(modifier: Modifier = Modifier) {
+    val palette = LocalHomeOverlayPalette.current
     Column(
         modifier = modifier.padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -132,8 +129,8 @@ private fun EmptyFavoritesHint(modifier: Modifier = Modifier) {
         Text(
             text = stringResource(R.string.idle_hint),
             style = MaterialTheme.typography.bodyLarge.copy(
-                color = Color.White.copy(alpha = 0.9f),
-                shadow = FavoriteLabelShadow,
+                color = palette.textColor.copy(alpha = 0.92f),
+                shadow = palette.shadow,
             ),
             textAlign = TextAlign.Center,
         )
@@ -141,8 +138,8 @@ private fun EmptyFavoritesHint(modifier: Modifier = Modifier) {
         Text(
             text = stringResource(R.string.favorites_empty_hint),
             style = MaterialTheme.typography.bodySmall.copy(
-                color = Color.White.copy(alpha = 0.72f),
-                shadow = FavoriteLabelShadow,
+                color = palette.textColor.copy(alpha = 0.75f),
+                shadow = palette.shadow,
             ),
             textAlign = TextAlign.Center,
         )
@@ -210,6 +207,8 @@ private fun FavoriteAppCell(
     onLongClick: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
+    val hapticsEnabled = LocalHapticsEnabled.current
+    val palette = LocalHomeOverlayPalette.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -218,7 +217,7 @@ private fun FavoriteAppCell(
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     onLongClick()
                 },
             )
@@ -232,9 +231,9 @@ private fun FavoriteAppCell(
             Text(
                 text = item.app.label,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    color = Color.White,
+                    color = palette.textColor,
                     fontWeight = FontWeight.Medium,
-                    shadow = FavoriteLabelShadow,
+                    shadow = palette.shadow,
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -255,6 +254,8 @@ private fun FavoriteFolderCell(
     onLongClick: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
+    val hapticsEnabled = LocalHapticsEnabled.current
+    val palette = LocalHomeOverlayPalette.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -263,7 +264,7 @@ private fun FavoriteFolderCell(
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     onLongClick()
                 },
             )
@@ -277,9 +278,9 @@ private fun FavoriteFolderCell(
             Text(
                 text = item.folder.name,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    color = Color.White,
+                    color = palette.textColor,
                     fontWeight = FontWeight.Medium,
-                    shadow = FavoriteLabelShadow,
+                    shadow = palette.shadow,
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -292,20 +293,21 @@ private fun FavoriteFolderCell(
 /** Subtle translucent badge around a folder's compact mini icon grid. */
 @Composable
 private fun FolderPreview(apps: List<AppEntry>, size: Dp, modifier: Modifier = Modifier) {
+    val palette = LocalHomeOverlayPalette.current
     val shape = RoundedCornerShape(percent = 28)
     Box(
         modifier = modifier
             .size(size)
             .clip(shape)
             .background(Color.Black.copy(alpha = 0.30f))
-            .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)), shape),
+            .border(BorderStroke(1.dp, palette.textColor.copy(alpha = 0.18f)), shape),
         contentAlignment = Alignment.Center,
     ) {
         if (apps.isEmpty()) {
             Icon(
                 imageVector = Icons.Filled.Folder,
                 contentDescription = null,
-                tint = Color.White,
+                tint = palette.textColor,
                 modifier = Modifier.size(size * 0.5f),
             )
         } else {
@@ -408,6 +410,7 @@ private fun FavoritePill(
     leading: @Composable () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
+    val hapticsEnabled = LocalHapticsEnabled.current
     val shape = RoundedCornerShape(50)
     Surface(
         modifier = Modifier
@@ -417,7 +420,7 @@ private fun FavoritePill(
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     onLongClick()
                 },
             ),

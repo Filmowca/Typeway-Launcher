@@ -47,6 +47,7 @@ import com.typeway.launcher.data.SupportLinks
 import com.typeway.launcher.data.UserSettings
 import com.typeway.launcher.permissions.DeviceStatus
 import com.typeway.launcher.search.WebSearchEngine
+import com.typeway.launcher.ui.settings.AppearanceSettingsSection
 import com.typeway.launcher.ui.settings.BackupSettingsSection
 import com.typeway.launcher.ui.settings.CalendarSettingsSection
 import com.typeway.launcher.ui.settings.ClockSettingsSection
@@ -145,7 +146,14 @@ fun SettingsScreen(
         )
         Spacer(modifier = Modifier.height(12.dp))
 
-        // 1. Keyboard & Search
+        // Appearance: App Theme, color palettes, AMOLED black, Home typography & haptics.
+        SectionLabel(text = stringResource(R.string.settings_section_appearance))
+        Spacer(modifier = Modifier.height(8.dp))
+        AppearanceSettingsSection(viewModel = viewModel, settings = settings)
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Keyboard & Search
         SectionLabel(text = stringResource(R.string.settings_section_keyboard))
         Spacer(modifier = Modifier.height(8.dp))
         SettingsCard {
@@ -161,6 +169,34 @@ fun SettingsScreen(
                 description = stringResource(R.string.settings_auto_launch_summary),
                 checked = settings.autoLaunchSingleMatch,
                 onCheckedChange = viewModel::setAutoLaunchSingleMatch,
+            )
+            SettingsDivider()
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_hide_keyboard_on_all_apps_title),
+                description = stringResource(R.string.settings_hide_keyboard_on_all_apps_summary),
+                checked = settings.hideKeyboardOnAllApps,
+                onCheckedChange = viewModel::setHideKeyboardOnAllApps,
+            )
+            SettingsDivider()
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_hide_keyboard_on_scroll_title),
+                description = stringResource(R.string.settings_hide_keyboard_on_scroll_summary),
+                checked = settings.hideKeyboardOnScroll,
+                onCheckedChange = viewModel::setHideKeyboardOnScroll,
+            )
+            SettingsDivider()
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_enter_launches_top_result_title),
+                description = stringResource(R.string.settings_enter_launches_top_result_summary),
+                checked = settings.enterLaunchesTopResult,
+                onCheckedChange = viewModel::setEnterLaunchesTopResult,
+            )
+            SettingsDivider()
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_quick_actions_title),
+                description = stringResource(R.string.settings_quick_actions_summary),
+                checked = settings.quickActionsEnabled,
+                onCheckedChange = viewModel::setQuickActionsEnabled,
             )
             SettingsDivider()
             SettingsToggleRow(

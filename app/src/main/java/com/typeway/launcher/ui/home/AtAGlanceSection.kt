@@ -48,15 +48,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.typeway.launcher.R
 import com.typeway.launcher.calendar.CalendarEventLogic
 import com.typeway.launcher.calendar.UpcomingEvent
+import com.typeway.launcher.data.AtAGlanceAlignment
+import com.typeway.launcher.data.ClockFontWeightOption
 import com.typeway.launcher.data.UserSettings
 import com.typeway.launcher.media.NowPlayingFormat
 import com.typeway.launcher.media.NowPlayingState
+import com.typeway.launcher.ui.theme.LocalHomeOverlayPalette
 import com.typeway.launcher.ui.weather.icon
 import com.typeway.launcher.weather.WeatherCondition
 import com.typeway.launcher.weather.WeatherError
@@ -71,12 +75,6 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private val OverlayTextColor = Color.White
-private val OverlayTextShadow = Shadow(
-    color = Color.Black.copy(alpha = 0.55f),
-    offset = Offset(0f, 2f),
-    blurRadius = 8f,
-)
 
 /**
  * Seamless, frameless At a Glance header floating over the wallpaper:
@@ -131,20 +129,29 @@ fun AtAGlanceSection(
         settings.weatherMode == WeatherMode.MET_NORWAY
     val showCalendar = settings.calendarEnabled && calendarPermissionGranted
     val nowMillis = System.currentTimeMillis()
+    val palette = LocalHomeOverlayPalette.current
+    val centered = settings.atAGlanceAlignment == AtAGlanceAlignment.CENTER
+    val clockWeight = when (settings.clockFontWeight) {
+        ClockFontWeightOption.LIGHT -> FontWeight.Light
+        ClockFontWeightOption.REGULAR -> FontWeight.Normal
+        ClockFontWeightOption.MEDIUM -> FontWeight.Medium
+        ClockFontWeightOption.BOLD -> FontWeight.Bold
+    }
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         Text(
             text = now.format(timeFormatter),
             style = MaterialTheme.typography.displayLarge.copy(
-                fontWeight = FontWeight.Light,
+                fontWeight = clockWeight,
                 fontSize = 60.sp,
                 lineHeight = 64.sp,
                 letterSpacing = (-1.5).sp,
-                color = OverlayTextColor,
-                shadow = OverlayTextShadow,
+                color = palette.textColor,
+                shadow = palette.shadow,
             ),
             modifier = Modifier
                 .clip(RoundedCornerShape(14.dp))
@@ -155,13 +162,14 @@ fun AtAGlanceSection(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = if (centered) Arrangement.Center else Arrangement.Start,
         ) {
             Text(
                 text = now.format(dateFormatter),
                 style = MaterialTheme.typography.titleMedium.copy(
-                    color = OverlayTextColor,
+                    color = palette.textColor,
                     fontWeight = FontWeight.Medium,
-                    shadow = OverlayTextShadow,
+                    shadow = palette.shadow,
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -176,8 +184,8 @@ fun AtAGlanceSection(
                 Text(
                     text = "•",
                     style = MaterialTheme.typography.titleMedium.copy(
-                        color = OverlayTextColor.copy(alpha = 0.85f),
-                        shadow = OverlayTextShadow,
+                        color = palette.textColor.copy(alpha = 0.85f),
+                        shadow = palette.shadow,
                     ),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -194,7 +202,7 @@ fun AtAGlanceSection(
                         }
                     },
                     onRefresh = onWeatherRefresh,
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = if (centered) Modifier else Modifier.weight(1f, fill = false),
                 )
             }
         }
@@ -208,6 +216,7 @@ fun AtAGlanceSection(
             if (currentNowPlaying != null) {
                 NowPlayingInlineRow(
                     state = currentNowPlaying,
+                    centered = centered,
                     onOpen = onNowPlayingOpen,
                     onPrevious = onNowPlayingPrevious,
                     onTogglePlayPause = onNowPlayingToggle,
@@ -223,6 +232,7 @@ fun AtAGlanceSection(
                 nowMillis = nowMillis,
                 today = now.toLocalDate(),
                 timeFormatter = timeFormatter,
+                centered = centered,
                 onEventClick = { event -> onCalendarClick(event.beginMillis) },
             )
         }
@@ -232,13 +242,58 @@ fun AtAGlanceSection(
 @Composable
 private fun NowPlayingInlineRow(
     state: NowPlayingState,
+    centered: Boolean,
     onOpen: () -> Unit,
     onPrevious: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalHomeOverlayPalette.current
     val line = NowPlayingFormat.formatLine(state.title, state.artist)
+    if (centered) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color.Black.copy(alpha = 0.18f))
+                .clickable(onClick = onOpen)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = line,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    color = palette.textColor,
+                    fontWeight = FontWeight.Medium,
+                    shadow = palette.shadow,
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                NowPlayingControlButton(
+                    icon = Icons.Filled.SkipPrevious,
+                    contentDescription = stringResource(R.string.now_playing_previous),
+                    onClick = onPrevious,
+                )
+                NowPlayingControlButton(
+                    icon = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    contentDescription = stringResource(
+                        if (state.isPlaying) R.string.now_playing_pause else R.string.now_playing_play,
+                    ),
+                    onClick = onTogglePlayPause,
+                )
+                NowPlayingControlButton(
+                    icon = Icons.Filled.SkipNext,
+                    contentDescription = stringResource(R.string.now_playing_next),
+                    onClick = onNext,
+                )
+            }
+        }
+        return
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -251,9 +306,9 @@ private fun NowPlayingInlineRow(
         Text(
             text = line,
             style = MaterialTheme.typography.titleSmall.copy(
-                color = OverlayTextColor,
+                color = palette.textColor,
                 fontWeight = FontWeight.Medium,
-                shadow = OverlayTextShadow,
+                shadow = palette.shadow,
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -286,6 +341,7 @@ private fun NowPlayingControlButton(
     contentDescription: String,
     onClick: () -> Unit,
 ) {
+    val palette = LocalHomeOverlayPalette.current
     IconButton(
         onClick = onClick,
         modifier = Modifier.size(34.dp),
@@ -293,7 +349,7 @@ private fun NowPlayingControlButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = OverlayTextColor,
+            tint = palette.textColor,
             modifier = Modifier.size(21.dp),
         )
     }
@@ -310,6 +366,7 @@ private fun WeatherInlineSegment(
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
+    val palette = LocalHomeOverlayPalette.current
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
@@ -328,7 +385,7 @@ private fun WeatherInlineSegment(
                 Icon(
                     imageVector = weather.condition.icon(weather.isDay),
                     contentDescription = null,
-                    tint = OverlayTextColor,
+                    tint = palette.textColor,
                     modifier = Modifier.size(22.dp),
                 )
                 Spacer(modifier = Modifier.width(6.dp))
@@ -338,9 +395,9 @@ private fun WeatherInlineSegment(
                         weather.temperatureC.roundToInt(),
                     ),
                     style = MaterialTheme.typography.titleMedium.copy(
-                        color = OverlayTextColor,
+                        color = palette.textColor,
                         fontWeight = FontWeight.SemiBold,
-                        shadow = OverlayTextShadow,
+                        shadow = palette.shadow,
                     ),
                     maxLines = 1,
                 )
@@ -349,7 +406,7 @@ private fun WeatherInlineSegment(
                     Icon(
                         imageVector = Icons.Filled.CloudOff,
                         contentDescription = stringResource(R.string.weather_error_offline_cached),
-                        tint = OverlayTextColor.copy(alpha = 0.85f),
+                        tint = palette.textColor.copy(alpha = 0.85f),
                         modifier = Modifier.size(15.dp),
                     )
                 }
@@ -358,15 +415,15 @@ private fun WeatherInlineSegment(
             loading -> {
                 CircularProgressIndicator(
                     modifier = Modifier.size(16.dp),
-                    color = OverlayTextColor,
+                    color = palette.textColor,
                     strokeWidth = 2.dp,
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = stringResource(R.string.weather_loading_short),
                     style = MaterialTheme.typography.titleMedium.copy(
-                        color = OverlayTextColor,
-                        shadow = OverlayTextShadow,
+                        color = palette.textColor,
+                        shadow = palette.shadow,
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -377,7 +434,7 @@ private fun WeatherInlineSegment(
                 Icon(
                     imageVector = Icons.Filled.CloudOff,
                     contentDescription = null,
-                    tint = OverlayTextColor.copy(alpha = 0.9f),
+                    tint = palette.textColor.copy(alpha = 0.9f),
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.width(6.dp))
@@ -392,8 +449,8 @@ private fun WeatherInlineSegment(
                 Text(
                     text = stringResource(messageRes),
                     style = MaterialTheme.typography.titleSmall.copy(
-                        color = OverlayTextColor,
-                        shadow = OverlayTextShadow,
+                        color = palette.textColor,
+                        shadow = palette.shadow,
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -409,22 +466,26 @@ private fun CalendarInlineEvents(
     nowMillis: Long,
     today: LocalDate,
     timeFormatter: DateTimeFormatter,
+    centered: Boolean,
     onEventClick: (UpcomingEvent) -> Unit,
 ) {
+    val palette = LocalHomeOverlayPalette.current
     val visibleEvents = remember(events, nowMillis) { events.take(2) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 2.dp),
         verticalArrangement = Arrangement.spacedBy(1.dp),
+        horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         if (visibleEvents.isEmpty()) {
             Text(
                 text = stringResource(R.string.calendar_no_events),
                 style = MaterialTheme.typography.bodySmall.copy(
-                    color = OverlayTextColor.copy(alpha = 0.85f),
-                    shadow = OverlayTextShadow,
+                    color = palette.textColor.copy(alpha = 0.85f),
+                    shadow = palette.shadow,
                 ),
+                textAlign = if (centered) TextAlign.Center else TextAlign.Start,
                 modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp),
             )
         } else {
@@ -434,6 +495,7 @@ private fun CalendarInlineEvents(
                     nowMillis = nowMillis,
                     today = today,
                     timeFormatter = timeFormatter,
+                    centered = centered,
                     onClick = { onEventClick(event) },
                 )
             }
@@ -447,8 +509,10 @@ private fun CalendarInlineEventRow(
     nowMillis: Long,
     today: LocalDate,
     timeFormatter: DateTimeFormatter,
+    centered: Boolean,
     onClick: () -> Unit,
 ) {
+    val palette = LocalHomeOverlayPalette.current
     val zone = remember { ZoneId.systemDefault() }
     val ongoing = CalendarEventLogic.isOngoing(event, nowMillis)
     val startTime = Instant.ofEpochMilli(event.beginMillis).atZone(zone).format(timeFormatter)
@@ -463,35 +527,69 @@ private fun CalendarInlineEventRow(
     }
     val title = event.title.ifBlank { stringResource(R.string.calendar_event_untitled) }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 2.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyMedium.copy(
-                color = OverlayTextColor,
-                fontWeight = FontWeight.Medium,
-                shadow = OverlayTextShadow,
-            ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(modifier = Modifier.width(10.dp))
-        Text(
-            text = timeLabel,
-            style = MaterialTheme.typography.labelMedium.copy(
-                color = if (ongoing) OverlayTextColor else OverlayTextColor.copy(alpha = 0.82f),
-                fontWeight = if (ongoing) FontWeight.SemiBold else FontWeight.Normal,
-                shadow = OverlayTextShadow,
-            ),
-            maxLines = 1,
-            softWrap = false,
-        )
+    if (centered) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(onClick = onClick)
+                .padding(horizontal = 2.dp, vertical = 2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    color = palette.textColor,
+                    fontWeight = FontWeight.Medium,
+                    shadow = palette.shadow,
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = timeLabel,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    color = if (ongoing) palette.textColor else palette.textColor.copy(alpha = 0.82f),
+                    fontWeight = if (ongoing) FontWeight.SemiBold else FontWeight.Normal,
+                    shadow = palette.shadow,
+                ),
+                maxLines = 1,
+                softWrap = false,
+                textAlign = TextAlign.Center,
+            )
+        }
+    } else {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(onClick = onClick)
+                .padding(horizontal = 2.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    color = palette.textColor,
+                    fontWeight = FontWeight.Medium,
+                    shadow = palette.shadow,
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = timeLabel,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    color = if (ongoing) palette.textColor else palette.textColor.copy(alpha = 0.82f),
+                    fontWeight = if (ongoing) FontWeight.SemiBold else FontWeight.Normal,
+                    shadow = palette.shadow,
+                ),
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
     }
 }

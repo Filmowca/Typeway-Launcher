@@ -34,7 +34,13 @@ import com.typeway.launcher.data.FavoritesConfig
 import com.typeway.launcher.data.FavoritesOps
 import com.typeway.launcher.data.FavoritesRepository
 import com.typeway.launcher.data.FavoritesDisplayMode
+import com.typeway.launcher.data.AToZTopStripMode
+import com.typeway.launcher.data.AppThemeMode
+import com.typeway.launcher.data.AtAGlanceAlignment
+import com.typeway.launcher.data.ClockFontWeightOption
+import com.typeway.launcher.data.ColorPaletteOption
 import com.typeway.launcher.data.FrecencyCalculator
+import com.typeway.launcher.data.HomeTextColor
 import com.typeway.launcher.data.HomeButtonAction
 import com.typeway.launcher.data.SettingsRepository
 import com.typeway.launcher.data.ShortcutsUiState
@@ -53,11 +59,14 @@ import com.typeway.launcher.search.ContactPhoneUtils
 import com.typeway.launcher.search.ContactSearchLogic
 import com.typeway.launcher.search.ContactsSearchProvider
 import com.typeway.launcher.search.FileEntry
+import com.typeway.launcher.search.HiddenAppsAccess
 import com.typeway.launcher.search.FileSearchLogic
 import com.typeway.launcher.search.FilesSearchMode
 import com.typeway.launcher.search.FilesSearchProvider
 import com.typeway.launcher.search.SearchCandidate
 import com.typeway.launcher.search.SearchNormalizer
+import com.typeway.launcher.search.SystemActionId
+import com.typeway.launcher.search.SystemActionsController
 import com.typeway.launcher.search.WebSearchEngine
 import com.typeway.launcher.update.ApkInstallOutcome
 import com.typeway.launcher.update.ApkInstaller
@@ -130,9 +139,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val filesProvider = FilesSearchProvider(application)
     private val iconPackManager = IconPackManager(application)
     private val nowPlayingController = NowPlayingController(application)
+    private val systemActionsController = SystemActionsController(application)
     private val matcher = AppSearchMatcher()
 
     val nowPlaying: StateFlow<NowPlayingState?> = nowPlayingController.state
+    val flashlightOn: StateFlow<Boolean> = systemActionsController.flashlightOn
+    val flashlightAvailable: StateFlow<Boolean> = systemActionsController.flashlightAvailable
+
+    private val _hiddenAppsUnlocked = MutableStateFlow(false)
+    val hiddenAppsUnlocked: StateFlow<Boolean> = _hiddenAppsUnlocked.asStateFlow()
 
     val widgetHost: LauncherWidgetHost = LauncherWidgetHost(application)
 
@@ -187,31 +202,102 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _shortcutsState = MutableStateFlow<ShortcutsUiState?>(null)
     val shortcutsState: StateFlow<ShortcutsUiState?> = _shortcutsState.asStateFlow()
 
-    /** Top-to-bottom ranked results for the current query; #1 match is first. */
+    /**
+     * Ranked app results for the current query; #1 match is first. Hidden apps stay filtered out
+     * unless the exact secret phrase is typed (and biometric unlock, if enabled, has succeeded),
+     * in which case all hidden apps are revealed.
+     */
     val searchResults: StateFlow<List<AppEntry>> = combine(
         appRepository.apps,
         _query,
         customization,
         usageData,
-    ) { apps, rawQuery, custom, usage ->
+        combine(
+            settingsRepository.settings
+                .map { HiddenAccessSettings(it.hiddenAppsSecretPhrase, it.hiddenAppsBiometricEnabled) }
+                .distinctUntilChanged(),
+            _hiddenAppsUnlocked,
+        ) { hiddenSettings, unlocked ->
+            HiddenAccessState(
+                secretPhrase = hiddenSettings.secretPhrase,
+                biometricEnabled = hiddenSettings.biometricEnabled,
+                unlocked = unlocked,
+            )
+        },
+    ) { apps, rawQuery, custom, usage, hiddenAccess ->
         if (rawQuery.isBlank()) {
             emptyList()
         } else {
-            val byId = apps.associateBy { it.id }
-            val candidates = apps.asSequence()
-                .filter { it.id !in custom.hiddenKeys }
-                .map { app ->
-                    SearchCandidate(
-                        id = app.id,
-                        label = app.label,
-                        aliases = aliasesForSearch(app, custom),
+            val isSecretPhrase = HiddenAppsAccess.matchesSecretPhrase(rawQuery, hiddenAccess.secretPhrase)
+            val canRevealHidden = isSecretPhrase &&
+                (!hiddenAccess.biometricEnabled || hiddenAccess.unlocked)
+            if (canRevealHidden) {
+                apps.asSequence()
+                    .filter { it.id in custom.hiddenKeys }
+                    .sortedWith(
+                        compareBy<AppEntry> { SearchNormalizer.normalize(it.label) }
+                            .thenBy { it.id },
                     )
-                }
-                .toList()
-            val normalizedQuery = SearchNormalizer.normalize(rawQuery)
-            val frecency = FrecencyCalculator.bonuses(usage, System.currentTimeMillis(), normalizedQuery)
-            matcher.search(rawQuery, candidates, frecency)
-                .mapNotNull { result -> byId[result.candidate.id] }
+                    .toList()
+            } else {
+                val byId = apps.associateBy { it.id }
+                val candidates = apps.asSequence()
+                    .filter { it.id !in custom.hiddenKeys }
+                    .map { app ->
+                        SearchCandidate(
+                            id = app.id,
+                            label = app.label,
+                            aliases = aliasesForSearch(app, custom),
+                        )
+                    }
+                    .toList()
+                val normalizedQuery = SearchNormalizer.normalize(rawQuery)
+                val frecency = FrecencyCalculator.bonuses(usage, System.currentTimeMillis(), normalizedQuery)
+                matcher.search(rawQuery, candidates, frecency)
+                    .mapNotNull { result -> byId[result.candidate.id] }
+            }
+        }
+    }.flowOn(Dispatchers.Default).stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        initialValue = emptyList(),
+    )
+
+    /** 4–5 apps shown in the A–Z drawer top strip (recently installed or most used locally). */
+    val aToZTopStripApps: StateFlow<List<AppEntry>> = combine(
+        appRepository.apps,
+        usageData,
+        settingsRepository.settings.map { it.aToZTopStripMode }.distinctUntilChanged(),
+        customization,
+    ) { apps, usage, mode, custom ->
+        val visible = apps.filter { it.id !in custom.hiddenKeys }
+        when (mode) {
+            AToZTopStripMode.OFF -> emptyList()
+            AToZTopStripMode.RECENTLY_INSTALLED -> visible
+                .filter { it.firstInstallTime > 0L }
+                .sortedWith(
+                    compareByDescending<AppEntry> { it.firstInstallTime }
+                        .thenBy { SearchNormalizer.normalize(it.label) }
+                        .thenBy { it.id },
+                )
+                .take(TOP_STRIP_LIMIT)
+
+            AToZTopStripMode.MOST_USED -> {
+                val bonuses = FrecencyCalculator.bonuses(usage, System.currentTimeMillis())
+                visible.asSequence()
+                    .mapNotNull { app ->
+                        val bonus = bonuses[app.id] ?: return@mapNotNull null
+                        app to bonus
+                    }
+                    .sortedWith(
+                        compareByDescending<Pair<AppEntry, Double>> { it.second }
+                            .thenBy { SearchNormalizer.normalize(it.first.label) }
+                            .thenBy { it.first.id },
+                    )
+                    .take(TOP_STRIP_LIMIT)
+                    .map { it.first }
+                    .toList()
+            }
         }
     }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
@@ -378,6 +464,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 .collect { completed -> if (completed) _onboardingGate.value = false }
         }
 
+        // Changing/clearing the secret phrase or biometric protection re-locks hidden apps.
+        viewModelScope.launch {
+            settingsRepository.settings
+                .map { it.hiddenAppsSecretPhrase to it.hiddenAppsBiometricEnabled }
+                .distinctUntilChanged()
+                .collect { _hiddenAppsUnlocked.value = false }
+        }
+
         // "Now Playing" follows its toggle and only runs while Typeway is in the foreground.
         viewModelScope.launch {
             settingsRepository.settings
@@ -510,14 +604,29 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun onQueryChange(newQuery: String) {
         _query.value = newQuery
+        if (_hiddenAppsUnlocked.value &&
+            !HiddenAppsAccess.matchesSecretPhrase(newQuery, settings.value.hiddenAppsSecretPhrase)
+        ) {
+            _hiddenAppsUnlocked.value = false
+        }
     }
 
     fun clearQuery() {
         _query.value = ""
+        _hiddenAppsUnlocked.value = false
+    }
+
+    fun unlockHiddenApps() {
+        _hiddenAppsUnlocked.value = true
+    }
+
+    fun resetHiddenAppsUnlocked() {
+        _hiddenAppsUnlocked.value = false
     }
 
     fun openSettings() {
         _query.value = ""
+        _hiddenAppsUnlocked.value = false
         _screen.value = LauncherScreen.Settings
     }
 
@@ -552,6 +661,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             _homeActionTick.value += 1
         } else {
             _query.value = ""
+            _hiddenAppsUnlocked.value = false
             _screen.value = LauncherScreen.Home
             _homeResetTick.value += 1
         }
@@ -599,6 +709,63 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { settingsRepository.setHomeButtonAction(action) }
     }
 
+    fun setHideKeyboardOnAllApps(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setHideKeyboardOnAllApps(enabled) }
+    }
+
+    fun setHideKeyboardOnScroll(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setHideKeyboardOnScroll(enabled) }
+    }
+
+    fun setEnterLaunchesTopResult(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setEnterLaunchesTopResult(enabled) }
+    }
+
+    fun setQuickActionsEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setQuickActionsEnabled(enabled) }
+    }
+
+    fun setHiddenAppsSecretPhrase(phrase: String) {
+        viewModelScope.launch { settingsRepository.setHiddenAppsSecretPhrase(phrase) }
+    }
+
+    fun setHiddenAppsBiometricEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setHiddenAppsBiometricEnabled(enabled) }
+    }
+
+    fun setAppThemeMode(mode: AppThemeMode) {
+        viewModelScope.launch { settingsRepository.setAppThemeMode(mode) }
+    }
+
+    fun setColorPalette(palette: ColorPaletteOption) {
+        viewModelScope.launch { settingsRepository.setColorPalette(palette) }
+    }
+
+    fun setAmoledBlack(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setAmoledBlack(enabled) }
+    }
+
+    fun setHapticsEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setHapticsEnabled(enabled) }
+    }
+
+    fun setHomeTextColor(color: HomeTextColor) {
+        viewModelScope.launch { settingsRepository.setHomeTextColor(color) }
+    }
+
+    fun setAtAGlanceAlignment(alignment: AtAGlanceAlignment) {
+        viewModelScope.launch { settingsRepository.setAtAGlanceAlignment(alignment) }
+    }
+
+    fun setClockFontWeight(weight: ClockFontWeightOption) {
+        viewModelScope.launch { settingsRepository.setClockFontWeight(weight) }
+    }
+
+    fun setAToZTopStripMode(mode: AToZTopStripMode) {
+        viewModelScope.launch { settingsRepository.setAToZTopStripMode(mode) }
+    }
+
+
     fun setSupportCardCollapsed(collapsed: Boolean) {
         viewModelScope.launch { settingsRepository.setSupportCardCollapsed(collapsed) }
     }
@@ -645,6 +812,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun openNowPlayingPlayer() = nowPlayingController.openPlayer()
 
+    fun toggleFlashlight(): Boolean = systemActionsController.toggleFlashlight()
+
+    fun performSystemAction(action: SystemActionId): Boolean = systemActionsController.perform(action)
+
     fun setShowAtAGlance(show: Boolean) {
         viewModelScope.launch { settingsRepository.setShowAtAGlance(show) }
     }
@@ -676,6 +847,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (settings.value.clearSearchOnAppLaunch) {
             _query.value = ""
         }
+        _hiddenAppsUnlocked.value = false
         _isLaunching.value = true
         val launched = appRepository.launch(app)
         if (!launched) {
@@ -763,6 +935,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (settings.value.clearSearchOnAppLaunch) {
             _query.value = ""
         }
+        _hiddenAppsUnlocked.value = false
         _isLaunching.value = true
         val launched = shortcutsRepository.launchShortcut(shortcut, app.userHandle ?: Process.myUserHandle())
         if (!launched) {
@@ -1507,6 +1680,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         backupJob?.cancel()
         iconPacksJob?.cancel()
         nowPlayingController.stop()
+        systemActionsController.close()
         contactsProvider.clearCache()
         filesProvider.clearCache()
         widgetHost.stopListeningSafely()
@@ -1537,14 +1711,26 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val folderUris: Set<String>,
     )
 
+    private data class HiddenAccessSettings(
+        val secretPhrase: String,
+        val biometricEnabled: Boolean,
+    )
+
+    private data class HiddenAccessState(
+        val secretPhrase: String,
+        val biometricEnabled: Boolean,
+        val unlocked: Boolean,
+    )
+
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
         const val AUTO_LAUNCH_DEBOUNCE_MS = 320L
         const val LAUNCH_GUARD_MS = 1_200L
         const val WEATHER_CACHE_TTL_MS = 30L * 60L * 1000L
-        const val FALLBACK_VERSION_NAME = "0.6.0"
+        const val FALLBACK_VERSION_NAME = "0.7.0"
         const val CONTACT_RESULT_LIMIT = 4
         const val FILE_RESULT_LIMIT = 5
+        const val TOP_STRIP_LIMIT = 5
         val WHATSAPP_PACKAGES = listOf("com.whatsapp", "com.whatsapp.w4b")
         val SETTINGS_SEARCH_ALIASES = listOf("settings", "ustawienia", "typeway settings", "ustawienia typeway")
     }

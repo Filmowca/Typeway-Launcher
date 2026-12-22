@@ -1,9 +1,15 @@
 package com.typeway.launcher.backup
 
 import com.typeway.launcher.data.AppCustomization
+import com.typeway.launcher.data.AppThemeMode
+import com.typeway.launcher.data.AtAGlanceAlignment
+import com.typeway.launcher.data.AToZTopStripMode
+import com.typeway.launcher.data.ClockFontWeightOption
+import com.typeway.launcher.data.ColorPaletteOption
 import com.typeway.launcher.data.FavoritesConfig
 import com.typeway.launcher.data.FavoritesDisplayMode
 import com.typeway.launcher.data.HomeButtonAction
+import com.typeway.launcher.data.HomeTextColor
 import com.typeway.launcher.data.UsageData
 import com.typeway.launcher.data.UserSettings
 import com.typeway.launcher.search.FilesSearchMode
@@ -41,6 +47,12 @@ data class BackupKeyboardAndSearch(
     val autoLaunchSingleMatch: Boolean = false,
     val clearSearchOnAppLaunch: Boolean = true,
     val homeButtonAction: HomeButtonAction = HomeButtonAction.TOGGLE_KEYBOARD,
+    val hideKeyboardOnAllApps: Boolean = true,
+    val hideKeyboardOnScroll: Boolean = true,
+    val enterLaunchesTopResult: Boolean = true,
+    val quickActionsEnabled: Boolean = true,
+    val hiddenAppsSecretPhrase: String = UserSettings.DEFAULT_HIDDEN_APPS_SECRET_PHRASE,
+    val hiddenAppsBiometricEnabled: Boolean = false,
     val webSearchEngine: WebSearchEngine = WebSearchEngine.DUCKDUCKGO,
     val contactsSearchEnabled: Boolean = false,
     val filesSearchMode: FilesSearchMode = FilesSearchMode.OFF,
@@ -49,8 +61,16 @@ data class BackupKeyboardAndSearch(
 
 @Serializable
 data class BackupHomeAndVisual(
+    val appThemeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val colorPalette: ColorPaletteOption = ColorPaletteOption.MATERIAL_YOU,
+    val amoledBlack: Boolean = false,
     val showAtAGlance: Boolean = true,
     val nowPlayingEnabled: Boolean = false,
+    val homeTextColor: HomeTextColor = HomeTextColor.AUTO,
+    val atAGlanceAlignment: AtAGlanceAlignment = AtAGlanceAlignment.START,
+    val clockFontWeight: ClockFontWeightOption = ClockFontWeightOption.REGULAR,
+    val aToZTopStripMode: AToZTopStripMode = AToZTopStripMode.RECENTLY_INSTALLED,
+    val hapticsEnabled: Boolean = true,
     val wallpaperScrimAlpha: Float = UserSettings.DEFAULT_WALLPAPER_SCRIM_ALPHA,
     val favoritesDisplayMode: FavoritesDisplayMode = FavoritesDisplayMode.ICONS_WITH_LABELS,
     val favoriteIconSizeDp: Int = UserSettings.DEFAULT_FAVORITE_ICON_SIZE_DP,
@@ -129,14 +149,28 @@ object BackupManager {
             autoLaunchSingleMatch = settings.autoLaunchSingleMatch,
             clearSearchOnAppLaunch = settings.clearSearchOnAppLaunch,
             homeButtonAction = settings.homeButtonAction,
+            hideKeyboardOnAllApps = settings.hideKeyboardOnAllApps,
+            hideKeyboardOnScroll = settings.hideKeyboardOnScroll,
+            enterLaunchesTopResult = settings.enterLaunchesTopResult,
+            quickActionsEnabled = settings.quickActionsEnabled,
+            hiddenAppsSecretPhrase = settings.hiddenAppsSecretPhrase,
+            hiddenAppsBiometricEnabled = settings.hiddenAppsBiometricEnabled,
             webSearchEngine = settings.webSearchEngine,
             contactsSearchEnabled = settings.contactsSearchEnabled,
             filesSearchMode = settings.filesSearchMode,
             filesFolderUris = settings.filesFolderUris,
         ),
         homeAndVisual = BackupHomeAndVisual(
+            appThemeMode = settings.appThemeMode,
+            colorPalette = settings.colorPalette,
+            amoledBlack = settings.amoledBlack,
             showAtAGlance = settings.showAtAGlance,
             nowPlayingEnabled = settings.nowPlayingEnabled,
+            homeTextColor = settings.homeTextColor,
+            atAGlanceAlignment = settings.atAGlanceAlignment,
+            clockFontWeight = settings.clockFontWeight,
+            aToZTopStripMode = settings.aToZTopStripMode,
+            hapticsEnabled = settings.hapticsEnabled,
             wallpaperScrimAlpha = settings.wallpaperScrimAlpha,
             favoritesDisplayMode = settings.favoritesDisplayMode,
             favoriteIconSizeDp = settings.favoriteIconSizeDp,
@@ -207,14 +241,28 @@ object BackupManager {
             autoLaunchSingleMatch = search.autoLaunchSingleMatch,
             clearSearchOnAppLaunch = search.clearSearchOnAppLaunch,
             homeButtonAction = search.homeButtonAction,
+            hideKeyboardOnAllApps = search.hideKeyboardOnAllApps,
+            hideKeyboardOnScroll = search.hideKeyboardOnScroll,
+            enterLaunchesTopResult = search.enterLaunchesTopResult,
+            quickActionsEnabled = search.quickActionsEnabled,
+            hiddenAppsSecretPhrase = search.hiddenAppsSecretPhrase,
+            hiddenAppsBiometricEnabled = search.hiddenAppsBiometricEnabled,
             webSearchEngine = search.webSearchEngine,
             contactsSearchEnabled = search.contactsSearchEnabled,
             filesSearchMode = search.filesSearchMode,
             filesFolderUris = accessibleFolderUris,
             onboardingCompleted = visual.onboardingCompleted,
             supportCardCollapsed = visual.supportCardCollapsed,
+            appThemeMode = visual.appThemeMode,
+            colorPalette = visual.colorPalette,
+            amoledBlack = visual.amoledBlack,
+            hapticsEnabled = visual.hapticsEnabled,
             showAtAGlance = visual.showAtAGlance,
             nowPlayingEnabled = visual.nowPlayingEnabled,
+            homeTextColor = visual.homeTextColor,
+            atAGlanceAlignment = visual.atAGlanceAlignment,
+            clockFontWeight = visual.clockFontWeight,
+            aToZTopStripMode = visual.aToZTopStripMode,
             wallpaperScrimAlpha = visual.wallpaperScrimAlpha.coerceIn(
                 UserSettings.MIN_WALLPAPER_SCRIM_ALPHA,
                 UserSettings.MAX_WALLPAPER_SCRIM_ALPHA,

@@ -27,12 +27,15 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.typeway.launcher.ui.SettingsRoute
+import com.typeway.launcher.ui.components.LocalHapticsEnabled
 import com.typeway.launcher.ui.components.LocalThemedIconsEnabled
 import com.typeway.launcher.ui.onboarding.OnboardingScreen
 import com.typeway.launcher.ui.settings.FavoritesManagerRoute
 import com.typeway.launcher.ui.settings.HiddenAppsManagerRoute
 import com.typeway.launcher.ui.settings.WidgetPickerDialog
+import com.typeway.launcher.ui.theme.LocalAppDarkTheme
 import com.typeway.launcher.ui.theme.TypewayTheme
+import com.typeway.launcher.ui.theme.resolveIsDarkTheme
 
 /**
  * Standalone "Typeway Settings" launcher entry (ACTION_MAIN + CATEGORY_LAUNCHER) so settings can
@@ -88,7 +91,7 @@ class SettingsActivity : ComponentActivity() {
                 val onboardingGate by viewModel.onboardingGate.collectAsStateWithLifecycle()
                 val widgetProviders by viewModel.widgetProviders.collectAsStateWithLifecycle()
                 val widgetProvidersLoading by viewModel.widgetProvidersLoading.collectAsStateWithLifecycle()
-                val darkTheme = isSystemInDarkTheme()
+                val darkTheme = resolveIsDarkTheme(settings.appThemeMode, isSystemInDarkTheme())
                 val themedIconsActive = settings.themedIconsEnabled &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
@@ -107,8 +110,16 @@ class SettingsActivity : ComponentActivity() {
                     controller.isAppearanceLightNavigationBars = useDarkIcons
                 }
 
-                TypewayTheme(darkTheme = darkTheme) {
-                    CompositionLocalProvider(LocalThemedIconsEnabled provides themedIconsActive) {
+                TypewayTheme(
+                    darkTheme = darkTheme,
+                    palette = settings.colorPalette,
+                    amoledBlack = settings.amoledBlack,
+                ) {
+                    CompositionLocalProvider(
+                        LocalThemedIconsEnabled provides themedIconsActive,
+                        LocalHapticsEnabled provides settings.hapticsEnabled,
+                        LocalAppDarkTheme provides darkTheme,
+                    ) {
                         Surface(
                             modifier = Modifier.fillMaxSize(),
                             color = MaterialTheme.colorScheme.background,

@@ -23,6 +23,10 @@
     <!-- Opt-in only: requested at runtime when the user enables Search Contacts in Settings. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
 
+    <!-- Normal install-time permission required by framework BiometricPrompt for hidden-apps unlock
+         (no runtime permission dialog; credentials are handled by Android's system prompt). -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
     <!-- Opt-in only: Files search mode "All local files" (direct GitHub APK build).
          SAF folder mode uses OpenDocumentTree and needs no storage permission. -->
     <uses-permission

@@ -63,6 +63,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.typeway.launcher.LauncherViewModel
 import com.typeway.launcher.R
+import com.typeway.launcher.data.AToZTopStripMode
 import com.typeway.launcher.data.FavoritesDisplayMode
 import com.typeway.launcher.data.UserSettings
 import com.typeway.launcher.media.NotificationAccess
@@ -390,6 +391,38 @@ fun HomeAndWidgetsSettingsSection(
 
             SettingsDivider()
 
+            Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 2.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_a_to_z_top_strip_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.settings_a_to_z_top_strip_summary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+                Spacer(modifier = Modifier.size(8.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    AToZTopStripMode.entries.forEach { mode ->
+                        val labelRes = when (mode) {
+                            AToZTopStripMode.RECENTLY_INSTALLED -> R.string.a_to_z_strip_recent
+                            AToZTopStripMode.MOST_USED -> R.string.a_to_z_strip_most_used
+                            AToZTopStripMode.OFF -> R.string.a_to_z_strip_off
+                        }
+                        SettingsChoiceChip(
+                            label = stringResource(labelRes),
+                            selected = settings.aToZTopStripMode == mode,
+                            onClick = { viewModel.setAToZTopStripMode(mode) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+
+            SettingsDivider()
+
             SettingsActionRow(
                 icon = Icons.Filled.Folder,
                 title = stringResource(R.string.settings_manage_favorites_title),
@@ -586,7 +619,7 @@ fun ClockSettingsSection(
 
 private fun installedVersionName(context: Context): String = runCatching {
     context.packageManager.getPackageInfo(context.packageName, 0).versionName
-}.getOrNull()?.takeIf { it.isNotBlank() } ?: "0.6.0"
+}.getOrNull()?.takeIf { it.isNotBlank() } ?: "0.7.0"
 
 /** Manual GitHub release updater (checks only when the user taps the button). */
 @Composable
