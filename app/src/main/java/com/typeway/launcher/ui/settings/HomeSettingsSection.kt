@@ -1,0 +1,444 @@
+package com.typeway.launcher.ui.settings
+
+import android.appwidget.AppWidgetManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Widgets
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.typeway.launcher.LauncherViewModel
+import com.typeway.launcher.R
+import com.typeway.launcher.data.FavoritesDisplayMode
+import com.typeway.launcher.data.UserSettings
+import com.typeway.launcher.ui.home.WidgetHeightControl
+import com.typeway.launcher.update.UpdateState
+
+private fun isTypewayDefaultLauncher(context: Context): Boolean {
+    val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+    val resolved = context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+    return resolved?.activityInfo?.packageName == context.packageName
+}
+
+/** Banner shown only when Typeway is not currently the default home app. */
+@Composable
+fun DefaultLauncherBanner(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var isDefault by remember { mutableStateOf(isTypewayDefaultLauncher(context)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        isDefault = isTypewayDefaultLauncher(context)
+    }
+
+    AnimatedVisibility(
+        visible = !isDefault,
+        modifier = modifier,
+        enter = fadeIn(tween(180)) + expandVertically(tween(220)),
+        exit = fadeOut(tween(120)) + shrinkVertically(tween(180)),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = stringResource(R.string.default_launcher_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(modifier = Modifier.size(4.dp))
+                Text(
+                    text = stringResource(R.string.default_launcher_summary),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Spacer(modifier = Modifier.size(10.dp))
+                FilledTonalButton(
+                    onClick = {
+                        val intent = Intent(Settings.ACTION_HOME_SETTINGS)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        runCatching { context.startActivity(intent) }
+                    },
+                ) {
+                    Text(text = stringResource(R.string.default_launcher_button))
+                }
+            }
+        }
+    }
+}
+
+/** Home Screen & Favorites controls + Widgets management card. */
+@Composable
+fun HomeAndWidgetsSettingsSection(
+    viewModel: LauncherViewModel,
+    settings: UserSettings,
+    onAddWidget: (String?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val packageManager = context.packageManager
+    val appWidgetManager = remember(context) { AppWidgetManager.getInstance(context) }
+    val pinnedCount = favorites.sortedItems.size
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        SettingsCard {
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_show_at_a_glance_title),
+                description = stringResource(R.string.settings_show_at_a_glance_summary),
+                checked = settings.showAtAGlance,
+                onCheckedChange = viewModel::setShowAtAGlance,
+            )
+
+            SettingsDivider()
+
+            Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 2.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_favorites_style_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.settings_favorites_style_summary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+                Spacer(modifier = Modifier.size(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SettingsChoiceChip(
+                        label = stringResource(R.string.favorites_style_icons),
+                        selected = settings.favoritesDisplayMode == FavoritesDisplayMode.ICONS_WITH_LABELS,
+                        onClick = { viewModel.setFavoritesDisplayMode(FavoritesDisplayMode.ICONS_WITH_LABELS) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    SettingsChoiceChip(
+                        label = stringResource(R.string.favorites_style_pills),
+                        selected = settings.favoritesDisplayMode == FavoritesDisplayMode.COMPACT_PILLS,
+                        onClick = { viewModel.setFavoritesDisplayMode(FavoritesDisplayMode.COMPACT_PILLS) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            SettingsDivider()
+
+            SettingsActionRow(
+                icon = Icons.Filled.Folder,
+                title = stringResource(R.string.settings_manage_favorites_title),
+                summary = if (pinnedCount == 0) {
+                    stringResource(R.string.favorites_manager_empty_short)
+                } else {
+                    pluralStringResource(R.plurals.favorites_count, pinnedCount, pinnedCount)
+                },
+                onClick = viewModel::openFavoritesManager,
+            )
+        }
+
+        // Widgets management card (part of Home Screen settings; also reachable via the Home guide).
+        SettingsCard {
+            Column(modifier = Modifier.padding(vertical = 10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Filled.Widgets,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_widgets_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_widgets_summary),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.size(8.dp))
+
+                if (settings.widgets.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.settings_widgets_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 6.dp, horizontal = 2.dp),
+                    )
+                } else {
+                    settings.widgets.forEachIndexed { index, slot ->
+                        if (index > 0) SettingsDivider()
+                        val info = remember(slot.appWidgetId) {
+                            runCatching { appWidgetManager.getAppWidgetInfo(slot.appWidgetId) }.getOrNull()
+                        }
+                        val resolvedLabel = info?.let {
+                            runCatching { it.loadLabel(packageManager).toString() }.getOrNull()
+                        }?.trim()?.takeIf { it.isNotEmpty() }
+                        val fallbackLabel = stringResource(R.string.widget_unknown_label, slot.appWidgetId)
+
+                        Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = resolvedLabel ?: fallbackLabel,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = { viewModel.removeWidgetSlot(slot.appWidgetId) }) {
+                                    Icon(
+                                        imageVector = Icons.Filled.DeleteOutline,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.widget_remove),
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+                            }
+                            WidgetHeightControl(
+                                height = slot.height,
+                                onHeightChange = { height ->
+                                    viewModel.updateWidgetHeight(slot.appWidgetId, height)
+                                },
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.size(8.dp))
+                Button(
+                    onClick = { onAddWidget(null) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = stringResource(R.string.settings_add_widget))
+                }
+            }
+        }
+    }
+}
+
+/** Clock target app picker section. */
+@Composable
+fun ClockSettingsSection(
+    viewModel: LauncherViewModel,
+    settings: UserSettings,
+    modifier: Modifier = Modifier,
+) {
+    val apps by viewModel.apps.collectAsStateWithLifecycle()
+    var showAppPicker by remember { mutableStateOf(false) }
+    val summary = settings.clockAppPackage?.let { pkg ->
+        apps.firstOrNull { it.packageName == pkg }?.label ?: pkg
+    } ?: stringResource(R.string.clock_app_default_summary)
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        SettingsCard {
+            SettingsActionRow(
+                icon = Icons.Filled.Alarm,
+                title = stringResource(R.string.clock_app_title),
+                summary = summary,
+                onClick = { showAppPicker = true },
+            )
+        }
+    }
+
+    if (showAppPicker) {
+        AppPickerSheet(
+            title = stringResource(R.string.clock_app_picker_title),
+            apps = apps,
+            selectedPackage = settings.clockAppPackage,
+            allowDefault = true,
+            defaultTitle = stringResource(R.string.app_target_default),
+            defaultSubtitle = stringResource(R.string.clock_app_default_summary),
+            defaultIcon = Icons.Filled.Alarm,
+            onSelectPackage = { packageName ->
+                viewModel.setClockAppPackage(packageName)
+                showAppPicker = false
+            },
+            onDismiss = { showAppPicker = false },
+        )
+    }
+}
+
+private fun installedVersionName(context: Context): String = runCatching {
+    context.packageManager.getPackageInfo(context.packageName, 0).versionName
+}.getOrNull()?.takeIf { it.isNotBlank() } ?: "0.2.0"
+
+/** Manual GitHub release updater (only checks when the user taps the button). */
+@Composable
+fun UpdatesSettingsSection(
+    viewModel: LauncherViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val state by viewModel.updateState.collectAsStateWithLifecycle()
+    val currentVersion = remember(context) { installedVersionName(context) }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        SettingsCard {
+            Column(modifier = Modifier.padding(vertical = 10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Filled.SystemUpdate,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.updates_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.updates_current_version, currentVersion),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.size(10.dp))
+
+                when (val updateState = state) {
+                    UpdateState.Idle -> Unit
+                    UpdateState.Checking -> {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.updates_checking),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    is UpdateState.UpToDate -> {
+                        Text(
+                            text = stringResource(R.string.updates_up_to_date, updateState.latestVersion),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+
+                    is UpdateState.UpdateAvailable -> {
+                        Text(
+                            text = stringResource(
+                                R.string.updates_available,
+                                updateState.latestVersion,
+                                updateState.currentVersion,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Button(onClick = {
+                            runCatching { uriHandler.openUri(updateState.releaseUrl) }
+                        }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(text = stringResource(R.string.updates_open_release))
+                        }
+                    }
+
+                    UpdateState.Failed -> {
+                        Text(
+                            text = stringResource(R.string.updates_failed),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.size(10.dp))
+                FilledTonalButton(
+                    onClick = { viewModel.checkForUpdates() },
+                    enabled = state != UpdateState.Checking,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Refresh,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(text = stringResource(R.string.updates_check_button))
+                }
+            }
+        }
+    }
+}

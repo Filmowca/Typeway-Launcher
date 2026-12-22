@@ -1,15 +1,48 @@
 package com.typeway.launcher
 
+import android.Manifest
 import android.app.Application
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.AlarmClock
+import android.provider.CalendarContract
+import android.provider.Settings
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.typeway.launcher.calendar.CalendarRepository
+import com.typeway.launcher.calendar.LocalCalendarInfo
+import com.typeway.launcher.calendar.UpcomingEvent
 import com.typeway.launcher.data.AppEntry
 import com.typeway.launcher.data.AppRepository
+import com.typeway.launcher.data.FavoriteApp
+import com.typeway.launcher.data.FavoritesConfig
+import com.typeway.launcher.data.FavoritesOps
+import com.typeway.launcher.data.FavoritesRepository
+import com.typeway.launcher.data.FavoritesDisplayMode
 import com.typeway.launcher.data.SettingsRepository
 import com.typeway.launcher.data.UserSettings
 import com.typeway.launcher.search.AppSearchMatcher
 import com.typeway.launcher.search.SearchCandidate
+import com.typeway.launcher.update.UpdateChecker
+import com.typeway.launcher.update.UpdateState
+import com.typeway.launcher.weather.CoarseLocationProvider
+import com.typeway.launcher.weather.MiWeatherDetector
+import com.typeway.launcher.weather.WeatherError
+import com.typeway.launcher.weather.WeatherLocation
+import com.typeway.launcher.weather.WeatherMode
+import com.typeway.launcher.weather.WeatherPlace
+import com.typeway.launcher.weather.WeatherProviders
+import com.typeway.launcher.weather.WeatherSnapshot
+import com.typeway.launcher.weather.geocodeCity
+import com.typeway.launcher.widget.LauncherWidgetHost
+import com.typeway.launcher.widget.WidgetCatalog
+import com.typeway.launcher.widget.WidgetHeight
+import com.typeway.launcher.widget.WidgetProviderEntry
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,20 +50,45 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.util.Locale
+import java.util.UUID
 
 enum class LauncherScreen {
     Home,
     Settings,
+    FavoritesManager,
 }
+
+data class CitySearchUiState(
+    val loading: Boolean = false,
+    val results: List<WeatherPlace> = emptyList(),
+    val failed: Boolean = false,
+    val searched: Boolean = false,
+)
 
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
 
+    private val appContext: Application
+        get() = getApplication()
+
     private val appRepository = AppRepository(application)
     private val settingsRepository = SettingsRepository(application)
+    private val favoritesRepository = FavoritesRepository(application)
+    private val calendarRepository = CalendarRepository(application)
+    private val locationProvider = CoarseLocationProvider(application)
     private val matcher = AppSearchMatcher()
+
+    val widgetHost: LauncherWidgetHost = LauncherWidgetHost(application)
+
+    // --- Navigation, search, launch --------------------------------------------------------
 
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
@@ -41,10 +99,21 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _isLaunching = MutableStateFlow(false)
     val isLaunching: StateFlow<Boolean> = _isLaunching.asStateFlow()
 
+    private val _homeResetTick = MutableStateFlow(0)
+    val homeResetTick: StateFlow<Int> = _homeResetTick.asStateFlow()
+
     val settings: StateFlow<UserSettings> = settingsRepository.settings.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
         initialValue = UserSettings(),
+    )
+
+    val apps: StateFlow<List<AppEntry>> = appRepository.apps
+
+    val favorites: StateFlow<FavoritesConfig> = favoritesRepository.favorites.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = FavoritesConfig(),
     )
 
     /** Top-to-bottom ranked results for the current query; #1 match is first. */
@@ -64,18 +133,114 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private var lastAutoLaunchedQuery: String? = null
 
+    // --- Calendar --------------------------------------------------------------------------
+
+    private val _calendarEvents = MutableStateFlow<List<UpcomingEvent>>(emptyList())
+    val calendarEvents: StateFlow<List<UpcomingEvent>> = _calendarEvents.asStateFlow()
+
+    private val _availableCalendars = MutableStateFlow<List<LocalCalendarInfo>>(emptyList())
+    val availableCalendars: StateFlow<List<LocalCalendarInfo>> = _availableCalendars.asStateFlow()
+
+    private val _calendarPermissionGranted = MutableStateFlow(calendarRepository.hasPermission())
+    val calendarPermissionGranted: StateFlow<Boolean> = _calendarPermissionGranted.asStateFlow()
+
+    // --- Weather ---------------------------------------------------------------------------
+
+    private val _weather = MutableStateFlow<WeatherSnapshot?>(null)
+    val weather: StateFlow<WeatherSnapshot?> = _weather.asStateFlow()
+
+    private val _weatherLoading = MutableStateFlow(false)
+    val weatherLoading: StateFlow<Boolean> = _weatherLoading.asStateFlow()
+
+    private val _weatherError = MutableStateFlow<WeatherError?>(null)
+    val weatherError: StateFlow<WeatherError?> = _weatherError.asStateFlow()
+
+    private val _citySearchState = MutableStateFlow(CitySearchUiState())
+    val citySearchState: StateFlow<CitySearchUiState> = _citySearchState.asStateFlow()
+
+    private var weatherJob: Job? = null
+    private var weatherRequestGeneration = 0
+    private var previousWeatherTrigger: WeatherTrigger? = null
+    private var citySearchJob: Job? = null
+
+    // --- Widgets ---------------------------------------------------------------------------
+
+    private val _widgetProviders = MutableStateFlow<List<WidgetProviderEntry>>(emptyList())
+    val widgetProviders: StateFlow<List<WidgetProviderEntry>> = _widgetProviders.asStateFlow()
+
+    private val _widgetProvidersLoading = MutableStateFlow(false)
+    val widgetProvidersLoading: StateFlow<Boolean> = _widgetProvidersLoading.asStateFlow()
+
+    private var widgetProvidersJob: Job? = null
+
+    // --- Updates ---------------------------------------------------------------------------
+
+    private val _updateState = MutableStateFlow<UpdateState>(UpdateState.Idle)
+    val updateState: StateFlow<UpdateState> = _updateState.asStateFlow()
+
+    private var updateJob: Job? = null
+
     init {
+        // Auto-launch a single search match (default OFF).
         viewModelScope.launch {
             combine(
                 appRepository.apps,
                 _query,
-                settings,
+                settingsRepository.settings,
             ) { apps, rawQuery, userSettings ->
                 AutoLaunchInput(apps = apps, query = rawQuery, settings = userSettings)
             }.collectLatest { input ->
                 maybeAutoLaunch(input)
             }
         }
+
+        // Calendar settings (enable toggle / calendar selection) are the single source of truth
+        // for refreshing the At a Glance events.
+        viewModelScope.launch {
+            // Use the DataStore flow directly (not the StateFlow with its default value) so the
+            // first emitted value reflects persisted settings and never triggers a spurious fetch.
+            settingsRepository.settings
+                .map { CalendarTrigger(enabled = it.calendarEnabled, selectedIds = it.selectedCalendarIds) }
+                .distinctUntilChanged()
+                .collect { trigger -> refreshCalendarEventsFor(trigger) }
+        }
+
+        // Weather source/location changes refresh immediately; the first persisted emission
+        // (including after app restarts) respects the 30-minute cache TTL.
+        viewModelScope.launch {
+            settingsRepository.settings
+                .map { WeatherTrigger(mode = it.weatherMode, city = it.weatherCity, useCoarse = it.weatherUseCoarseLocation) }
+                .distinctUntilChanged()
+                .collect { trigger ->
+                    val force = previousWeatherTrigger != null
+                    previousWeatherTrigger = trigger
+                    refreshWeather(force = force)
+                }
+        }
+    }
+
+    // --- Lifecycle hooks (called by MainActivity / HomeScreen) -----------------------------
+
+    /** Called from MainActivity.onStart: connects the AppWidgetHost to the system service. */
+    fun onAppStart() {
+        widgetHost.startListeningSafely()
+    }
+
+    /** Called from MainActivity.onStop: stops widget updates while the launcher is backgrounded. */
+    fun onAppStop() {
+        widgetHost.stopListeningSafely()
+    }
+
+    /** Called from MainActivity.onResume: refresh calendar and weather automatically. */
+    fun onAppResume() {
+        _isLaunching.value = false
+        refreshCalendarOnResume()
+        refreshWeather(force = false)
+    }
+
+    /** Called by HomeScreen on ON_RESUME to reset the launch guard. */
+    fun onResume() {
+        _isLaunching.value = false
     }
 
     fun onQueryChange(newQuery: String) {
@@ -95,28 +260,52 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _screen.value = LauncherScreen.Home
     }
 
+    fun openFavoritesManager() {
+        _screen.value = LauncherScreen.FavoritesManager
+    }
+
+    fun closeFavoritesManager() {
+        _screen.value = LauncherScreen.Settings
+    }
+
     /** Handles the system Home intent when Typeway is already the foreground launcher task. */
     fun handleHomeIntent() {
         _query.value = ""
         _screen.value = LauncherScreen.Home
+        _homeResetTick.value += 1
     }
 
-    /** Called when the launcher returns to the foreground. */
-    fun onResume() {
-        _isLaunching.value = false
-    }
+    // --- Basic settings --------------------------------------------------------------------
 
     fun setAllowHidingKeyboard(enabled: Boolean) {
-        viewModelScope.launch {
-            settingsRepository.setAllowHidingKeyboard(enabled)
-        }
+        viewModelScope.launch { settingsRepository.setAllowHidingKeyboard(enabled) }
     }
 
     fun setAutoLaunchSingleMatch(enabled: Boolean) {
-        viewModelScope.launch {
-            settingsRepository.setAutoLaunchSingleMatch(enabled)
-        }
+        viewModelScope.launch { settingsRepository.setAutoLaunchSingleMatch(enabled) }
     }
+
+    fun setShowAtAGlance(show: Boolean) {
+        viewModelScope.launch { settingsRepository.setShowAtAGlance(show) }
+    }
+
+    fun setFavoritesDisplayMode(mode: FavoritesDisplayMode) {
+        viewModelScope.launch { settingsRepository.setFavoritesDisplayMode(mode) }
+    }
+
+    fun setClockAppPackage(packageName: String?) {
+        viewModelScope.launch { settingsRepository.setClockAppPackage(packageName) }
+    }
+
+    fun setCalendarAppPackage(packageName: String?) {
+        viewModelScope.launch { settingsRepository.setCalendarAppPackage(packageName) }
+    }
+
+    fun setWeatherAppPackage(packageName: String?) {
+        viewModelScope.launch { settingsRepository.setWeatherAppPackage(packageName) }
+    }
+
+    // --- Launching apps & system targets ---------------------------------------------------
 
     /**
      * Launches [app] and resets the search state so returning to Typeway starts from a clean,
@@ -136,6 +325,402 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             _isLaunching.value = false
         }
     }
+
+    fun openAppInfo(packageName: String) {
+        val intent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", packageName, null),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { appContext.startActivity(intent) }
+    }
+
+    fun openWeatherApp() {
+        val saved = settings.value.weatherAppPackage
+        val targetApp = if (saved != null) {
+            apps.value.firstOrNull { it.packageName == saved }
+        } else {
+            MiWeatherDetector.find(apps.value)
+        }
+        if (targetApp != null) {
+            appRepository.launch(targetApp)
+        } else if (saved != null) {
+            launchPackage(saved)
+        }
+    }
+
+    fun openClockApp() {
+        val chosen = settings.value.clockAppPackage
+        if (chosen != null && launchPackage(chosen)) return
+
+        // Smart default: system clock's alarm screen, then a safe set-alarm fallback.
+        val showAlarms = Intent(AlarmClock.ACTION_SHOW_ALARMS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (runCatching { appContext.startActivity(showAlarms) }.isSuccess) return
+
+        val setAlarm = Intent(AlarmClock.ACTION_SET_ALARM)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { appContext.startActivity(setAlarm) }
+    }
+
+    fun openCalendarApp(atMillis: Long? = null) {
+        val chosen = settings.value.calendarAppPackage
+        if (chosen != null && launchPackage(chosen)) return
+
+        val time = atMillis ?: System.currentTimeMillis()
+        val uri = CalendarContract.CONTENT_URI.buildUpon()
+            .appendPath("time")
+            .appendPath(time.toString())
+            .build()
+        val viewIntent = Intent(Intent.ACTION_VIEW, uri)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (runCatching { appContext.startActivity(viewIntent) }.isSuccess) return
+
+        val fallback = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { appContext.startActivity(fallback) }
+    }
+
+    private fun launchPackage(packageName: String): Boolean {
+        val entry = apps.value.firstOrNull { it.packageName == packageName }
+        if (entry != null && appRepository.launch(entry)) return true
+
+        val intent = appContext.packageManager.getLaunchIntentForPackage(packageName)?.apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        } ?: return false
+        return runCatching { appContext.startActivity(intent) }.isSuccess
+    }
+
+    // --- Favorites & folders ---------------------------------------------------------------
+
+    fun pinFavorite(app: AppEntry) {
+        updateFavorites { config -> FavoritesOps.pinApp(config, app.toFavoriteApp()) }
+    }
+
+    fun removeFavorite(componentKey: String) {
+        updateFavorites { config -> FavoritesOps.removeApp(config, componentKey) }
+    }
+
+    fun toggleFavorite(app: AppEntry) {
+        updateFavorites { config ->
+            if (FavoritesOps.isPinned(config, app.id)) {
+                FavoritesOps.removeApp(config, app.id)
+            } else {
+                FavoritesOps.pinApp(config, app.toFavoriteApp())
+            }
+        }
+    }
+
+    fun pinFavoriteByComponentKey(componentKey: String) {
+        val app = apps.value.firstOrNull { it.id == componentKey } ?: return
+        pinFavorite(app)
+    }
+
+    fun createFolder(name: String, initialAppKey: String? = null) {
+        val folderId = UUID.randomUUID().toString()
+        updateFavorites { config ->
+            FavoritesOps.createFolder(
+                config = config,
+                folderId = folderId,
+                name = name,
+                initialAppKeys = listOfNotNull(initialAppKey),
+            )
+        }
+    }
+
+    fun renameFolder(folderId: String, newName: String) {
+        updateFavorites { config -> FavoritesOps.renameFolder(config, folderId, newName) }
+    }
+
+    fun toggleAppInFolder(folderId: String, componentKey: String) {
+        updateFavorites { config -> FavoritesOps.toggleAppInFolder(config, folderId, componentKey) }
+    }
+
+    fun removeAppFromFolder(folderId: String, componentKey: String) {
+        updateFavorites { config -> FavoritesOps.removeAppFromFolder(config, folderId, componentKey) }
+    }
+
+    fun removeFavoriteItem(itemId: String) {
+        updateFavorites { config -> FavoritesOps.removeItem(config, itemId) }
+    }
+
+    fun moveFavoriteItem(itemId: String, delta: Int) {
+        updateFavorites { config -> FavoritesOps.moveItem(config, itemId, delta) }
+    }
+
+    private fun updateFavorites(transform: (FavoritesConfig) -> FavoritesConfig) {
+        viewModelScope.launch { favoritesRepository.update(transform) }
+    }
+
+    private fun AppEntry.toFavoriteApp(): FavoriteApp = FavoriteApp(
+        componentKey = id,
+        packageName = packageName,
+        className = activityName,
+    )
+
+    // --- Calendar (strictly opt-in) --------------------------------------------------------
+
+    private suspend fun refreshCalendarEventsFor(trigger: CalendarTrigger) {
+        val granted = calendarRepository.hasPermission()
+        _calendarPermissionGranted.value = granted
+        if (trigger.enabled && granted) {
+            _calendarEvents.value = calendarRepository.loadUpcomingEvents(trigger.selectedIds)
+        } else {
+            _calendarEvents.value = emptyList()
+        }
+    }
+
+    /** Loads device calendars and, on first enable, selects all calendars by default. */
+    fun refreshCalendars() {
+        viewModelScope.launch { loadCalendarsAndInitializeIfNeeded() }
+    }
+
+    private suspend fun loadCalendarsAndInitializeIfNeeded() {
+        if (!calendarRepository.hasPermission()) {
+            _calendarPermissionGranted.value = false
+            _availableCalendars.value = emptyList()
+            return
+        }
+        _calendarPermissionGranted.value = true
+        val calendars = calendarRepository.loadCalendars()
+        _availableCalendars.value = calendars
+
+        val current = settingsRepository.settings.first()
+        if (current.calendarEnabled && !current.calendarSelectionInitialized) {
+            settingsRepository.setCalendarSelection(calendars.map { it.id }.toSet(), initialized = true)
+        }
+    }
+
+    /** Call only after READ_CALENDAR has been granted (Settings permission flow). */
+    fun enableCalendarFromSettings() {
+        if (!calendarRepository.hasPermission()) {
+            _calendarPermissionGranted.value = false
+            return
+        }
+        _calendarPermissionGranted.value = true
+        viewModelScope.launch {
+            settingsRepository.setCalendarEnabled(true)
+            loadCalendarsAndInitializeIfNeeded()
+        }
+    }
+
+    fun disableCalendarFromSettings() {
+        _calendarEvents.value = emptyList()
+        viewModelScope.launch { settingsRepository.setCalendarEnabled(false) }
+    }
+
+    fun setCalendarSelected(calendarId: Long, selected: Boolean) {
+        viewModelScope.launch {
+            val current = settingsRepository.settings.first()
+            val ids = if (selected) {
+                current.selectedCalendarIds + calendarId
+            } else {
+                current.selectedCalendarIds - calendarId
+            }
+            settingsRepository.setCalendarSelection(ids, initialized = true)
+        }
+    }
+
+    fun setAllCalendarsSelected(selected: Boolean) {
+        viewModelScope.launch {
+            val ids = if (selected) _availableCalendars.value.map { it.id }.toSet() else emptySet()
+            settingsRepository.setCalendarSelection(ids, initialized = true)
+        }
+    }
+
+    private fun refreshCalendarOnResume() {
+        viewModelScope.launch {
+            val granted = calendarRepository.hasPermission()
+            _calendarPermissionGranted.value = granted
+            val current = settingsRepository.settings.first()
+            if (granted && current.calendarEnabled) {
+                if (_availableCalendars.value.isEmpty() || !current.calendarSelectionInitialized) {
+                    loadCalendarsAndInitializeIfNeeded()
+                }
+                val latest = settingsRepository.settings.first()
+                _calendarEvents.value = calendarRepository.loadUpcomingEvents(latest.selectedCalendarIds)
+            } else {
+                if (!granted && current.calendarEnabled) {
+                    // Permission was revoked outside the app: disable the opt-in feature cleanly.
+                    settingsRepository.setCalendarEnabled(false)
+                }
+                _calendarEvents.value = emptyList()
+            }
+        }
+    }
+
+    // --- Weather ---------------------------------------------------------------------------
+
+    fun setWeatherMode(mode: WeatherMode) {
+        viewModelScope.launch { settingsRepository.setWeatherMode(mode) }
+    }
+
+    fun setWeatherUseCoarseLocation(useLocation: Boolean) {
+        viewModelScope.launch { settingsRepository.setWeatherUseCoarseLocation(useLocation) }
+    }
+
+    fun setWeatherCity(place: WeatherPlace) {
+        viewModelScope.launch {
+            settingsRepository.setWeatherCity(place)
+            _citySearchState.value = CitySearchUiState()
+        }
+    }
+
+    /** Manual refresh action (Settings button, pill refresh button, long-press). */
+    fun refreshWeatherNow() {
+        refreshWeather(force = true)
+    }
+
+    private fun refreshWeather(force: Boolean) {
+        weatherJob?.cancel()
+        val generation = ++weatherRequestGeneration
+
+        weatherJob = viewModelScope.launch {
+            _weatherLoading.value = true
+            _weatherError.value = null
+            try {
+                // Always read persisted settings (not the StateFlow's default initial value) so
+                // startup/resume refreshes see the real mode even before the UI flow catches up.
+                val currentSettings = settingsRepository.settings.first()
+                val mode = currentSettings.weatherMode
+                if (mode != WeatherMode.OPEN_METEO && mode != WeatherMode.MET_NORWAY) {
+                    _weather.value = null
+                    _weatherError.value = null
+                    return@launch
+                }
+
+                val cached = runCatching { settingsRepository.weatherCache.first() }.getOrNull()
+                val now = System.currentTimeMillis()
+                if (!force && cached != null &&
+                    cached.source == mode &&
+                    now - cached.fetchedAtMillis in 0..WEATHER_CACHE_TTL_MS
+                ) {
+                    _weather.value = cached
+                    return@launch
+                }
+
+                // Show matching cached data while refreshing (or when offline), never another mode.
+                if (cached != null && cached.source == mode) {
+                    _weather.value = cached
+                } else if (_weather.value?.source != mode) {
+                    _weather.value = null
+                }
+
+                val location = resolveWeatherLocation(currentSettings)
+                if (location == null) {
+                    _weatherError.value = when {
+                        currentSettings.weatherUseCoarseLocation && !locationProvider.hasPermission() ->
+                            WeatherError.PERMISSION_REQUIRED
+                        currentSettings.weatherUseCoarseLocation -> WeatherError.LOCATION_UNAVAILABLE
+                        else -> WeatherError.NOT_CONFIGURED
+                    }
+                    return@launch
+                }
+
+                val provider = WeatherProviders.create(mode) ?: return@launch
+                val snapshot = provider.fetchCurrent(location, System.currentTimeMillis())
+                if (generation != weatherRequestGeneration) return@launch
+                settingsRepository.saveWeatherCache(snapshot)
+                _weather.value = snapshot
+                _weatherError.value = null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: IOException) {
+                if (generation == weatherRequestGeneration) _weatherError.value = WeatherError.OFFLINE
+            } catch (_: Exception) {
+                if (generation == weatherRequestGeneration) _weatherError.value = WeatherError.PROVIDER_ERROR
+            } finally {
+                if (generation == weatherRequestGeneration) _weatherLoading.value = false
+            }
+        }
+    }
+
+    private suspend fun resolveWeatherLocation(current: UserSettings): WeatherLocation? =
+        if (current.weatherUseCoarseLocation) {
+            locationProvider.getCoarseLocation()
+        } else {
+            current.weatherCity?.let { place ->
+                WeatherLocation(
+                    name = place.displayName,
+                    latitude = place.latitude,
+                    longitude = place.longitude,
+                )
+            }
+        }
+
+    fun searchCities(query: String) {
+        val trimmed = query.trim()
+        citySearchJob?.cancel()
+        if (trimmed.isEmpty()) {
+            _citySearchState.value = CitySearchUiState()
+            return
+        }
+        _citySearchState.value = CitySearchUiState(loading = true, searched = true)
+        citySearchJob = viewModelScope.launch {
+            try {
+                val language = if (Locale.getDefault().language.equals("pl", ignoreCase = true)) "pl" else "en"
+                val results = geocodeCity(trimmed, language)
+                _citySearchState.value = CitySearchUiState(loading = false, results = results, searched = true)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _citySearchState.value = CitySearchUiState(loading = false, failed = true, searched = true)
+            }
+        }
+    }
+
+    fun clearCitySearch() {
+        citySearchJob?.cancel()
+        _citySearchState.value = CitySearchUiState()
+    }
+
+    // --- Widgets ---------------------------------------------------------------------------
+
+    fun addWidgetSlot(appWidgetId: Int) {
+        viewModelScope.launch { settingsRepository.addWidgetSlot(appWidgetId) }
+    }
+
+    fun removeWidgetSlot(appWidgetId: Int) {
+        widgetHost.deleteAppWidgetIdSafely(appWidgetId)
+        viewModelScope.launch { settingsRepository.removeWidgetSlots(setOf(appWidgetId)) }
+    }
+
+    fun updateWidgetHeight(appWidgetId: Int, height: WidgetHeight) {
+        viewModelScope.launch { settingsRepository.updateWidgetHeight(appWidgetId, height) }
+    }
+
+    fun refreshWidgetProviders() {
+        widgetProvidersJob?.cancel()
+        widgetProvidersJob = viewModelScope.launch {
+            _widgetProvidersLoading.value = true
+            val loaded = withContext(Dispatchers.IO) { WidgetCatalog.loadInstalledProviders(appContext) }
+            _widgetProviders.value = loaded
+            _widgetProvidersLoading.value = false
+        }
+    }
+
+    // --- Updates ---------------------------------------------------------------------------
+
+    fun checkForUpdates() {
+        updateJob?.cancel()
+        _updateState.value = UpdateState.Checking
+        updateJob = viewModelScope.launch {
+            try {
+                val current = currentAppVersion()
+                val state = withContext(Dispatchers.IO) { UpdateChecker.check(current) }
+                _updateState.value = state
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _updateState.value = UpdateState.Failed
+            }
+        }
+    }
+
+    private fun currentAppVersion(): String = runCatching {
+        appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: FALLBACK_VERSION_NAME
+
+    // --- Auto-launch -----------------------------------------------------------------------
 
     private suspend fun maybeAutoLaunch(input: AutoLaunchInput) {
         val rawQuery = input.query
@@ -161,6 +746,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     override fun onCleared() {
+        weatherJob?.cancel()
+        citySearchJob?.cancel()
+        widgetProvidersJob?.cancel()
+        updateJob?.cancel()
+        widgetHost.stopListeningSafely()
         appRepository.close()
         super.onCleared()
     }
@@ -171,9 +761,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val settings: UserSettings,
     )
 
+    private data class CalendarTrigger(
+        val enabled: Boolean,
+        val selectedIds: Set<Long>,
+    )
+
+    private data class WeatherTrigger(
+        val mode: WeatherMode,
+        val city: WeatherPlace?,
+        val useCoarse: Boolean,
+    )
+
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
         const val AUTO_LAUNCH_DEBOUNCE_MS = 320L
         const val LAUNCH_GUARD_MS = 1_200L
+        const val WEATHER_CACHE_TTL_MS = 30L * 60L * 1000L
+        const val FALLBACK_VERSION_NAME = "0.2.0"
     }
 }

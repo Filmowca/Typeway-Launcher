@@ -61,20 +61,32 @@ Android launcher for modern devices (primary target: Samsung Galaxy S25 / Androi
 The Home screen is one vertical page with three zones:
 
 ### 5.1 Top — At a Glance
-- Digital clock and localized date (M1 baseline).
-- **Local calendar events** via `CalendarContract` (M3): user explicitly chooses which calendars
-  are shown and which calendar app opens when a calendar item is tapped.
-- **Weather integrated with `mi. Weather`** (https://github.com/mi-app-hub/mi-weather) with
-  selectable modes:
-  1. Native Open-Meteo / MET Norway weather pill that opens `mi. Weather` (or a user-selected
-     weather app) on tap.
-  2. Optional `AppWidgetHost` slot that can host `mi. Weather`'s widget.
-  3. A clean **`WeatherProvider` interface** for local broadcasts (e.g. from automation apps),
-     so weather data can come from on-device broadcasts without any Typeway network code in the UI.
+- Material You **At a Glance** card (toggleable in Settings; collapses/fades with
+  `AnimatedVisibility` while typing):
+  - Digital clock (tappable → user-chosen Clock app, smart default
+    `AlarmClock.ACTION_SHOW_ALARMS`) and localized date (tappable → calendar).
+  - **Local calendar events** via `CalendarContract` (opt-in `READ_CALENDAR`, requested only when
+    enabled): next 1–2 ongoing/upcoming events in the next 48 hours, refreshed on `ON_RESUME`;
+    user chooses displayed calendars and target calendar app (fallback
+    `content://com.android.calendar/time/<millis>`).
+  - **Weather integrated with `mi. Weather`** (https://github.com/mi-app-hub/mi-weather) with
+    selectable modes: Off (zero network), Open-Meteo, MET Norway (compliant User-Agent), or
+    `mi. Weather` widget-only. Supports manual Open-Meteo city search or opt-in coarse location
+    (`ACCESS_COARSE_LOCATION`, requested only when chosen), local DataStore cache with 30-minute
+    refresh TTL, and `mi. Weather` auto-detection as preferred tap target.
+  - A clean **`WeatherProvider` interface** allows future local broadcast providers without
+    touching UI or ViewModel code.
+- **Native widgets** via a dedicated `AppWidgetHost` (`HOST_ID = 1024`) below/alongside At a
+  Glance: multiple widgets, configurable compact/medium/tall height, long-press remove/settings,
+  full picker + bind + configure flow with leaked-ID cleanup, persisted in DataStore.
 
 ### 5.2 Middle — Thumb Zone
-- When idle: compact **Favorites** apps and folders (planned milestone).
-- While typing: transitions into **bottom-up search results** using
+- When idle: compact **Favorites** apps and folders anchored above the search bar, rendered as
+  icons + labels or compact pills (configurable), at most two rows with vertical scrolling.
+  Folders open a Material 3 bottom sheet with quick launch and inline editing. Long-press menus
+  manage favorites/folders (pin/unpin, add to folder, reorder, rename, app info). A
+  **Favorites & Folders** manager lives in Settings.
+- While typing: smoothly transitions into **bottom-up search results** using
   `LazyColumn(reverseLayout = true)` so the **#1 match sits directly above the thumb**, right above
   the search bar.
 - While searching, the top match is visually highlighted; actions/IME Search launch it.
@@ -157,10 +169,17 @@ regressing those guarantees.
   - GitHub Secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
   - Gradle env vars: `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
   - Without all secrets, `assembleRelease` still builds an unsigned release APK.
+- **Version:** `versionCode = 3`, `versionName = "0.2.0"` (Milestone 2).
+- **Serialization dependency:** `kotlinx-serialization-json` (1.8.1) with the Kotlin serialization
+  Gradle plugin (same version as Kotlin). Favorites, widget slots, weather place/cache use
+  `@Serializable` JSON.
+- **Icons:** `material-icons-core` plus `material-icons-extended` (needed for weather condition,
+  calendar, folder and widget symbols; R8 strips unused icons in release).
 - **Tests:** JUnit 4 JVM unit tests under `app/src/test/java/...`.
 - **Tooling:** Gradle 8.11.1 is used by CI via `gradle/actions/setup-gradle@v4`
   (`gradle-version: '8.11.1'`); the build must not depend on a committed
-  `gradle-wrapper.jar`.
+  `gradle-wrapper.jar`. A Gradle wrapper (8.11.1) is also checked in so local
+  `./gradlew testDebugUnitTest assembleDebug` works out of the box.
 
 ### CI (`.github/workflows/build.yml`)
 - Triggers: `push` to `main`, `pull_request`, `workflow_dispatch`.
@@ -179,27 +198,45 @@ gradle testDebugUnitTest assembleDebug
 gradle assembleRelease
 ```
 
-## 10. Milestone 1 Baseline Architecture
+## 10. Current Architecture (Milestone 2)
 
 ```
 app/src/main/java/com/typeway/launcher/
-├── MainActivity.kt              # Single Activity, edge-to-edge, hosts Compose + back interceptors
-├── LauncherViewModel.kt         # StateFlows: query, screen, results, settings, auto-launch
+├── MainActivity.kt              # Single Activity; widget host lifecycle, picker dialog, bind/configure flow
+├── LauncherViewModel.kt         # StateFlows: search, favorites, calendar, weather, widgets, updates
+├── calendar/
+│   ├── CalendarModels.kt        # LocalCalendarInfo, UpcomingEvent, pure CalendarEventLogic
+│   └── CalendarRepository.kt    # CalendarContract queries on Dispatchers.IO (permission-guarded)
 ├── data/
 │   ├── AppEntry.kt              # Immutable app model (label, component, icon)
 │   ├── AppRepository.kt         # LauncherApps enumeration, live Callback refresh, icon loading
-│   ├── UserSettings.kt          # Settings model + defaults
-│   └── SettingsRepository.kt    # Preferences DataStore persistence
-├── search/
-│   ├── SearchNormalizer.kt      # Pure Kotlin normalization, tokenization, acronyms
-│   └── AppSearchMatcher.kt      # Pure Kotlin scoring + deterministic ranking
+│   ├── FavoritesModels.kt       # @Serializable favorites/folders config + pure FavoritesOps + codec
+│   ├── FavoritesRepository.kt   # Preferences DataStore JSON persistence (typeway_favorites)
+│   ├── UserSettings.kt          # All settings incl. home/calendar/weather/clock/widget slots
+│   └── SettingsRepository.kt    # Preferences DataStore persistence + weather cache
+├── network/SimpleHttpClient.kt  # Minimal HttpURLConnection GET with compliant User-Agent
+├── search/                      # Pure-Kotlin normalization + deterministic matcher (M1)
+├── update/UpdateChecker.kt      # Manual GitHub release check + version comparison
+├── weather/
+│   ├── WeatherModels.kt         # WeatherMode/Condition/Place/Snapshot/Error, provider interface types
+│   ├── WeatherParsers.kt        # Open-Meteo + MET Norway parsers, code/symbol → condition mapping
+│   ├── WeatherProviders.kt      # WeatherProvider, OpenMeteoProvider, MetNorwayProvider, geocoding
+│   ├── CoarseLocationProvider.kt # Opt-in ACCESS_COARSE_LOCATION single-fix helper
+│   └── MiWeatherDetector.kt     # Auto-detect mi. Weather among installed apps
+├── widget/
+│   ├── WidgetModels.kt          # @Serializable WidgetSlot, WidgetHeight presets, picker entries
+│   ├── LauncherWidgetHost.kt    # AppWidgetHost (HOST_ID = 1024) with DeadObjectException-safe calls
+│   └── WidgetCatalog.kt         # Installed AppWidgetProviderInfo loader + grid-size estimation
 └── ui/
-    ├── HomeScreen.kt            # Clock, bottom-up results, docked search bar, keyboard logic
-    ├── SettingsScreen.kt        # Material 3 settings switches + About & Support
-    ├── system/
-    │   ├── BackInterceptLayout.kt   # Pre-IME KEYCODE_BACK interception (API 26–32)
-    │   └── OverlayBackHandler.kt    # PRIORITY_OVERLAY back callback (API 33+)
-    └── theme/Theme.kt           # Dynamic Material 3 theme + fallbacks
+    ├── HomeScreen.kt            # At a Glance + widgets + favorites/results transition + search bar
+    ├── SettingsScreen.kt        # Sections 1–8; sub-sections in ui/settings/
+    ├── components/              # AppIcon, long-press observer
+    ├── home/                    # AtAGlanceSection, FavoritesSection, FolderSheet, ContextSheets, WidgetsSection
+    ├── settings/                # Settings components, Calendar/Weather/Home/Clock/Updates sections,
+    │                            # AppPickerSheet, WidgetPickerDialog, FavoritesManagerScreen
+    ├── system/                  # BackInterceptLayout (pre-IME API 26–32), OverlayBackHandler (API 33+)
+    ├── theme/Theme.kt           # Dynamic Material 3 theme + fallbacks
+    └── weather/WeatherUi.kt     # Condition → icon + localized description mapping
 ```
 
 Key platform choices:
@@ -207,32 +244,51 @@ Key platform choices:
 - `AndroidManifest.xml`: Home launcher intent filter (`ACTION_MAIN` + `CATEGORY_HOME` +
   `CATEGORY_DEFAULT`), `launchMode="singleTask"`,
   `windowSoftInputMode="adjustResize|stateAlwaysVisible"`, `QUERY_ALL_PACKAGES`,
-  `allowBackup="false"`, `enableOnBackInvokedCallback="true"`.
+  `INTERNET`, opt-in-only `READ_CALENDAR` and `ACCESS_COARSE_LOCATION`, `allowBackup="false"`,
+  `enableOnBackInvokedCallback="true"`. No permission is requested at app startup.
 - Apps are loaded asynchronously via `LauncherApps.getActivityList()`; a registered
-  `LauncherApps.Callback` refreshes the list live when packages are installed/removed/updated.
-- Typeway excludes its own package from the app list.
-- `HomeScreen` uses `reverseLayout = true` with the `LazyColumn` anchored at the bottom so the top
-  match sits in the thumb zone.
+  `LauncherApps.Callback` refreshes the list live. Typeway excludes its own package.
+- Favorites & folders persist in a dedicated Preferences DataStore as versioned JSON
+  (`FavoritesCodec`, schemaVersion 1); pure operations live in `FavoritesOps`.
+- Calendar queries use `CalendarContract.Calendars` / `Instances`; pure filtering and ordering in
+  `CalendarEventLogic`.
+- Weather uses `HttpURLConnection` (`SimpleHttpClient`) with
+  `User-Agent: TypewayLauncher/0.2.0 (https://github.com/Filmowca/typeway-launcher)`, caches the
+  last snapshot in DataStore, and respects a 30-minute refresh TTL.
+- Widget binding in `MainActivity`: allocate ID → `bindAppWidgetIdIfAllowed` → (if needed)
+  `ACTION_APPWIDGET_BIND` → optional configure via
+  `AppWidgetHost.startAppWidgetConfigureActivityForResult` (fallback `ACTION_APPWIDGET_CONFIGURE`) →
+  persist slot. Any cancel/failure deletes the allocated ID. Pending flow survives configuration
+  changes via saved state; host listening follows `onStart`/`onStop`.
+- Home is a single vertical page: animated top area (At a Glance + widgets, height-capped and
+  scrollable, hidden while typing), middle zone (favorites idle / bottom-up results), docked search
+  bar. Favorites/open sheets pause keyboard lock handling and restore the keyboard on dismiss.
 - No DI framework, no navigation library: lightweight manual wiring with `AndroidViewModel` and
-  simple screen state.
+  simple screen state (`Home`, `Settings`, `FavoritesManager`).
 
 ## 11. Milestones & Roadmap
 
 Work strictly per milestone as requested by the maintainer. Never pull future-milestone work into
 an earlier one unless explicitly asked.
 
-- **Milestone 1 — Project Foundation, CI & Core Keyboard-First Launcher (current):**
+- **Milestone 1 — Project Foundation, CI & Core Keyboard-First Launcher (done):**
   Gradle/Android setup, FOSS docs, GitHub Actions CI, dynamic Material 3 theme, LauncherApps
-  repository with live updates, single-page Home (clock, bottom-up results, IME-aware search bar),
-  auto-focus keyboard on resume, "Allow hiding keyboard" behavior (Back + swipe-down + locked mode),
-  "Auto-launch single match" setting (default OFF), About & Support section, SearchNormalizer +
-  AppSearchMatcher with JVM unit tests.
+  repository with live updates, single-page Home, auto-focus keyboard on resume, "Allow hiding
+  keyboard" behavior (Back + swipe-down + locked mode), "Auto-launch single match" setting,
+  About & Support, SearchNormalizer + AppSearchMatcher with JVM unit tests.
+- **Milestone 2 — Complete Home Screen (done, v0.2.0):**
+  Favorites & Folders (DataStore + kotlinx.serialization, idle thumb-zone grid/pills, folder bottom
+  sheet with inline editing, long-press menus, Favorites manager); At a Glance with collapsible
+  clock/date, opt-in local calendar events + calendar/app pickers, weather modes (Off, Open-Meteo,
+  MET Norway, mi. Weather widget-only), city geocoding search, opt-in coarse location, cached
+  weather, mi. Weather auto-detection; native widgets via AppWidgetHost (picker, bind/configure
+  flow, sizing slider, removal, persistence); reorganized Settings sections, default-launcher
+  banner, manual GitHub update check; full Polish/English localization; unit tests for favorites,
+  weather parsing/mapping and calendar filtering/sorting.
 - **Future milestones** (incremental, each shipped complete):
   - Universal search expansion: fuzzy/typo tolerance, Room frecency, aliases/tags, hidden apps,
     offline calculator/unit converter, web search fallback pills.
-  - At a Glance: CalendarContract events + calendar picker, weather modes (Open-Meteo / MET Norway
-    pill, mi. Weather integration, `AppWidgetHost` slot, `WeatherProvider` interface).
-  - Favorites apps & folders in the idle thumb zone; App Shortcuts.
+  - App Shortcuts.
   - Opt-in Contacts (Call/SMS/WhatsApp actions) and Local Files search.
   - Icon packs / themed icons.
   - Backup & Restore via SAF with `"schemaVersion": 1`.

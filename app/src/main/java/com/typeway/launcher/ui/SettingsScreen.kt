@@ -23,7 +23,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,31 +34,40 @@ import androidx.compose.ui.unit.dp
 import com.typeway.launcher.LauncherViewModel
 import com.typeway.launcher.R
 import com.typeway.launcher.data.UserSettings
+import com.typeway.launcher.ui.settings.CalendarSettingsSection
+import com.typeway.launcher.ui.settings.ClockSettingsSection
+import com.typeway.launcher.ui.settings.DefaultLauncherBanner
+import com.typeway.launcher.ui.settings.HomeAndWidgetsSettingsSection
+import com.typeway.launcher.ui.settings.SectionLabel
+import com.typeway.launcher.ui.settings.SettingsCard
+import com.typeway.launcher.ui.settings.SettingsDivider
+import com.typeway.launcher.ui.settings.SettingsToggleRow
+import com.typeway.launcher.ui.settings.UpdatesSettingsSection
+import com.typeway.launcher.ui.settings.WeatherSettingsSection
 
 @Composable
 fun SettingsRoute(
     viewModel: LauncherViewModel,
     settings: UserSettings,
+    onAddWidget: (String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     SettingsScreen(
+        viewModel = viewModel,
         settings = settings,
-        onBack = viewModel::closeSettings,
-        onAllowHidingKeyboardChange = viewModel::setAllowHidingKeyboard,
-        onAutoLaunchSingleMatchChange = viewModel::setAutoLaunchSingleMatch,
+        onAddWidget = onAddWidget,
         modifier = modifier,
     )
 }
 
 @Composable
 fun SettingsScreen(
+    viewModel: LauncherViewModel,
     settings: UserSettings,
-    onBack: () -> Unit,
-    onAllowHidingKeyboardChange: (Boolean) -> Unit,
-    onAutoLaunchSingleMatchChange: (Boolean) -> Unit,
+    onAddWidget: (String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BackHandler(onBack = onBack)
+    BackHandler(onBack = viewModel::closeSettings)
 
     val uriHandler = LocalUriHandler.current
     val supportUrl = stringResource(R.string.support_url)
@@ -71,13 +79,13 @@ fun SettingsScreen(
             .systemBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
-            .padding(top = 8.dp, bottom = 24.dp),
+            .padding(top = 8.dp, bottom = 28.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = viewModel::closeSettings) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.back),
@@ -93,52 +101,106 @@ fun SettingsScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // 1. Default launcher banner (only visible when Typeway is not the default home app).
+        DefaultLauncherBanner()
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // 2. Keyboard & Search
         SectionLabel(text = stringResource(R.string.settings_section_keyboard))
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
+        SettingsCard {
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_allow_hiding_keyboard_title),
+                description = stringResource(R.string.settings_allow_hiding_keyboard_summary),
+                checked = settings.allowHidingKeyboard,
+                onCheckedChange = viewModel::setAllowHidingKeyboard,
+            )
+            SettingsDivider()
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_auto_launch_title),
+                description = stringResource(R.string.settings_auto_launch_summary),
+                checked = settings.autoLaunchSingleMatch,
+                onCheckedChange = viewModel::setAutoLaunchSingleMatch,
+            )
+        }
 
-        SettingsSwitchRow(
-            title = stringResource(R.string.settings_allow_hiding_keyboard_title),
-            description = stringResource(R.string.settings_allow_hiding_keyboard_summary),
-            checked = settings.allowHidingKeyboard,
-            onCheckedChange = onAllowHidingKeyboardChange,
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsSwitchRow(
-            title = stringResource(R.string.settings_auto_launch_title),
-            description = stringResource(R.string.settings_auto_launch_summary),
-            checked = settings.autoLaunchSingleMatch,
-            onCheckedChange = onAutoLaunchSingleMatchChange,
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // 3. Home Screen & Favorites (+ Widgets management)
+        SectionLabel(text = stringResource(R.string.settings_section_home))
+        Spacer(modifier = Modifier.height(8.dp))
+        HomeAndWidgetsSettingsSection(
+            viewModel = viewModel,
+            settings = settings,
+            onAddWidget = onAddWidget,
         )
 
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // 4. Calendar (opt-in)
+        SectionLabel(text = stringResource(R.string.settings_section_calendar))
+        Spacer(modifier = Modifier.height(8.dp))
+        CalendarSettingsSection(
+            viewModel = viewModel,
+            settings = settings,
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // 5. Weather
+        SectionLabel(text = stringResource(R.string.settings_section_weather))
+        Spacer(modifier = Modifier.height(8.dp))
+        WeatherSettingsSection(
+            viewModel = viewModel,
+            settings = settings,
+            onAddWidget = onAddWidget,
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // 6. Clock
+        SectionLabel(text = stringResource(R.string.settings_section_clock))
+        Spacer(modifier = Modifier.height(8.dp))
+        ClockSettingsSection(
+            viewModel = viewModel,
+            settings = settings,
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // 7. Updates (manual GitHub updater)
+        SectionLabel(text = stringResource(R.string.settings_section_updates))
+        Spacer(modifier = Modifier.height(8.dp))
+        UpdatesSettingsSection(viewModel = viewModel)
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // 8. About & Support
         SectionLabel(text = stringResource(R.string.about_and_support))
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-        ) {
-            Column(modifier = Modifier.padding(20.dp)) {
+        Spacer(modifier = Modifier.height(8.dp))
+        SettingsCard {
+            Column(modifier = Modifier.padding(vertical = 12.dp)) {
                 Text(
                     text = stringResource(R.string.about_foss_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = stringResource(R.string.about_foss_message),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
                 OutlinedButton(
                     onClick = {
                         // Optional support link; a missing browser must never crash the launcher.
                         runCatching { uriHandler.openUri(supportUrl) }
                     },
+                    shape = RoundedCornerShape(50),
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Favorite,
@@ -149,56 +211,6 @@ fun SettingsScreen(
                     Text(text = stringResource(R.string.support_the_project))
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(horizontal = 4.dp),
-    )
-}
-
-@Composable
-private fun SettingsSwitchRow(
-    title: String,
-    description: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        onClick = { onCheckedChange(!checked) },
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Row(
-            modifier = Modifier.padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-            )
         }
     }
 }

@@ -7,15 +7,215 @@
     <string name="clear_search">Wyczyść wyszukiwanie</string>
     <string name="idle_hint">Zacznij pisać, aby znaleźć aplikację</string>
     <string name="no_results">Brak aplikacji pasujących do „%1$s”</string>
+    <string name="favorites_empty_hint">Przytrzymaj aplikację w wynikach wyszukiwania, aby przypiąć ją tutaj.</string>
 
-    <!-- Ustawienia -->
+    <!-- Wspólne -->
     <string name="settings_title">Ustawienia</string>
     <string name="back">Wstecz</string>
+    <string name="done">Gotowe</string>
+    <string name="cancel">Anuluj</string>
+    <string name="save">Zapisz</string>
+    <string name="create">Utwórz</string>
+
+    <!-- Baner domyślnego launchera -->
+    <string name="default_launcher_title">Typeway nie jest Twoim domyślnym launcherem</string>
+    <string name="default_launcher_summary">Ustaw Typeway jako domyślną aplikację ekranu głównego, aby otwierała się za każdym razem po naciśnięciu przycisku Home.</string>
+    <string name="default_launcher_button">Ustaw jako domyślny</string>
+
+    <!-- Sekcje ustawień -->
     <string name="settings_section_keyboard">Klawiatura i wyszukiwanie</string>
+    <string name="settings_section_home">Ekran główny i ulubione</string>
+    <string name="settings_section_calendar">Kalendarz</string>
+    <string name="settings_section_weather">Pogoda</string>
+    <string name="settings_section_clock">Zegar</string>
+    <string name="settings_section_updates">Aktualizacje</string>
+
+    <!-- Klawiatura i wyszukiwanie -->
     <string name="settings_allow_hiding_keyboard_title">Pozwól chować klawiaturę</string>
     <string name="settings_allow_hiding_keyboard_summary">Gest wstecz lub przesunięcie w dół chowa klawiaturę. Dotknij paska wyszukiwania, aby ją przywrócić.</string>
     <string name="settings_auto_launch_title">Automatyczne uruchamianie jedynego wyniku</string>
     <string name="settings_auto_launch_summary">Automatycznie otwieraj aplikację, gdy wyszukiwaniu odpowiada tylko jeden wynik.</string>
+
+    <!-- Ekran główny i ulubione -->
+    <string name="settings_show_at_a_glance_title">Pokazuj At a Glance</string>
+    <string name="settings_show_at_a_glance_summary">Zegar, lokalne wydarzenia z kalendarza i pogoda na górze ekranu głównego. Wyłącz, aby zastąpić ten obszar widżetami.</string>
+    <string name="settings_favorites_style_title">Wygląd ulubionych</string>
+    <string name="settings_favorites_style_summary">Wybierz, jak przypięte aplikacje i foldery mają wyglądać w strefie kciuka.</string>
+    <string name="favorites_style_icons">Ikony i etykiety</string>
+    <string name="favorites_style_pills">Kompaktowe pigułki</string>
+    <string name="settings_manage_favorites_title">Zarządzaj ulubionymi i folderami</string>
+    <string name="favorites_manager_empty_short">Brak przypiętych elementów</string>
+
+    <plurals name="favorites_count">
+        <item quantity="one">%d przypięty element</item>
+        <item quantity="few">%d przypięte elementy</item>
+        <item quantity="many">%d przypiętych elementów</item>
+        <item quantity="other">%d przypiętych elementów</item>
+    </plurals>
+
+    <plurals name="folder_apps_count">
+        <item quantity="one">%d aplikacja</item>
+        <item quantity="few">%d aplikacje</item>
+        <item quantity="many">%d aplikacji</item>
+        <item quantity="other">%d aplikacji</item>
+    </plurals>
+
+    <!-- Menedżer ulubionych i folderów oraz panele -->
+    <string name="favorites_manager_title">Ulubione i foldery</string>
+    <string name="favorites_manager_add_app">Dodaj aplikację</string>
+    <string name="favorites_manager_new_folder">Nowy folder</string>
+    <string name="favorites_manager_empty">Nic jeszcze nie przypięto. Dodaj aplikację lub utwórz folder albo przytrzymaj aplikację w wynikach wyszukiwania.</string>
+    <string name="favorite_kind_app">Ulubiona aplikacja</string>
+    <string name="favorite_kind_folder">Folder</string>
+    <string name="favorite_missing_app">Niedostępna aplikacja</string>
+    <string name="folder_actions_subtitle">%1$d aplikacji</string>
+    <string name="new_folder_title">Nowy folder</string>
+    <string name="rename_folder_title">Zmień nazwę folderu</string>
+    <string name="folder_name_label">Nazwa folderu</string>
+    <string name="folder_rename_label">Nazwa folderu</string>
+    <string name="folder_new_name_label">Nazwa nowego folderu</string>
+    <string name="folder_save_name">Zapisz nazwę</string>
+    <string name="folder_edit_button">Edytuj aplikacje</string>
+    <string name="folder_edit_apps_hint">Dotknij aplikacji, aby ją dodać lub usunąć. Wybrano: %1$d</string>
+    <string name="folder_empty_hint">Ten folder jest pusty. Dotknij Edytuj, aby dodać aplikacje.</string>
+    <string name="folder_no_folders_yet">Brak folderów. Utwórz nowy poniżej.</string>
+    <string name="folder_no_matching_apps">Brak pasujących aplikacji.</string>
+    <string name="folder_search_apps_hint">Szukaj aplikacji do dodania</string>
+    <string name="folder_create_and_add">Utwórz folder i dodaj</string>
+    <string name="folder_launch_app">Otwórz %1$s</string>
+    <string name="cd_add_to_folder">Dodaj do folderu</string>
+    <string name="cd_remove_from_folder">Usuń z folderu</string>
+
+    <string name="action_pin_to_favorites">Przypnij do ulubionych</string>
+    <string name="action_remove_from_favorites">Usuń z ulubionych</string>
+    <string name="action_add_to_folder">Dodaj do folderu…</string>
+    <string name="add_to_folder_title">Dodaj do folderu</string>
+    <string name="action_app_info">Informacje o aplikacji</string>
+    <string name="action_move_left">Przenieś w lewo</string>
+    <string name="action_move_right">Przenieś w prawo</string>
+    <string name="action_move_up">Przenieś w górę</string>
+    <string name="action_move_down">Przenieś w dół</string>
+    <string name="action_rename_folder">Zmień nazwę folderu</string>
+    <string name="action_edit_folder_apps">Edytuj aplikacje w folderze</string>
+
+    <!-- At a Glance: kalendarz -->
+    <string name="calendar_enable_title">Pokazuj wydarzenia z kalendarza</string>
+    <string name="calendar_enable_summary">Pokazuj nadchodzące lokalne wydarzenia z najbliższych 48 godzin w At a Glance. Wymaga uprawnienia do kalendarza, o które poprosimy dopiero po włączeniu tej opcji.</string>
+    <string name="calendar_permission_denied">Odmówiono dostępu do kalendarza. Wydarzenia pozostaną ukryte, dopóki nie zezwolisz na dostęp.</string>
+    <string name="calendar_grant_permission">Zezwól na dostęp do kalendarza</string>
+    <string name="calendar_loading">Wczytywanie kalendarzy…</string>
+    <string name="calendar_selected_count">Wybrano %1$d z %2$d kalendarzy</string>
+    <string name="calendar_select_title">Wybierz kalendarze</string>
+    <string name="calendar_select_all">Zaznacz wszystkie</string>
+    <string name="calendar_clear_all">Wyczyść wszystkie</string>
+    <string name="calendar_none_found">Nie znaleziono kalendarzy na tym urządzeniu.</string>
+    <string name="calendar_app_title">Aplikacja kalendarza</string>
+    <string name="calendar_app_picker_title">Wybierz aplikację kalendarza</string>
+    <string name="calendar_app_default_summary">Domyślny kalendarz systemowy</string>
+    <string name="app_target_default">Domyślny systemowy</string>
+    <string name="calendar_no_events">Brak wydarzeń w najbliższych 48 godzinach</string>
+    <string name="calendar_event_untitled">Wydarzenie bez tytułu</string>
+    <string name="calendar_event_all_day">Cały dzień</string>
+    <string name="calendar_event_now_until">Teraz – do %1$s</string>
+    <string name="calendar_event_tomorrow_at">Jutro o %1$s</string>
+
+    <!-- At a Glance: pogoda -->
+    <string name="weather_mode_off_title">Wyłączona</string>
+    <string name="weather_mode_off_summary">Brak pigułki pogody i brak połączeń sieciowych dotyczących pogody.</string>
+    <string name="weather_mode_open_meteo_title">Open-Meteo</string>
+    <string name="weather_mode_open_meteo_summary">Darmowe, bez klucza API, przyjazne prywatności. Bieżące warunki z Open-Meteo (to samo zaplecze, z którego korzysta mi. Weather).</string>
+    <string name="weather_mode_met_norway_title">MET Norway</string>
+    <string name="weather_mode_met_norway_summary">Darmowe, bez klucza API. Bieżące warunki z MET Norway Locationforecast.</string>
+    <string name="weather_mode_widget_only_title">Tylko widżet mi. Weather</string>
+    <string name="weather_mode_widget_only_summary">Ukryj wbudowaną pigułkę pogody i użyj widżetu mi. Weather w slocie widżetów.</string>
+    <string name="weather_widget_only_settings_hint">Dodaj natywny widżet mi. Weather na górę ekranu głównego. W tym trybie Typeway nie pobiera pogody z internetu.</string>
+    <string name="weather_widget_only_hint">Tryb widżetu mi. Weather jest aktywny. Dodaj natywny widżet mi. Weather do slotu poniżej.</string>
+    <string name="weather_add_mi_weather_widget">Dodaj widżet mi. Weather</string>
+
+    <string name="weather_location_title">Lokalizacja pogody</string>
+    <string name="weather_location_manual">Ręcznie wybrane miasto</string>
+    <string name="weather_location_automatic">Moja lokalizacja</string>
+    <string name="weather_location_permission_denied">Odmówiono dostępu do lokalizacji. Zezwól na przybliżoną lokalizację, aby używać automatycznej pogody, lub przełącz na ręcznie wybrane miasto.</string>
+    <string name="weather_grant_location_permission">Zezwól na dostęp do lokalizacji</string>
+    <string name="weather_automatic_location_note">Używana jest przybliżona lokalizacja urządzenia. Lokalizacja jest odczytywana tylko podczas pobierania pogody i opuszcza urządzenie wyłącznie jako współrzędne wysłane do wybranego dostawcy pogody.</string>
+    <string name="weather_selected_city">Wybrane miasto: %1$s</string>
+    <string name="weather_no_city_selected">Nie wybrano</string>
+    <string name="weather_city_search_hint">Szukaj miasta</string>
+    <string name="weather_city_search_action">Szukaj miasta</string>
+    <string name="weather_city_searching">Wyszukiwanie miast…</string>
+    <string name="weather_city_search_error">Nie udało się wyszukać miast. Sprawdź połączenie.</string>
+    <string name="weather_city_no_results">Nie znaleziono miast.</string>
+    <string name="weather_current_summary">%1$s · %2$s</string>
+    <string name="weather_my_location">Moja lokalizacja</string>
+    <string name="weather_error_offline_cached">Offline – wyświetlana jest pogoda z pamięci podręcznej.</string>
+    <string name="weather_error_not_configured">Wybierz miasto lub Moją lokalizację w ustawieniach pogody.</string>
+    <string name="weather_error_permission_required">Zezwól na dostęp do lokalizacji lub wybierz miasto w ustawieniach pogody.</string>
+    <string name="weather_error_location_unavailable">Lokalizacja niedostępna. Spróbuj ponownie lub wybierz miasto w ustawieniach pogody.</string>
+    <string name="weather_error_offline">Pogoda niedostępna offline.</string>
+    <string name="weather_error_provider">Nie udało się pobrać pogody.</string>
+    <string name="weather_loading">Wczytywanie pogody…</string>
+    <string name="weather_refresh">Odśwież pogodę</string>
+    <string name="weather_temperature">%1$d°C</string>
+    <string name="weather_condition_clear">Bezchmurnie</string>
+    <string name="weather_condition_partly_cloudy">Częściowe zachmurzenie</string>
+    <string name="weather_condition_cloudy">Zachmurzenie</string>
+    <string name="weather_condition_fog">Mgła</string>
+    <string name="weather_condition_drizzle">Mżawka</string>
+    <string name="weather_condition_rain">Deszcz</string>
+    <string name="weather_condition_heavy_rain">Intensywny deszcz</string>
+    <string name="weather_condition_sleet">Deszcz ze śniegiem</string>
+    <string name="weather_condition_snow">Śnieg</string>
+    <string name="weather_condition_thunderstorm">Burza z piorunami</string>
+    <string name="weather_condition_windy">Wietrznie</string>
+    <string name="weather_condition_unknown">Nieznane</string>
+    <string name="weather_app_title">Aplikacja pogody po dotknięciu</string>
+    <string name="weather_app_picker_title">Wybierz aplikację pogody</string>
+    <string name="weather_app_automatic">Automatycznie (mi. Weather, jeśli zainstalowany)</string>
+    <string name="weather_app_auto_detected">Wykryto mi. Weather: %1$s</string>
+    <string name="weather_app_auto_not_installed">Brak mi. Weather — dotknij pigułki, aby ponowić, lub wybierz aplikację</string>
+    <string name="weather_app_auto_none">Automatycznie — mi. Weather nie jest zainstalowany</string>
+
+    <!-- Zegar -->
+    <string name="clock_app_title">Aplikacja zegara po dotknięciu</string>
+    <string name="clock_app_picker_title">Wybierz aplikację zegara</string>
+    <string name="clock_app_default_summary">Domyślny zegar systemowy (alarmy)</string>
+
+    <!-- Wybór aplikacji -->
+    <string name="app_picker_search_hint">Szukaj zainstalowanych aplikacji</string>
+    <string name="app_picker_no_results">Brak pasujących aplikacji.</string>
+    <string name="app_picker_default">Domyślny systemowy</string>
+
+    <!-- Widżety -->
+    <string name="settings_widgets_title">Widżety</string>
+    <string name="settings_widgets_summary">Hostuj natywne widżety Androida, np. mi. Weather lub Google Calendar, na górze ekranu głównego.</string>
+    <string name="settings_widgets_empty">Nie dodano jeszcze widżetów. Dotknij „Dodaj widżet”, aby wybrać.</string>
+    <string name="settings_add_widget">Dodaj widżet</string>
+    <string name="widget_unknown_label">Widżet #%1$d</string>
+    <string name="widget_remove">Usuń</string>
+    <string name="widget_height_label">Wysokość widżetu</string>
+    <string name="widget_height_value">%1$s (%2$d dp)</string>
+    <string name="widget_height_compact">Kompaktowy</string>
+    <string name="widget_height_medium">Średni</string>
+    <string name="widget_height_tall">Wysoki</string>
+    <string name="widget_options_title">Opcje widżetu</string>
+    <string name="widget_home_hint">Przytrzymaj widżet na ekranie głównym, aby zmienić jego wysokość lub go usunąć.</string>
+    <string name="widget_picker_title">Dodaj widżet</string>
+    <string name="widget_picker_refresh">Odśwież listę widżetów</string>
+    <string name="widget_picker_filter_hint">Filtruj widżety (np. mi. Weather, kalendarz)</string>
+    <string name="widget_picker_grid_size">Rozmiar siatki: %1$d × %2$d</string>
+    <string name="widget_picker_add">Dodaj widżet</string>
+    <string name="widget_picker_no_widgets_installed">Na tym urządzeniu nie zainstalowano żadnych dostawców widżetów.</string>
+    <string name="widget_picker_no_results">Żaden widżet nie pasuje do filtra.</string>
+
+    <!-- Aktualizacje -->
+    <string name="updates_title">Ręczne aktualizacje z GitHub</string>
+    <string name="updates_current_version">Zainstalowana wersja: %1$s</string>
+    <string name="updates_checking">Sprawdzanie wydań na GitHub…</string>
+    <string name="updates_up_to_date">Masz najnowszą wersję (najnowsza: %1$s).</string>
+    <string name="updates_available">Dostępna jest wersja %1$s (zainstalowana: %2$s).</string>
+    <string name="updates_open_release">Otwórz stronę wydania</string>
+    <string name="updates_failed">Nie udało się sprawdzić aktualizacji. Spróbuj ponownie później.</string>
+    <string name="updates_check_button">Sprawdź aktualizacje</string>
 
     <!-- O aplikacji i wsparcie -->
     <string name="about_and_support">O aplikacji i wsparcie</string>

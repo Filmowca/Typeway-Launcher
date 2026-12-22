@@ -7,15 +7,211 @@
     <string name="clear_search">Clear search</string>
     <string name="idle_hint">Start typing to find an app</string>
     <string name="no_results">No apps match “%1$s”</string>
+    <string name="favorites_empty_hint">Long-press an app in search results to pin it here.</string>
 
-    <!-- Settings -->
+    <!-- Common -->
     <string name="settings_title">Settings</string>
     <string name="back">Back</string>
-    <string name="settings_section_keyboard">Keyboard &amp; search</string>
+    <string name="done">Done</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="create">Create</string>
+
+    <!-- Default launcher banner -->
+    <string name="default_launcher_title">Typeway is not your default launcher</string>
+    <string name="default_launcher_summary">Set Typeway as your default Home app to use it every time you press Home.</string>
+    <string name="default_launcher_button">Set as default</string>
+
+    <!-- Settings sections -->
+    <string name="settings_section_keyboard">Keyboard &amp; Search</string>
+    <string name="settings_section_home">Home screen &amp; favorites</string>
+    <string name="settings_section_calendar">Calendar</string>
+    <string name="settings_section_weather">Weather</string>
+    <string name="settings_section_clock">Clock</string>
+    <string name="settings_section_updates">Updates</string>
+
+    <!-- Keyboard & search -->
     <string name="settings_allow_hiding_keyboard_title">Allow hiding keyboard</string>
     <string name="settings_allow_hiding_keyboard_summary">Back gesture or swipe down hides the keyboard. Tap the search bar to bring it back.</string>
     <string name="settings_auto_launch_title">Auto-launch single match</string>
     <string name="settings_auto_launch_summary">Open the app automatically when only one result matches your search.</string>
+
+    <!-- Home screen & favorites -->
+    <string name="settings_show_at_a_glance_title">Show At a Glance</string>
+    <string name="settings_show_at_a_glance_summary">Clock, local calendar events and weather at the top of Home. Turn off to replace it with widgets.</string>
+    <string name="settings_favorites_style_title">Favorites style</string>
+    <string name="settings_favorites_style_summary">Choose how pinned apps and folders look in the idle thumb zone.</string>
+    <string name="favorites_style_icons">Icons &amp; labels</string>
+    <string name="favorites_style_pills">Compact pills</string>
+    <string name="settings_manage_favorites_title">Manage Favorites &amp; Folders</string>
+    <string name="favorites_manager_empty_short">No pinned items yet</string>
+
+    <plurals name="favorites_count">
+        <item quantity="one">%d pinned item</item>
+        <item quantity="other">%d pinned items</item>
+    </plurals>
+
+    <plurals name="folder_apps_count">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
+
+    <!-- Favorites & folders manager and sheets -->
+    <string name="favorites_manager_title">Favorites &amp; Folders</string>
+    <string name="favorites_manager_add_app">Add app</string>
+    <string name="favorites_manager_new_folder">New folder</string>
+    <string name="favorites_manager_empty">Nothing pinned yet. Add an app or create a folder, or long-press an app in search results.</string>
+    <string name="favorite_kind_app">Favorite app</string>
+    <string name="favorite_kind_folder">Folder</string>
+    <string name="favorite_missing_app">Unavailable app</string>
+    <string name="folder_actions_subtitle">%1$d apps</string>
+    <string name="new_folder_title">New folder</string>
+    <string name="rename_folder_title">Rename folder</string>
+    <string name="folder_name_label">Folder name</string>
+    <string name="folder_rename_label">Folder name</string>
+    <string name="folder_new_name_label">New folder name</string>
+    <string name="folder_save_name">Save name</string>
+    <string name="folder_edit_button">Edit apps</string>
+    <string name="folder_edit_apps_hint">Tap apps to add or remove them. Selected: %1$d</string>
+    <string name="folder_empty_hint">This folder is empty. Tap Edit to add apps.</string>
+    <string name="folder_no_folders_yet">No folders yet. Create one below.</string>
+    <string name="folder_no_matching_apps">No apps match your search.</string>
+    <string name="folder_search_apps_hint">Search apps to add</string>
+    <string name="folder_create_and_add">Create folder &amp; add</string>
+    <string name="folder_launch_app">Open %1$s</string>
+    <string name="cd_add_to_folder">Add to folder</string>
+    <string name="cd_remove_from_folder">Remove from folder</string>
+
+    <string name="action_pin_to_favorites">Pin to Favorites</string>
+    <string name="action_remove_from_favorites">Remove from Favorites</string>
+    <string name="action_add_to_folder">Add to Folder…</string>
+    <string name="add_to_folder_title">Add to Folder</string>
+    <string name="action_app_info">App info</string>
+    <string name="action_move_left">Move left</string>
+    <string name="action_move_right">Move right</string>
+    <string name="action_move_up">Move up</string>
+    <string name="action_move_down">Move down</string>
+    <string name="action_rename_folder">Rename folder</string>
+    <string name="action_edit_folder_apps">Edit folder apps</string>
+
+    <!-- At a Glance: calendar -->
+    <string name="calendar_enable_title">Show Calendar Events</string>
+    <string name="calendar_enable_summary">Show upcoming local events from the next 48 hours in At a Glance. Requires calendar permission, requested only when you enable this.</string>
+    <string name="calendar_permission_denied">Calendar permission was denied. Events stay hidden until you allow access.</string>
+    <string name="calendar_grant_permission">Allow calendar access</string>
+    <string name="calendar_loading">Loading calendars…</string>
+    <string name="calendar_selected_count">%1$d of %2$d calendars selected</string>
+    <string name="calendar_select_title">Select calendars</string>
+    <string name="calendar_select_all">Select all</string>
+    <string name="calendar_clear_all">Clear all</string>
+    <string name="calendar_none_found">No calendars found on this device.</string>
+    <string name="calendar_app_title">Calendar app</string>
+    <string name="calendar_app_picker_title">Choose calendar app</string>
+    <string name="calendar_app_default_summary">System default calendar</string>
+    <string name="app_target_default">System default</string>
+    <string name="calendar_no_events">No events in the next 48 hours</string>
+    <string name="calendar_event_untitled">Untitled event</string>
+    <string name="calendar_event_all_day">All day</string>
+    <string name="calendar_event_now_until">Now – until %1$s</string>
+    <string name="calendar_event_tomorrow_at">Tomorrow at %1$s</string>
+
+    <!-- At a Glance: weather -->
+    <string name="weather_mode_off_title">Off</string>
+    <string name="weather_mode_off_summary">No weather pill and no weather network requests.</string>
+    <string name="weather_mode_open_meteo_title">Open-Meteo</string>
+    <string name="weather_mode_open_meteo_summary">Free, no API key, privacy-friendly. Current conditions from Open-Meteo (same backend family as mi. Weather).</string>
+    <string name="weather_mode_met_norway_title">MET Norway</string>
+    <string name="weather_mode_met_norway_summary">Free, no API key. Current conditions from MET Norway Locationforecast.</string>
+    <string name="weather_mode_widget_only_title">mi. Weather widget only</string>
+    <string name="weather_mode_widget_only_summary">Hide the built-in weather pill and use the mi. Weather widget in the Widget Slot instead.</string>
+    <string name="weather_widget_only_settings_hint">Add the native mi. Weather widget to the top of Home. Typeway will not fetch weather from the internet in this mode.</string>
+    <string name="weather_widget_only_hint">mi. Weather widget mode is active. Add the native mi. Weather widget to the slot below.</string>
+    <string name="weather_add_mi_weather_widget">Add mi. Weather widget</string>
+
+    <string name="weather_location_title">Weather location</string>
+    <string name="weather_location_manual">Manual city</string>
+    <string name="weather_location_automatic">My location</string>
+    <string name="weather_location_permission_denied">Location permission was denied. Allow coarse location to use automatic weather, or switch to Manual city.</string>
+    <string name="weather_grant_location_permission">Allow location access</string>
+    <string name="weather_automatic_location_note">Using coarse device location for weather. Location is only read while fetching weather and leaves your device only as coordinates sent to the selected weather provider.</string>
+    <string name="weather_selected_city">Selected city: %1$s</string>
+    <string name="weather_no_city_selected">None selected</string>
+    <string name="weather_city_search_hint">Search for a city</string>
+    <string name="weather_city_search_action">Search city</string>
+    <string name="weather_city_searching">Searching cities…</string>
+    <string name="weather_city_search_error">Could not search for cities. Check your connection.</string>
+    <string name="weather_city_no_results">No cities found.</string>
+    <string name="weather_current_summary">%1$s · %2$s</string>
+    <string name="weather_my_location">My location</string>
+    <string name="weather_error_offline_cached">Offline – showing cached weather.</string>
+    <string name="weather_error_not_configured">Choose a city or My location in Weather settings.</string>
+    <string name="weather_error_permission_required">Allow location access or choose a city in Weather settings.</string>
+    <string name="weather_error_location_unavailable">Location unavailable. Try again or choose a city in Weather settings.</string>
+    <string name="weather_error_offline">Weather unavailable offline.</string>
+    <string name="weather_error_provider">Could not fetch weather.</string>
+    <string name="weather_loading">Loading weather…</string>
+    <string name="weather_refresh">Refresh weather</string>
+    <string name="weather_temperature">%1$d°C</string>
+    <string name="weather_condition_clear">Clear</string>
+    <string name="weather_condition_partly_cloudy">Partly cloudy</string>
+    <string name="weather_condition_cloudy">Cloudy</string>
+    <string name="weather_condition_fog">Fog</string>
+    <string name="weather_condition_drizzle">Drizzle</string>
+    <string name="weather_condition_rain">Rain</string>
+    <string name="weather_condition_heavy_rain">Heavy rain</string>
+    <string name="weather_condition_sleet">Sleet</string>
+    <string name="weather_condition_snow">Snow</string>
+    <string name="weather_condition_thunderstorm">Thunderstorm</string>
+    <string name="weather_condition_windy">Windy</string>
+    <string name="weather_condition_unknown">Unknown</string>
+    <string name="weather_app_title">Weather app on tap</string>
+    <string name="weather_app_picker_title">Choose weather app</string>
+    <string name="weather_app_automatic">Automatic (mi. Weather if installed)</string>
+    <string name="weather_app_auto_detected">mi. Weather detected: %1$s</string>
+    <string name="weather_app_auto_not_installed">mi. Weather not installed — tap the pill to retry or pick an app</string>
+    <string name="weather_app_auto_none">Automatic — mi. Weather not installed</string>
+
+    <!-- Clock target app -->
+    <string name="clock_app_title">Clock app on tap</string>
+    <string name="clock_app_picker_title">Choose clock app</string>
+    <string name="clock_app_default_summary">System clock (alarms) by default</string>
+
+    <!-- App picker -->
+    <string name="app_picker_search_hint">Search installed apps</string>
+    <string name="app_picker_no_results">No matching apps.</string>
+    <string name="app_picker_default">System default</string>
+
+    <!-- Widgets -->
+    <string name="settings_widgets_title">Widgets</string>
+    <string name="settings_widgets_summary">Host native Android widgets such as mi. Weather or Google Calendar at the top of Home.</string>
+    <string name="settings_widgets_empty">No widgets added yet. Tap Add widget to pick one.</string>
+    <string name="settings_add_widget">Add widget</string>
+    <string name="widget_unknown_label">Widget #%1$d</string>
+    <string name="widget_remove">Remove</string>
+    <string name="widget_height_label">Widget height</string>
+    <string name="widget_height_value">%1$s (%2$d dp)</string>
+    <string name="widget_height_compact">Compact</string>
+    <string name="widget_height_medium">Medium</string>
+    <string name="widget_height_tall">Tall</string>
+    <string name="widget_options_title">Widget options</string>
+    <string name="widget_home_hint">Long-press a widget on Home to change its height or remove it.</string>
+    <string name="widget_picker_title">Add widget</string>
+    <string name="widget_picker_refresh">Refresh widget list</string>
+    <string name="widget_picker_filter_hint">Filter widgets (e.g. mi. Weather, calendar)</string>
+    <string name="widget_picker_grid_size">Grid size: %1$d × %2$d</string>
+    <string name="widget_picker_add">Add widget</string>
+    <string name="widget_picker_no_widgets_installed">No widget providers are installed on this device.</string>
+    <string name="widget_picker_no_results">No widgets match your filter.</string>
+
+    <!-- Updates -->
+    <string name="updates_title">Manual GitHub updates</string>
+    <string name="updates_current_version">Installed version: %1$s</string>
+    <string name="updates_checking">Checking GitHub releases…</string>
+    <string name="updates_up_to_date">You are up to date (latest: %1$s).</string>
+    <string name="updates_available">Version %1$s is available (installed: %2$s).</string>
+    <string name="updates_open_release">Open release page</string>
+    <string name="updates_failed">Could not check for updates. Try again later.</string>
+    <string name="updates_check_button">Check for updates</string>
 
     <!-- About &amp; Support -->
     <string name="about_and_support">About &amp; Support</string>
