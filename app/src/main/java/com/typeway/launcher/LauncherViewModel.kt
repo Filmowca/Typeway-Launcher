@@ -75,6 +75,7 @@ import com.typeway.launcher.search.WebSearchEngine
 import com.typeway.launcher.update.ApkInstallOutcome
 import com.typeway.launcher.update.ApkInstaller
 import com.typeway.launcher.update.UpdateChecker
+import com.typeway.launcher.ui.settings.SettingsCategory
 import com.typeway.launcher.update.UpdateInstallState
 import com.typeway.launcher.update.UpdateState
 import com.typeway.launcher.weather.CoarseLocationProvider
@@ -163,6 +164,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private val _screen = MutableStateFlow(LauncherScreen.Home)
     val screen: StateFlow<LauncherScreen> = _screen.asStateFlow()
+
+    /** Optional requested Settings sub-screen (deep link), consumed by SettingsScreen. */
+    private val _settingsCategoryRequest = MutableStateFlow<SettingsCategory?>(null)
+    val settingsCategoryRequest: StateFlow<SettingsCategory?> = _settingsCategoryRequest.asStateFlow()
 
     private val _isLaunching = MutableStateFlow(false)
     val isLaunching: StateFlow<Boolean> = _isLaunching.asStateFlow()
@@ -634,14 +639,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _hiddenAppsUnlocked.value = false
     }
 
-    fun openSettings() {
+    fun openSettings(category: SettingsCategory? = null) {
         _query.value = ""
         _hiddenAppsUnlocked.value = false
         _supportReminderDecision.value = null
+        _settingsCategoryRequest.value = category
         _screen.value = LauncherScreen.Settings
     }
 
+    fun consumeSettingsCategoryRequest() {
+        _settingsCategoryRequest.value = null
+    }
+
     fun closeSettings() {
+        _settingsCategoryRequest.value = null
         _screen.value = LauncherScreen.Home
     }
 
@@ -671,6 +682,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (_screen.value != LauncherScreen.Home) {
             _query.value = ""
             _hiddenAppsUnlocked.value = false
+            _settingsCategoryRequest.value = null
             _screen.value = LauncherScreen.Home
         }
         _supportReminderDecision.value = null
@@ -769,6 +781,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { settingsRepository.setHideKeyboardOnScroll(enabled) }
     }
 
+    fun setSwipeDownNotificationsEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setSwipeDownNotificationsEnabled(enabled) }
+    }
+
+    fun setSwipeUpDrawerEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setSwipeUpDrawerEnabled(enabled) }
+    }
+
+    fun setDoubleTapLockEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setDoubleTapLockEnabled(enabled) }
+    }
+
+    fun lockScreen(): Boolean = com.typeway.launcher.service.TypewayAccessibilityService.lockScreen()
+
     fun setEnterLaunchesTopResult(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setEnterLaunchesTopResult(enabled) }
     }
@@ -863,6 +889,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun restartOnboarding() {
         _onboardingGate.value = true
         _screen.value = LauncherScreen.Home
+        _settingsCategoryRequest.value = null
         _supportReminderDecision.value = null
         viewModelScope.launch { settingsRepository.setOnboardingCompleted(false) }
     }
@@ -1794,7 +1821,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         const val AUTO_LAUNCH_DEBOUNCE_MS = 320L
         const val LAUNCH_GUARD_MS = 1_200L
         const val WEATHER_CACHE_TTL_MS = 30L * 60L * 1000L
-        const val FALLBACK_VERSION_NAME = "0.8.0"
+        const val FALLBACK_VERSION_NAME = "0.9.0"
         const val CONTACT_RESULT_LIMIT = 4
         const val FILE_RESULT_LIMIT = 5
         const val TOP_STRIP_LIMIT = 5

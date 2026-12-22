@@ -45,6 +45,9 @@ class BackupManagerTest {
         homeButtonAction = HomeButtonAction.OPEN_AZ_DRAWER,
         hideKeyboardOnAllApps = false,
         hideKeyboardOnScroll = false,
+        swipeDownNotificationsEnabled = false,
+        swipeUpDrawerEnabled = false,
+        doubleTapLockEnabled = true,
         enterLaunchesTopResult = false,
         quickActionsEnabled = false,
         hiddenAppsSecretPhrase = "#sekret",
@@ -142,7 +145,7 @@ class BackupManagerTest {
         settings: UserSettings = sampleSettings,
         includeUsage: Boolean = true,
     ): TypewayBackup = BackupManager.createBackup(
-        appVersion = "0.8.0",
+        appVersion = "0.9.0",
         exportedAtEpochMs = exportedAt,
         settings = settings,
         favorites = sampleFavorites,
@@ -159,7 +162,7 @@ class BackupManagerTest {
         // Human-readable pretty JSON with required version metadata.
         assertTrue(encoded.contains("\n"))
         assertTrue(encoded.contains("\"schemaVersion\": 1"))
-        assertTrue(encoded.contains("\"appVersion\": \"0.8.0\""))
+        assertTrue(encoded.contains("\"appVersion\": \"0.9.0\""))
         assertTrue(encoded.contains("\"exportedAtEpochMs\": $exportedAt"))
         assertTrue(encoded.contains("\"usage\""))
 
@@ -196,6 +199,9 @@ class BackupManagerTest {
         assertEquals(AToZTopStripMode.MOST_USED, restored.homeAndVisual.aToZTopStripMode)
         assertEquals(AToZRailSize.LARGE, restored.homeAndVisual.aToZRailSize)
         assertEquals(AToZRailSide.LEFT, restored.homeAndVisual.aToZRailSide)
+        assertEquals(false, restored.homeAndVisual.swipeDownNotificationsEnabled)
+        assertEquals(false, restored.homeAndVisual.swipeUpDrawerEnabled)
+        assertEquals(true, restored.homeAndVisual.doubleTapLockEnabled)
         assertEquals(true, restored.homeAndVisual.nowPlayingEnabled)
         assertEquals("com.example.iconpack", restored.homeAndVisual.iconPackPackage)
         assertEquals(0.45f, restored.homeAndVisual.wallpaperScrimAlpha, 0.0001f)
@@ -315,6 +321,9 @@ class BackupManagerTest {
         assertEquals(AToZTopStripMode.RECENTLY_INSTALLED, restored.homeAndVisual.aToZTopStripMode)
         assertEquals(AToZRailSize.STANDARD, restored.homeAndVisual.aToZRailSize)
         assertEquals(AToZRailSide.RIGHT, restored.homeAndVisual.aToZRailSide)
+        assertEquals(true, restored.homeAndVisual.swipeDownNotificationsEnabled)
+        assertEquals(true, restored.homeAndVisual.swipeUpDrawerEnabled)
+        assertEquals(false, restored.homeAndVisual.doubleTapLockEnabled)
         assertEquals(1, restored.homeAndVisual.favoritesRowCount)
         assertEquals(WidgetStackHeight.COMPACT, restored.homeAndVisual.widgetStackHeight)
         assertEquals(0L, restored.supportReminder.firstInstallOrUseTimestampMs)
@@ -334,6 +343,9 @@ class BackupManagerTest {
         assertEquals(0, imported.supportReminderStage)
         assertEquals(false, imported.supportReminderNeverShowAgain)
         assertEquals(true, imported.hideKeyboardOnAllApps)
+        assertEquals(true, imported.swipeDownNotificationsEnabled)
+        assertEquals(true, imported.swipeUpDrawerEnabled)
+        assertEquals(false, imported.doubleTapLockEnabled)
         assertEquals("#tajne", imported.hiddenAppsSecretPhrase)
         assertEquals(AppThemeMode.SYSTEM, imported.appThemeMode)
         assertEquals(ColorPaletteOption.MATERIAL_YOU, imported.colorPalette)
@@ -344,6 +356,34 @@ class BackupManagerTest {
         assertEquals(AToZTopStripMode.RECENTLY_INSTALLED, imported.aToZTopStripMode)
         assertEquals(true, imported.onboardingCompleted)
         assertNull(imported.iconPackPackage)
+    }
+
+    @Test
+    fun `legacy backup preserves explicit retired hideKeyboardOnAllApps value`() {
+        val legacyWithRetiredToggle = """
+            {
+              "schemaVersion": 1,
+              "appVersion": "0.8.0",
+              "exportedAtEpochMs": 123456789,
+              "keyboardAndSearch": {
+                "hideKeyboardOnAllApps": false
+              },
+              "homeAndVisual": {},
+              "favorites": {},
+              "customization": {},
+              "providers": {}
+            }
+        """.trimIndent()
+        val parsed = BackupManager.parse(legacyWithRetiredToggle)
+        assertTrue(parsed is BackupParseResult.Success)
+        val restored = (parsed as BackupParseResult.Success).backup
+        assertEquals(false, restored.keyboardAndSearch.hideKeyboardOnAllApps)
+        val imported = BackupManager.toImportedSettings(restored)
+        assertEquals(false, imported.hideKeyboardOnAllApps)
+        // New gesture settings still decode their safe defaults.
+        assertEquals(true, imported.swipeDownNotificationsEnabled)
+        assertEquals(true, imported.swipeUpDrawerEnabled)
+        assertEquals(false, imported.doubleTapLockEnabled)
     }
 
     @Test
@@ -362,7 +402,7 @@ class BackupManagerTest {
         val encoded = BackupManager.encode(backup())
         assertEquals(BackupParseResult.Invalid, BackupManager.parse(encoded.take(encoded.length / 2)))
         // Blank appVersion fails validation.
-        val blankVersion = encoded.replace("\"appVersion\": \"0.8.0\"", "\"appVersion\": \"\"")
+        val blankVersion = encoded.replace("\"appVersion\": \"0.9.0\"", "\"appVersion\": \"\"")
         assertEquals(BackupParseResult.Invalid, BackupManager.parse(blankVersion))
     }
 

@@ -33,6 +33,7 @@ import com.typeway.launcher.ui.onboarding.OnboardingScreen
 import com.typeway.launcher.ui.settings.FavoritesManagerRoute
 import com.typeway.launcher.ui.settings.HiddenAppsManagerRoute
 import com.typeway.launcher.ui.settings.WidgetPickerDialog
+import com.typeway.launcher.ui.theme.LocalAmoledBlack
 import com.typeway.launcher.ui.theme.LocalAppDarkTheme
 import com.typeway.launcher.ui.theme.TypewayTheme
 import com.typeway.launcher.ui.theme.resolveIsDarkTheme
@@ -119,6 +120,7 @@ class SettingsActivity : ComponentActivity() {
                         LocalThemedIconsEnabled provides themedIconsActive,
                         LocalHapticsEnabled provides settings.hapticsEnabled,
                         LocalAppDarkTheme provides darkTheme,
+                        LocalAmoledBlack provides (darkTheme && settings.amoledBlack),
                     ) {
                         Surface(
                             modifier = Modifier.fillMaxSize(),

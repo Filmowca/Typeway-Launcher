@@ -106,8 +106,12 @@ data class UserSettings(
     val autoLaunchSingleMatch: Boolean = false,
     val clearSearchOnAppLaunch: Boolean = true,
     val homeButtonAction: HomeButtonAction = HomeButtonAction.RESET_AND_SHOW_KEYBOARD,
+    /** Retired preference kept for backup compatibility only; opening A–Z always hides the IME. */
     val hideKeyboardOnAllApps: Boolean = true,
     val hideKeyboardOnScroll: Boolean = true,
+    val swipeDownNotificationsEnabled: Boolean = true,
+    val swipeUpDrawerEnabled: Boolean = true,
+    val doubleTapLockEnabled: Boolean = false,
     val enterLaunchesTopResult: Boolean = true,
     val quickActionsEnabled: Boolean = true,
     val hiddenAppsSecretPhrase: String = DEFAULT_HIDDEN_APPS_SECRET_PHRASE,

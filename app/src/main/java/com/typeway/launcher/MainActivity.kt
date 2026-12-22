@@ -38,6 +38,7 @@ import com.typeway.launcher.ui.components.LocalThemedIconsEnabled
 import com.typeway.launcher.ui.onboarding.OnboardingScreen
 import com.typeway.launcher.ui.settings.WidgetPickerDialog
 import com.typeway.launcher.ui.system.BackInterceptLayout
+import com.typeway.launcher.ui.theme.LocalAmoledBlack
 import com.typeway.launcher.ui.theme.LocalAppDarkTheme
 import com.typeway.launcher.ui.theme.TypewayTheme
 import com.typeway.launcher.ui.theme.resolveIsDarkTheme
@@ -53,6 +54,9 @@ class MainActivity : ComponentActivity() {
     // Compose-visible root overlay state for the full-screen Widget Picker.
     private var showWidgetPicker by mutableStateOf(false)
     private var widgetPickerFilter by mutableStateOf<String?>(null)
+
+    // Mirror of Home's A–Z drawer visibility (keeps pre-IME Back interception out of the way).
+    private var isAllAppsOpen = false
 
     private val bindPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -89,7 +93,8 @@ class MainActivity : ComponentActivity() {
         val root = BackInterceptLayout(this).apply {
             canInterceptPreImeBack = {
                 viewModel.screen.value == LauncherScreen.Home &&
-                    !viewModel.settings.value.allowHidingKeyboard
+                    !viewModel.settings.value.allowHidingKeyboard &&
+                    !isAllAppsOpen
             }
             onPreImeBack = {
                 viewModel.clearQuery()
@@ -139,6 +144,7 @@ class MainActivity : ComponentActivity() {
                         LocalThemedIconsEnabled provides themedIconsActive,
                         LocalHapticsEnabled provides settings.hapticsEnabled,
                         LocalAppDarkTheme provides darkTheme,
+                        LocalAmoledBlack provides (darkTheme && settings.amoledBlack),
                     ) {
                         Surface(
                             modifier = Modifier.fillMaxSize(),
@@ -159,6 +165,7 @@ class MainActivity : ComponentActivity() {
                                         homeResetTick = homeResetTick,
                                         onAddWidget = openWidgetPicker,
                                         onShowIme = { showSoftKeyboard() },
+                                        onAllAppsOpenChanged = { isAllAppsOpen = it },
                                     )
 
                                     LauncherScreen.Settings -> SettingsRoute(

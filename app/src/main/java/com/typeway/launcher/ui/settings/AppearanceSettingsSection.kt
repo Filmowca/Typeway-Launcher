@@ -1,8 +1,8 @@
 package com.typeway.launcher.ui.settings
 
+import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,11 +14,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.typeway.launcher.LauncherViewModel
 import com.typeway.launcher.R
 import com.typeway.launcher.data.AppThemeMode
@@ -38,9 +44,8 @@ import com.typeway.launcher.data.HomeTextColor
 import com.typeway.launcher.data.UserSettings
 import com.typeway.launcher.ui.theme.LocalAppDarkTheme
 import com.typeway.launcher.ui.theme.paletteSwatchColor
-import com.typeway.launcher.ui.theme.resolveIsDarkTheme
 
-/** Appearance: App Theme (System/Light/Dark), color palettes, AMOLED black, Home typography & haptics. */
+/** Appearance: App Theme, AMOLED black, color palettes, Home typography & layout. */
 @Composable
 fun AppearanceSettingsSection(
     viewModel: LauncherViewModel,
@@ -54,34 +59,16 @@ fun AppearanceSettingsSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        SettingsCard {
-            Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 2.dp)) {
-                Text(
-                    text = stringResource(R.string.settings_app_theme_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = stringResource(R.string.settings_app_theme_summary),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-                Spacer(modifier = Modifier.size(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    AppThemeMode.entries.forEach { mode ->
-                        SettingsChoiceChip(
-                            label = stringResource(appThemeLabelRes(mode)),
-                            selected = settings.appThemeMode == mode,
-                            onClick = { viewModel.setAppThemeMode(mode) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
+        SettingsGroupCard {
+            SettingsChoiceSetting(
+                title = stringResource(R.string.settings_app_theme_title),
+                description = stringResource(R.string.settings_app_theme_summary),
+                options = AppThemeMode.entries,
+                selected = settings.appThemeMode,
+                onSelect = viewModel::setAppThemeMode,
+                columns = 3,
+                label = { stringResource(appThemeLabelRes(it)) },
+            )
 
             SettingsDivider()
 
@@ -94,19 +81,20 @@ fun AppearanceSettingsSection(
 
             SettingsDivider()
 
-            Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 2.dp)) {
+            Column(modifier = Modifier.padding(vertical = 12.dp, horizontal = 2.dp)) {
                 Text(
                     text = stringResource(R.string.settings_color_palette_title),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = stringResource(R.string.settings_color_palette_summary),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp),
                 )
-                Spacer(modifier = Modifier.size(8.dp))
+                Spacer(modifier = Modifier.size(10.dp))
                 paletteOptions.chunked(4).forEach { rowOptions ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -129,107 +117,113 @@ fun AppearanceSettingsSection(
             }
         }
 
-        SettingsCard {
-            Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 2.dp)) {
-                Text(
-                    text = stringResource(R.string.settings_home_text_color_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = stringResource(R.string.settings_home_text_color_summary),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-                Spacer(modifier = Modifier.size(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    HomeTextColor.entries.forEach { color ->
-                        SettingsChoiceChip(
-                            label = stringResource(homeTextColorLabelRes(color)),
-                            selected = settings.homeTextColor == color,
-                            onClick = { viewModel.setHomeTextColor(color) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
+        SettingsGroupCard {
+            SettingsChoiceSetting(
+                title = stringResource(R.string.settings_home_text_color_title),
+                description = stringResource(R.string.settings_home_text_color_summary),
+                options = HomeTextColor.entries,
+                selected = settings.homeTextColor,
+                onSelect = viewModel::setHomeTextColor,
+                columns = 3,
+                label = { stringResource(homeTextColorLabelRes(it)) },
+            )
 
             SettingsDivider()
 
-            Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 2.dp)) {
-                Text(
-                    text = stringResource(R.string.settings_at_a_glance_alignment_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = stringResource(R.string.settings_at_a_glance_alignment_summary),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-                Spacer(modifier = Modifier.size(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    AtAGlanceAlignment.entries.forEach { alignment ->
-                        SettingsChoiceChip(
-                            label = stringResource(alignmentLabelRes(alignment)),
-                            selected = settings.atAGlanceAlignment == alignment,
-                            onClick = { viewModel.setAtAGlanceAlignment(alignment) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
+            SettingsChoiceSetting(
+                title = stringResource(R.string.settings_at_a_glance_alignment_title),
+                description = stringResource(R.string.settings_at_a_glance_alignment_summary),
+                options = AtAGlanceAlignment.entries,
+                selected = settings.atAGlanceAlignment,
+                onSelect = viewModel::setAtAGlanceAlignment,
+                columns = 2,
+                label = { stringResource(alignmentLabelRes(it)) },
+            )
 
             SettingsDivider()
 
-            Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 2.dp)) {
-                Text(
-                    text = stringResource(R.string.settings_clock_font_weight_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = stringResource(R.string.settings_clock_font_weight_summary),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-                Spacer(modifier = Modifier.size(8.dp))
-                ClockFontWeightOption.entries.chunked(2).forEach { rowOptions ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        rowOptions.forEach { weight ->
-                            SettingsChoiceChip(
-                                label = stringResource(clockWeightLabelRes(weight)),
-                                selected = settings.clockFontWeight == weight,
-                                onClick = { viewModel.setClockFontWeight(weight) },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.size(6.dp))
-                }
-            }
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title = stringResource(R.string.settings_haptics_title),
-                description = stringResource(R.string.settings_haptics_summary),
-                checked = settings.hapticsEnabled,
-                onCheckedChange = viewModel::setHapticsEnabled,
+            SettingsChoiceSetting(
+                title = stringResource(R.string.settings_clock_font_weight_title),
+                description = stringResource(R.string.settings_clock_font_weight_summary),
+                options = ClockFontWeightOption.entries,
+                selected = settings.clockFontWeight,
+                onSelect = viewModel::setClockFontWeight,
+                columns = 2,
+                label = { stringResource(clockWeightLabelRes(it)) },
             )
         }
+    }
+}
+
+/** Icon pack picker + Material You themed icons toggle (Appearance & Colors sub-screen). */
+@Composable
+fun IconPackAndThemedIconsCard(
+    viewModel: LauncherViewModel,
+    settings: UserSettings,
+    modifier: Modifier = Modifier,
+) {
+    val iconPacks by viewModel.iconPacks.collectAsStateWithLifecycle()
+    val iconPacksLoading by viewModel.iconPacksLoading.collectAsStateWithLifecycle()
+    var showIconPackPicker by remember { mutableStateOf(false) }
+
+    val selectedIconPackSummary = when {
+        settings.iconPackPackage == null -> stringResource(R.string.icon_pack_system_default)
+        else -> iconPacks.firstOrNull { it.packageName == settings.iconPackPackage }?.label
+            ?: settings.iconPackPackage
+    }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        SettingsGroupCard {
+            SettingsValueRow(
+                icon = Icons.Filled.Palette,
+                title = stringResource(R.string.icon_pack_title),
+                subtitle = stringResource(R.string.icon_pack_summary, selectedIconPackSummary),
+                onClick = {
+                    viewModel.refreshIconPacks()
+                    showIconPackPicker = true
+                },
+            )
+            SettingsDivider(inset = 56.dp)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                SettingsToggleRow(
+                    title = stringResource(R.string.settings_themed_icons_title),
+                    description = stringResource(R.string.settings_themed_icons_summary),
+                    checked = settings.themedIconsEnabled,
+                    onCheckedChange = viewModel::setThemedIconsEnabled,
+                )
+            } else {
+                Column(modifier = Modifier.padding(vertical = 12.dp, horizontal = 2.dp)) {
+                    Text(
+                        text = stringResource(R.string.settings_themed_icons_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_themed_icons_requires_android13),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+            }
+        }
+    }
+
+    if (showIconPackPicker) {
+        IconPackPickerSheet(
+            packs = iconPacks,
+            loading = iconPacksLoading,
+            selectedPackage = settings.iconPackPackage,
+            onSelect = { packageName ->
+                viewModel.setIconPackPackage(packageName)
+                showIconPackPicker = false
+            },
+            onDismiss = { showIconPackPicker = false },
+        )
     }
 }
 

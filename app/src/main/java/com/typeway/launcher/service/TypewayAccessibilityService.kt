@@ -41,5 +41,14 @@ class TypewayAccessibilityService : AccessibilityService() {
                 service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
             }.getOrDefault(false)
         }
+
+        /** Locks the screen via the Accessibility global action (Android 9+ / API 28+). */
+        fun lockScreen(): Boolean {
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.P) return false
+            val service = instance ?: return false
+            return runCatching {
+                service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
+            }.getOrDefault(false)
+        }
     }
 }

@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +50,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -65,7 +69,9 @@ import com.typeway.launcher.data.AppEntry
 import com.typeway.launcher.search.SearchNormalizer
 import com.typeway.launcher.ui.components.AppIcon
 import com.typeway.launcher.ui.components.rememberTypewayHaptics
+import com.typeway.launcher.ui.system.KeyboardUtils
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -96,6 +102,18 @@ fun AppDrawerOverlay(
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val density = LocalDensity.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val view = LocalView.current
+
+    // Extra safety inside the drawer itself: guarantee focus is cleared and the IME is closed
+    // immediately on composition, even when opened via a gesture or hardware shortcut.
+    LaunchedEffect(Unit) {
+        focusManager.clearFocus(force = true)
+        KeyboardUtils.hideKeyboard(view, keyboardController)
+        delay(80L)
+        KeyboardUtils.hideKeyboard(view, keyboardController)
+    }
 
     val sortedApps = remember(apps) {
         apps.sortedWith(

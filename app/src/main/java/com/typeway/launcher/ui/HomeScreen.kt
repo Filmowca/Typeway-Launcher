@@ -66,6 +66,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -78,6 +79,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -96,6 +98,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -151,6 +154,8 @@ import com.typeway.launcher.ui.home.FavoriteItemActionsSheet
 import com.typeway.launcher.ui.home.FavoritesIdleZone
 import com.typeway.launcher.ui.home.FileSearchResultRow
 import com.typeway.launcher.ui.home.FolderSheet
+import com.typeway.launcher.ui.home.HomeFocusPolicy
+import com.typeway.launcher.ui.home.HomeFocusState
 import com.typeway.launcher.ui.home.HomeQuickMenuSheet
 import com.typeway.launcher.ui.home.SearchGroupLabel
 import com.typeway.launcher.ui.home.SupportReminderDialog
@@ -161,6 +166,8 @@ import com.typeway.launcher.ui.home.WeatherWidgetOnlyPrompt
 import com.typeway.launcher.ui.home.WidgetOptionsSheet
 import com.typeway.launcher.ui.home.WidgetStack
 import com.typeway.launcher.ui.home.computeFavoritesLayoutMetrics
+import com.typeway.launcher.ui.settings.SettingsCategory
+import com.typeway.launcher.ui.system.KeyboardUtils
 import com.typeway.launcher.ui.system.OverlayBackHandler
 import com.typeway.launcher.ui.theme.LocalHomeOverlayPalette
 import com.typeway.launcher.ui.theme.rememberHomeOverlayPalette
@@ -180,6 +187,7 @@ fun HomeRoute(
     onAddWidget: (String?) -> Unit,
     modifier: Modifier = Modifier,
     onShowIme: () -> Unit = {},
+    onAllAppsOpenChanged: (Boolean) -> Unit = {},
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
     val results by viewModel.searchResults.collectAsStateWithLifecycle()
@@ -228,6 +236,7 @@ fun HomeRoute(
             homeResetTick = homeResetTick,
             supportReminderDecision = supportReminderDecision,
             onShowIme = onShowIme,
+            onAllAppsOpenChanged = onAllAppsOpenChanged,
             onAddWidget = onAddWidget,
             modifier = modifier,
         )
@@ -270,6 +279,7 @@ fun HomeScreen(
     homeResetTick: Long,
     supportReminderDecision: SupportReminderDecision?,
     onShowIme: () -> Unit,
+    onAllAppsOpenChanged: (Boolean) -> Unit,
     onAddWidget: (String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -284,6 +294,7 @@ fun HomeScreen(
     val imeVisible = WindowInsets.isImeVisible
     val shortcutsState by viewModel.shortcutsState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val view = LocalView.current
     val clipboard = LocalClipboardManager.current
     val calculatorCopiedMessage = stringResource(R.string.calculator_copied_to_clipboard)
     val noAppMessage = stringResource(R.string.files_no_app_to_open)
@@ -293,6 +304,7 @@ fun HomeScreen(
     val hiddenAuthFailedMessage = stringResource(R.string.hidden_apps_auth_failed)
     val shadeHintMessage = stringResource(R.string.notification_shade_hint)
     val shadeHintAction = stringResource(R.string.notification_shade_hint_action)
+    val lockScreenUnavailableMessage = stringResource(R.string.gesture_lock_screen_unavailable)
     val snackbarHostState = remember { SnackbarHostState() }
     var resumeTick by remember { mutableIntStateOf(0) }
 
@@ -304,7 +316,7 @@ fun HomeScreen(
     var editAliasesApp by remember { mutableStateOf<AppEntry?>(null) }
     var renameFolderTarget by remember { mutableStateOf<FavoriteFolder?>(null) }
     var widgetOptionsId by remember { mutableStateOf<Int?>(null) }
-    var showAzDrawer by remember { mutableStateOf(false) }
+    var isAllAppsOpen by remember { mutableStateOf(false) }
     var showHomeMenu by remember { mutableStateOf(false) }
 
     val overlayOpen = folderSheetRequest != null ||
@@ -314,21 +326,31 @@ fun HomeScreen(
         editAliasesApp != null ||
         renameFolderTarget != null ||
         widgetOptionsId != null ||
-        showAzDrawer ||
+        isAllAppsOpen ||
         showHomeMenu
     val anyOverlayOpen = overlayOpen || rootOverlayOpen
+    val currentFocusState by rememberUpdatedState(
+        HomeFocusState(isAllAppsOpen = isAllAppsOpen, isAnyOverlayOpen = anyOverlayOpen),
+    )
+
+    fun canAutoFocusSearch(): Boolean = HomeFocusPolicy.shouldRequestSearchFocus(currentFocusState)
+
+    fun canAutoShowKeyboard(): Boolean = HomeFocusPolicy.shouldShowKeyboard(currentFocusState)
+
+    fun hideKeyboardCompletely() {
+        focusManager.clearFocus(force = true)
+        KeyboardUtils.hideKeyboard(view, keyboardController)
+    }
 
     fun prepareOverlay() {
-        focusManager.clearFocus()
-        keyboardController?.hide()
+        hideKeyboardCompletely()
     }
 
     fun openAppDrawer() {
-        if (settings.hideKeyboardOnAllApps) {
-            focusManager.clearFocus()
-            keyboardController?.hide()
-        }
-        showAzDrawer = true
+        // Unconditional, triple-layer keyboard dismissal + disabled search focus before showing
+        // the A–Z drawer. Never gated by a preference so SwiftKey/Samsung Keyboard cannot stay up.
+        hideKeyboardCompletely()
+        isAllAppsOpen = true
     }
 
     fun clearOverlayStates() {
@@ -346,38 +368,35 @@ fun HomeScreen(
         clearOverlayStates()
     }
 
-    fun closeOverlayAndRestoreKeyboard() {
-        clearOverlayStates()
+    fun restoreSearchFocusAndKeyboard(forceSystemIme: Boolean = false) {
         scope.launch {
-            delay(KEYBOARD_DELAY_MS)
+            delay(FOCUS_DELAY_MS)
+            if (!canAutoFocusSearch()) return@launch
             runCatching { focusRequester.requestFocus() }
+            delay(KEYBOARD_DELAY_MS)
+            if (!canAutoShowKeyboard()) return@launch
             keyboardController?.show()
+            if (forceSystemIme) {
+                delay(KEYBOARD_DELAY_MS)
+                if (!canAutoShowKeyboard()) return@launch
+                runCatching { currentOnShowIme() }
+            }
         }
     }
 
+    fun closeOverlayAndRestoreKeyboard() {
+        clearOverlayStates()
+        restoreSearchFocusAndKeyboard()
+    }
+
     fun closeDrawerAndRestoreKeyboard() {
-        showAzDrawer = false
-        if (settings.hideKeyboardOnAllApps) {
-            closeOverlayAndRestoreKeyboard()
-        }
+        isAllAppsOpen = false
+        restoreSearchFocusAndKeyboard()
     }
 
     fun closeAllOverlays() {
         clearOverlayStates()
-        showAzDrawer = false
-    }
-
-    fun focusSearchAndRaiseKeyboard(forceSystemIme: Boolean = false) {
-        scope.launch {
-            delay(FOCUS_DELAY_MS)
-            runCatching { focusRequester.requestFocus() }
-            delay(KEYBOARD_DELAY_MS)
-            keyboardController?.show()
-            if (forceSystemIme) {
-                delay(KEYBOARD_DELAY_MS)
-                runCatching { currentOnShowIme() }
-            }
-        }
+        isAllAppsOpen = false
     }
 
     // Every system Home press emits a fresh tick: always close overlays first, then run the
@@ -388,7 +407,7 @@ fun HomeScreen(
         when (settings.homeButtonAction) {
             HomeButtonAction.RESET_AND_SHOW_KEYBOARD -> {
                 viewModel.clearQuery()
-                focusSearchAndRaiseKeyboard(forceSystemIme = true)
+                restoreSearchFocusAndKeyboard(forceSystemIme = true)
             }
 
             HomeButtonAction.OPEN_AZ_DRAWER -> {
@@ -399,30 +418,45 @@ fun HomeScreen(
         }
     }
 
-    // Focus the search bar and raise the IME on every ON_RESUME (including returning from apps).
+    // Safety net: once the A–Z drawer is composed, dismiss the IME again after a short frame so
+    // third-party keyboards cannot bounce back on top of the drawer. Also inform MainActivity so
+    // the pre-IME Back interceptor (API 26–32) never steals Back while the drawer is open.
+    LaunchedEffect(isAllAppsOpen) {
+        onAllAppsOpenChanged(isAllAppsOpen)
+        if (isAllAppsOpen) {
+            hideKeyboardCompletely()
+            delay(DRAWER_IME_SETTLE_DELAY_MS)
+            if (isAllAppsOpen) {
+                hideKeyboardCompletely()
+            }
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose { onAllAppsOpenChanged(false) }
+    }
+
+    // Focus the search bar and raise the IME on every ON_RESUME (including returning from apps),
+    // but never while the A–Z drawer or another overlay is open.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         currentOnResume()
         resumeTick += 1
-        focusSearchAndRaiseKeyboard()
+        if (canAutoFocusSearch()) {
+            restoreSearchFocusAndKeyboard()
+        }
     }
 
     // First launch, or returning from Settings while the Activity itself never paused.
     LaunchedEffect(Unit) {
-        delay(FOCUS_DELAY_MS)
-        runCatching { focusRequester.requestFocus() }
-        delay(KEYBOARD_DELAY_MS)
-        keyboardController?.show()
+        if (canAutoFocusSearch()) {
+            restoreSearchFocusAndKeyboard()
+        }
     }
 
     // Restore the keyboard after the root widget-picker dialog closes on Home.
     var wasRootOverlayOpen by remember { mutableStateOf(rootOverlayOpen) }
     LaunchedEffect(rootOverlayOpen) {
-        if (wasRootOverlayOpen && !rootOverlayOpen) {
-            scope.launch {
-                delay(KEYBOARD_DELAY_MS)
-                runCatching { focusRequester.requestFocus() }
-                keyboardController?.show()
-            }
+        if (wasRootOverlayOpen && !rootOverlayOpen && canAutoFocusSearch()) {
+            restoreSearchFocusAndKeyboard()
         }
         wasRootOverlayOpen = rootOverlayOpen
     }
@@ -439,18 +473,20 @@ fun HomeScreen(
     // the keyboard open. Unregistered while overlays are open so sheets/dialogs handle Back.
     OverlayBackHandler(enabled = !settings.allowHidingKeyboard && !anyOverlayOpen) {
         viewModel.clearQuery()
-        runCatching { focusRequester.requestFocus() }
-        keyboardController?.show()
+        if (canAutoFocusSearch()) {
+            restoreSearchFocusAndKeyboard()
+        }
     }
 
     // Locked mode safety net: re-show the IME if it disappears for another reason.
     var wasImeVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(imeVisible, settings.allowHidingKeyboard, isLaunching, anyOverlayOpen) {
+    LaunchedEffect(imeVisible, settings.allowHidingKeyboard, isLaunching, anyOverlayOpen, isAllAppsOpen) {
+        val focusState = HomeFocusState(isAllAppsOpen = isAllAppsOpen, isAnyOverlayOpen = anyOverlayOpen)
         val shouldKeepKeyboardOpen = wasImeVisible &&
             !imeVisible &&
             !settings.allowHidingKeyboard &&
             !isLaunching &&
-            !anyOverlayOpen &&
+            HomeFocusPolicy.shouldShowKeyboard(focusState) &&
             lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
 
         if (shouldKeepKeyboardOpen) {
@@ -470,21 +506,24 @@ fun HomeScreen(
                 duration = SnackbarDuration.Long,
             )
             if (result == SnackbarResult.ActionPerformed) {
-                AccessibilityStatus.openSettings(context)
+                viewModel.openSettings(SettingsCategory.GESTURES_AND_PERMISSIONS)
             }
         }
     }
 
     // Downward swipe: hide the IME when allowed (existing M1 behavior); otherwise on idle Home
-    // expand the notification shade. Horizontal swipes on widgets/favorites never trigger it.
+    // expand the notification shade when enabled. Horizontal swipes on widgets/favorites never
+    // trigger it.
     val swipeDownModifier = Modifier.pointerInput(
         settings.allowHidingKeyboard,
+        settings.swipeDownNotificationsEnabled,
         imeVisible,
         anyOverlayOpen,
         query.isEmpty(),
     ) {
         val hideIme = settings.allowHidingKeyboard && imeVisible
-        val allowShade = query.isEmpty() && !anyOverlayOpen && !hideIme
+        val allowShade = settings.swipeDownNotificationsEnabled &&
+            query.isEmpty() && !anyOverlayOpen && !hideIme
         if (!hideIme && !allowShade) return@pointerInput
 
         awaitEachGesture {
@@ -505,8 +544,7 @@ fun HomeScreen(
 
                 if (hideIme) {
                     if (dy > hideThreshold && dy > abs(dx) * 1.2f) {
-                        focusManager.clearFocus()
-                        keyboardController?.hide()
+                        hideKeyboardCompletely()
                         break
                     }
                 } else if (allowShade) {
@@ -520,8 +558,12 @@ fun HomeScreen(
         }
     }
 
-    val swipeUpForDrawerModifier = Modifier.pointerInput(anyOverlayOpen, query.isNotBlank()) {
-        if (anyOverlayOpen || query.isNotBlank()) return@pointerInput
+    val swipeUpForDrawerModifier = Modifier.pointerInput(
+        anyOverlayOpen,
+        query.isNotBlank(),
+        settings.swipeUpDrawerEnabled,
+    ) {
+        if (anyOverlayOpen || query.isNotBlank() || !settings.swipeUpDrawerEnabled) return@pointerInput
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val pointerId = down.id
@@ -646,8 +688,7 @@ fun HomeScreen(
                 typewayHaptics.confirm()
             } else {
                 typewayHaptics.contextClick()
-                focusManager.clearFocus()
-                keyboardController?.hide()
+                hideKeyboardCompletely()
             }
         } else {
             Toast.makeText(
@@ -664,7 +705,7 @@ fun HomeScreen(
         when (top) {
             SearchSlot.Calculator -> inlineResult?.let { copyCalculatorResult(it) }
             is SearchSlot.App -> appsByIdSearch[top.id]?.let { app ->
-                focusManager.clearFocus()
+                focusManager.clearFocus(force = true)
                 viewModel.launchApp(app)
             }
 
@@ -737,8 +778,7 @@ fun HomeScreen(
     }
 
     val openSettingsAction: () -> Unit = {
-        focusManager.clearFocus()
-        keyboardController?.hide()
+        hideKeyboardCompletely()
         viewModel.openSettings()
     }
 
@@ -753,9 +793,22 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = settings.wallpaperScrimAlpha))
-                .pointerInput(anyOverlayOpen) {
+                .pointerInput(anyOverlayOpen, settings.doubleTapLockEnabled) {
                     if (!anyOverlayOpen) {
                         detectTapGestures(
+                            onDoubleTap = {
+                                if (settings.doubleTapLockEnabled) {
+                                    if (viewModel.lockScreen()) {
+                                        typewayHaptics.confirm()
+                                    } else {
+                                        Toast.makeText(
+                                            context,
+                                            lockScreenUnavailableMessage,
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                    }
+                                }
+                            },
                             onLongPress = {
                                 typewayHaptics.longPress()
                                 prepareOverlay()
@@ -939,12 +992,9 @@ fun HomeScreen(
                                 showEnterHint = settings.enterLaunchesTopResult,
                                 hideKeyboardOnScroll = settings.hideKeyboardOnScroll && settings.allowHidingKeyboard,
                                 imeVisible = imeVisible,
-                                onHideKeyboard = {
-                                    focusManager.clearFocus()
-                                    keyboardController?.hide()
-                                },
+                                onHideKeyboard = { hideKeyboardCompletely() },
                                 onLaunchApp = { app ->
-                                    focusManager.clearFocus()
+                                    focusManager.clearFocus(force = true)
                                     viewModel.launchApp(app)
                                 },
                                 onLongPressApp = { app ->
@@ -1000,14 +1050,15 @@ fun HomeScreen(
                             onSearchAction = { executeTopSearchResult() },
                             onClear = {
                                 viewModel.clearQuery()
-                                focusSearchAndRaiseKeyboard()
+                                restoreSearchFocusAndKeyboard()
                             },
                             onSettingsClick = openSettingsAction,
                             onAppsClick = { openAppDrawer() },
                             onSearchBarTap = {
-                                focusSearchAndRaiseKeyboard()
+                                restoreSearchFocusAndKeyboard()
                             },
                             focusRequester = focusRequester,
+                            searchEnabled = !isAllAppsOpen,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp)
@@ -1018,7 +1069,7 @@ fun HomeScreen(
             }
         }
 
-        if (showAzDrawer) {
+        if (isAllAppsOpen) {
             AppDrawerOverlay(
                 apps = drawerApps,
                 topStripApps = aToZTopStripApps,
@@ -1026,7 +1077,8 @@ fun HomeScreen(
                 railSize = settings.aToZRailSize,
                 railSide = settings.aToZRailSide,
                 onLaunchApp = { app ->
-                    showAzDrawer = false
+                    isAllAppsOpen = false
+                    focusManager.clearFocus(force = true)
                     viewModel.launchApp(app)
                 },
                 onClose = { closeDrawerAndRestoreKeyboard() },
@@ -1873,6 +1925,7 @@ private fun SearchBar(
     onAppsClick: () -> Unit,
     onSearchBarTap: () -> Unit,
     focusRequester: FocusRequester,
+    searchEnabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val currentOnSearchBarTap by rememberUpdatedState(onSearchBarTap)
@@ -1890,8 +1943,10 @@ private fun SearchBar(
                 .heightIn(min = 56.dp)
                 // Observe taps in the Initial pass without consuming them so a single tap always
                 // re-requests focus and raises the keyboard after it was hidden, while taps on
-                // the clear/settings buttons and text cursor placement still work.
-                .pointerInput(Unit) {
+                // the clear/settings buttons and text cursor placement still work. While the A–Z
+                // drawer is open the search bar is completely inert (never requests focus).
+                .pointerInput(searchEnabled) {
+                    if (!searchEnabled) return@pointerInput
                     awaitEachGesture {
                         val down = awaitFirstDown(
                             requireUnconsumed = false,
@@ -1916,7 +1971,7 @@ private fun SearchBar(
                             if (dx * dx + dy * dy > touchSlopSq) moved = true
                         }
 
-                        if (released && !moved) {
+                        if (released && !moved && searchEnabled) {
                             currentOnSearchBarTap()
                         }
                     }
@@ -1936,9 +1991,11 @@ private fun SearchBar(
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
+                enabled = searchEnabled,
                 modifier = Modifier
                     .weight(1f)
-                    .focusRequester(focusRequester),
+                    .focusRequester(focusRequester)
+                    .focusProperties { canFocus = searchEnabled },
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
                     color = MaterialTheme.colorScheme.onSurface,
@@ -1967,7 +2024,7 @@ private fun SearchBar(
             )
 
             if (query.isNotEmpty()) {
-                IconButton(onClick = onClear) {
+                IconButton(onClick = onClear, enabled = searchEnabled) {
                     Icon(
                         imageVector = Icons.Filled.Close,
                         contentDescription = stringResource(R.string.clear_search),
@@ -1976,7 +2033,7 @@ private fun SearchBar(
                 }
             }
 
-            IconButton(onClick = onAppsClick) {
+            IconButton(onClick = onAppsClick, enabled = searchEnabled) {
                 Icon(
                     imageVector = Icons.Filled.Apps,
                     contentDescription = stringResource(R.string.apps_drawer_open),
@@ -1984,7 +2041,7 @@ private fun SearchBar(
                 )
             }
 
-            IconButton(onClick = onSettingsClick) {
+            IconButton(onClick = onSettingsClick, enabled = searchEnabled) {
                 Icon(
                     imageVector = Icons.Filled.Settings,
                     contentDescription = stringResource(R.string.settings_title),
@@ -1997,6 +2054,7 @@ private fun SearchBar(
 
 private const val FOCUS_DELAY_MS = 90L
 private const val KEYBOARD_DELAY_MS = 60L
+private const val DRAWER_IME_SETTLE_DELAY_MS = 80L
 private const val QUICK_ACTION_RESULT_LIMIT = 4
 private val SWIPE_HIDE_THRESHOLD = 56.dp
 private val SWIPE_OPEN_SHADE_THRESHOLD = 64.dp

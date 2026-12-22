@@ -41,7 +41,7 @@ search-first Android launcher for modern devices (primary target: Samsung Galaxy
 - **Sensitive permissions are opt-in** — Calendar, Contacts, Files, Location, and similar
   permissions may only be declared/enabled when the user explicitly enables the corresponding
   feature in Settings, and must be requested at that moment with a clear explanation. In-app
-  updates only run when the user taps Download & install in Settings → Updates; `REQUEST_INSTALL_PACKAGES`
+  updates only run when the user taps Download & install in Settings → Backup & Updates; `REQUEST_INSTALL_PACKAGES`
   is handled through Android's "Install unknown apps" screen (`canRequestPackageInstalls()` /
   `ACTION_MANAGE_UNKNOWN_APP_SOURCES`). Notification Access (optional NotificationListenerService
   used for media sessions / status) and the optional AccessibilityService (used for reliable
@@ -76,7 +76,13 @@ search-first Android launcher for modern devices (primary target: Samsung Galaxy
 - Clean, calm, low-chrome surfaces: the content (clock/date/weather, favorites, results, search
   bar) is the interface. Favorite apps/folders float frameless over the wallpaper; only folders use
   a subtle translucent badge.
-- Keep the APK lean: avoid unnecessary libraries, let R8 shrink release builds (~1 MB target).
+- **Unified typography** lives in `ui/theme/Type.kt` (`TypewayTypography`) and is applied by
+  `TypewayTheme`: `headlineMedium`/`headlineSmall` screen titles, `labelLarge` primary-colored
+  section headers, `bodyLarge` row titles, `bodyMedium` subtitles and `labelMedium` value badges.
+- Settings cards use rounded 24 dp `SettingsGroupCard` surfaces (AMOLED `#121212`), generous
+  60 dp row touch targets, subtle hairline dividers inset `56.dp` when rows have leading icons,
+  and tinted 40 dp squircle icon badges. Keep the APK lean: avoid unnecessary libraries, let R8
+  shrink release builds (~1 MB target).
 
 ## 5. Screen Layout
 
@@ -106,7 +112,7 @@ The Home screen is one vertical page with three zones:
   pushed via `updateAppWidgetSize` + `updateAppWidgetOptions`, subtle pager dots for 2+ widgets and
   the whole stack hidden (0 dp) when no widgets are configured. Long-press remove sheet, full
   picker + bind + configure flow with leaked-ID cleanup, persisted order in DataStore and reorder
-  (earlier/later) + remove controls in Settings → Widgets. Global stack height setting
+  (earlier/later) + remove controls in Settings → Home Screen & Widgets. Global stack height setting
   `widgetStackHeight`: `COMPACT` 84 dp (default), `MEDIUM` 124 dp, `LARGE` 164 dp.
 
 ### 5.2 Middle — Thumb Zone
@@ -137,13 +143,19 @@ The Home screen is one vertical page with three zones:
   HeliBoard, floating keyboards, etc.) — **no fixed keyboard heights or hardcoded offsets**.
 - Subtle settings icon on the search bar opens Settings.
 - **Vertical swipe gestures on Home root:** downward swipe on idle Home expands the notification
-  shade when the keyboard is hidden (or locked open): `NotificationShadeHelper` first uses
+  shade when the keyboard is hidden (or locked open) and `swipeDownNotificationsEnabled` (default
+  ON) is enabled: `NotificationShadeHelper` first uses
   `TypewayAccessibilityService.performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)` when enabled,
   then the statusbar reflection fallback, and otherwise shows a friendly Snackbar with an action
-  deep-linking to the system Gestures/Accessibility settings. Requires `dy > threshold` and
-  `abs(dy) > abs(dx) * 1.3f`, so horizontal swipes on Favorites/widgets never trigger it. While
-  the IME is visible and "Allow hiding keyboard" is ON, downward swipe keeps hiding the IME.
-  Upward swipe on idle Home still opens the A–Z drawer.
+  that deep-links straight to **Settings → Gestures & Permissions**
+  (`LauncherViewModel.openSettings(SettingsCategory.GESTURES_AND_PERMISSIONS)`). Requires
+  `dy > threshold` and `abs(dy) > abs(dx) * 1.3f`, so horizontal swipes on Favorites/widgets
+  never trigger it. While the IME is visible and "Allow hiding keyboard" is ON, downward swipe
+  keeps hiding the IME. Upward swipe on idle Home opens the A–Z drawer when
+  `swipeUpDrawerEnabled` (default ON). Double-tap on idle Home locks the screen when
+  `doubleTapLockEnabled` (default OFF, Android 9+) is enabled via
+  `GLOBAL_ACTION_LOCK_SCREEN`, falling back to a localized guidance toast if the Accessibility
+  service is unavailable.
 - **A–Z drawer alphabet rail:** full A–Z (+ `#` for digits/symbols) with Polish diacritics
   folded to base letters via `AToZIndexMapper`; 44 dp standard / 58 dp large touch zone plus 10 dp
   edge breathing room; zero-slop instant selection on finger-down + continuous scrub; nearest
@@ -151,10 +163,55 @@ The Home screen is one vertical page with three zones:
   Material 3 letter preview bubble beside the thumb. Settings: `aToZRailSize` (STANDARD/LARGE)
   and `aToZRailSide` (RIGHT/LEFT).
 
+### 5.4 Settings Hub & Focused Sub-screens
+- `SettingsRoute` / `SettingsScreen` render a calm categorized hub using `LargeTopAppBar` and seven
+  focused sub-screens using `TopAppBar`, both with `exitUntilCollapsedScrollBehavior` (`SettingsScaffold`).
+  Navigation state is pure and testable in `ui/settings/SettingsNavigation.kt` (`SettingsCategory`,
+  `SettingsCluster`, `SettingsNavigationState`, `SettingsNavigator`, `SettingsSummaryFormatter`).
+- The hub shows only: the default-launcher banner when Typeway is not the current Home app, the
+  warm collapsible Support card, an optional update-available banner (tap opens
+  **Backup & Updates**), and seven category rows grouped into:
+  - **Personalization & experience:** Appearance & Colors, Home Screen & Widgets, Search & Keyboard,
+    App List (A–Z) & Hidden Apps.
+  - **System & app:** Gestures & Permissions, Backup & Updates, About Typeway.
+- Each category row has a tinted leading icon badge, title, dynamic one-line summary (palette +
+  theme/AMOLED, favorites rows + widget stack height, web engine + active search sources, top
+  strip + rail size, Home action + gestures status, version, license) and chevron. Deep links pass
+  a `SettingsCategory` through `LauncherViewModel.settingsCategoryRequest`; the request is consumed
+  once by SettingsScreen (Home shade Snackbar → Gestures & Permissions; update banner → Backup &
+  Updates).
+- Shared primitives in `SettingsComponents.kt`: `SettingsScaffold`, `SettingsSectionHeader`,
+  `SettingsGroupCard`, `SettingsCategoryRow`, `SettingsToggleRow`, `SettingsValueRow`,
+  `SettingsChoiceGroup` / `SettingsChoiceSetting`, `SettingsSliderRow`, `SettingsLeadingIcon`,
+  `SettingsValueBadge`, compact chip/radio rows. All sub-screens reuse existing localized section
+  composables (Appearance, Home, Widgets, A–Z, Search sources, Permissions & Status, Backup,
+  Updates, Calendar, Weather, Clock) without changing DataStore keys.
+- **Gestures & Permissions** includes gesture toggles (swipe-down shade, double-tap lock, swipe-up
+  drawer, haptics, Home-button action), the Accessibility permission dialog triggered when enabling
+  swipe-down notifications or double-tap lock while the service is off, live Permissions & Status
+  rows, and a collapsible **Android 15/16 Restricted Settings** hint with exact localized copy:
+  - EN: `Toggle greyed out? On Android 15/16 open Phone Settings → Apps → Typeway → menu (⋮) in the top-right → Allow restricted settings (not while on an active call).`
+  - PL: `Przełącznik jest wyszarzony? Na Androidzie 15/16 otwórz Ustawienia telefonu → Aplikacje → Typeway → menu (⋮) w prawym górnym rogu → Zezwól na ustawienia objęte ograniczeniami (nie podczas rozmowy telefonicznej).`
+  Both the hint and dialog include a one-tap **Open Typeway App Info** button
+  (`Settings.ACTION_APPLICATION_DETAILS_SETTINGS` via `DeviceStatus.openAppDetails`).
+
 ## 6. Keyboard Behavior
 
 - The search bar **auto-focuses and opens the soft keyboard on `ON_RESUME`** (and when returning to
   the Home screen).
+- **A–Z drawer keyboard rule (M9, unconditional):** opening the A–Z all-apps drawer always clears
+  search focus and dismisses the IME through all three layers via
+  `KeyboardUtils.hideKeyboard(view, keyboardController)` (Compose `keyboardController.hide()`,
+  `WindowInsetsControllerCompat.hide(ime())` and `InputMethodManager.hideSoftInputFromWindow`,
+  plus `clearFocus()`), followed by a second dismiss after one settle frame inside `HomeScreen` and
+  an extra `LaunchedEffect(Unit)` inside `AppDrawerOverlay`. Every automatic focus/keyboard-show
+  path is guarded by the pure `HomeFocusPolicy` (`!isAllAppsOpen && !isAnyOverlayOpen`), the
+  underlying `SearchBar` is disabled and non-focusable (`enabled = false`,
+  `focusProperties { canFocus = false }`, inert tap observer/buttons) while the drawer is open, and
+  the pre-IME Back interceptor in `MainActivity` ignores Back while A–Z is open. The keyboard is
+  restored only when the drawer closes back to Home (or via the normal Home/resume rules once all
+  overlays are closed). `hideKeyboardOnAllApps` is retired from the Settings UI and ignored by
+  Home, but its DataStore key and Backup field remain for backward compatibility.
 - **System Home button/gesture while Typeway is active:** `MainActivity.onNewIntent` always emits
   a fresh monotonic `homeResetTick: StateFlow<Long>` (also when returning from Settings / other
   in-launcher screens). HomeScreen closes every overlay (A–Z drawer, folder sheet, context menus,
@@ -175,7 +232,8 @@ The Home screen is one vertical page with three zones:
   (PL Suppi first; EN/other Ko-fi first), a 3-second countdown during which Close is disabled and
   back/outside dismissal is blocked, and the "Never show again" checkbox only on stage ≥ 1
   dialogs.
-- Settings toggle: **"Allow hiding keyboard"** (*Pozwól chować klawiaturę*), default **ON**:
+- Settings toggle: **"Allow hiding keyboard"** (*Pozwól chować klawiaturę*), default **ON** (in
+  **Settings → Search & Keyboard**):
   - **ON:** Back gesture or swipe-down dismisses the keyboard; single-tap on the search bar (or
     returning home/resuming the launcher) reopens it. When the keyboard is already hidden, Back
     clears the query.
@@ -250,8 +308,11 @@ Backup & Restore. v0.5.0 release hardening adds consistent release signing, R8 r
   `"appVersion"`, `"exportedAtEpochMs"`), pretty-printed JSON (`prettyPrint = true`,
   `ignoreUnknownKeys = true`, `encodeDefaults = true`).
 - Includes keyboard/search settings (incl. web engine, contacts toggle, files mode + SAF folder
-  URIs), home/visual settings (At a Glance, wallpaper dim, favorites display mode/icon size/
-  columns/rows/labels, `widgetStackHeight`, themed icons, `aToZRailSize`, `aToZRailSide`),
+  URIs, plus the retired `hideKeyboardOnAllApps` field round-tripped for compatibility), home/visual
+  settings (At a Glance, wallpaper dim, favorites display mode/icon size/columns/rows/labels,
+  `widgetStackHeight`, themed icons, `aToZRailSize`, `aToZRailSide`, and M9 gesture toggles
+  `swipeDownNotificationsEnabled` default `true`, `swipeUpDrawerEnabled` default `true`,
+  `doubleTapLockEnabled` default `false`),
   favorites & folders in exact order, custom aliases & hidden apps, provider/app selections
   (calendar, weather city/coords/mode, clock), a `supportReminder` section with the 4 support
   reminder fields (missing section/fields in older schemaVersion 1 backups default to stage 0 /
@@ -295,7 +356,7 @@ Backup & Restore. v0.5.0 release hardening adds consistent release signing, R8 r
   HTTPS hosts only, ZIP magic check), exposes it via `FileProvider` (`cache-path updates/`), and
   launches the package installer with `FLAG_GRANT_READ_URI_PERMISSION | FLAG_ACTIVITY_NEW_TASK`
   after the `canRequestPackageInstalls()` / `ACTION_MANAGE_UNKNOWN_APP_SOURCES` flow.
-- **Version:** `versionCode = 9`, `versionName = "0.8.0"` (Milestone 8).
+- **Version:** `versionCode = 10`, `versionName = "0.9.0"` (Milestone 9).
 - **Serialization dependency:** `kotlinx-serialization-json` (1.8.1) with the Kotlin serialization
   Gradle plugin (same version as Kotlin); used for favorites, widget slots, weather place/cache,
   launch usage/frecency, and app customization (aliases + hidden apps). No Room/KSP plugins.
@@ -337,16 +398,17 @@ gradle testDebugUnitTest assembleDebug
 gradle assembleRelease
 ```
 
-## 10. Current Architecture (Milestone 8)
+## 10. Current Architecture (Milestone 9)
 
 ```
 app/src/main/java/com/typeway/launcher/
 ├── MainActivity.kt              # Single Activity; transparent wallpaper window, CompositionLocal for themed
 │                                # icons, widget host lifecycle, picker dialog, bind/configure flow,
-│                                # onNewIntent Home reset tick + IME show callback
+│                                # onNewIntent Home reset tick + IME show callback, A–Z overlay mirror
+│                                # for pre-IME Back interception
 ├── LauncherViewModel.kt         # Search (apps+contacts+files), favorites, calendar, weather, widgets,
 │                                # updates, shortcuts, usage/customization, SAF backup export/import,
-│                                # support-reminder evaluation
+│                                # support-reminder evaluation, Settings deep-link category request
 ├── backup/BackupManager.kt      # @Serializable TypewayBackup (schemaVersion 1), pretty JSON codec, validation
 ├── calendar/                    # CalendarContract repository + pure CalendarEventLogic
 ├── data/
@@ -359,7 +421,7 @@ app/src/main/java/com/typeway/launcher/
 │   ├── UserSettings.kt / SettingsRepository.kt # all settings incl. contacts/files modes, themed icons,
 │   │                                           # layout/rail/support-reminder fields, backup apply
 ├── SettingsActivity.kt          # Standalone Typeway Settings LAUNCHER activity (onboarding gate, widget flow)
-├── network/SimpleHttpClient.kt  # HttpURLConnection GET + GitHub APK download, User-Agent (0.8.0)
+├── network/SimpleHttpClient.kt  # HttpURLConnection GET + GitHub APK download, User-Agent (0.9.0)
 ├── search/
 │   ├── SearchNormalizer.kt / AppSearchMatcher.kt / FuzzyMatcher.kt
 │   ├── InlineCalculator.kt / WebSearch.kt
@@ -384,7 +446,7 @@ app/src/main/java/com/typeway/launcher/
 ├── service/
 │   ├── TypewayNotificationListenerService.kt # opt-in Notification Access component
 │   ├── TypewayAccessibilityService.kt        # optional shade / lock-screen gestures (no content),
-│   │                                         # GLOBAL_ACTION_NOTIFICATIONS expansion
+│   │                                         # GLOBAL_ACTION_NOTIFICATIONS + GLOBAL_ACTION_LOCK_SCREEN
 │   ├── NotificationShadeHelper.kt            # accessibility → statusbar reflection → false fallback
 │   └── AccessibilityStatus.kt                # enabled-service check + settings deep link
 ├── weather/                     # providers, parsers, code mapping, coarse location, mi. Weather detect
@@ -393,20 +455,26 @@ app/src/main/java/com/typeway/launcher/
 └── ui/
     ├── HomeScreen.kt            # wallpaper scrim, height-aware At a Glance + clamped widget stack +
     │                            # horizontal favorites, swipe-down shade/hide-IME, support reminder dialog
-    ├── SettingsScreen.kt        # sections incl. Search & privacy (sources + hidden/aliases/history),
-    │                            # Home, Calendar, Weather, Clock, Updates, Backup & restore, About
+    ├── SettingsScreen.kt        # SettingsRoute/SettingsScreen: categorized hub + 7 focused sub-screens
+    │                            # (consumes SettingsCategory deep links)
     ├── components/AppIcon.kt    # LocalThemedIconsEnabled + monochrome-tinted Material You icons
     ├── components/Haptics.kt    # LocalHapticsEnabled + gated TypewayHaptics helper
     ├── home/                    # AtAGlanceSection (with Now Playing), FavoritesSection (horizontal 1–2 rows),
     │                            # FolderSheet, ContextSheets, WidgetsSection (swipeable transparent stack),
     │                            # UniversalResults, AppDrawerOverlay (instant A–Z rail + letter bubble),
-    │                            # AToZIndexMapper, SupportReminderDialog
+    │                            # AToZIndexMapper, SupportReminderDialog, HomeFocusPolicy (focus/keyboard gating)
     ├── onboarding/OnboardingScreen.kt # skippable 3-step first-run guide
-    ├── settings/                # Settings sections incl. Appearance, SupportCard, IconPackPicker, PermissionsStatus,
-    │                            # SearchSources, Backup, Home, Calendar, Weather, Clock, Updates, Privacy,
-    │                            # FavoritesManager, HiddenAppsManager, pickers
-    ├── system/                  # BackInterceptLayout (pre-IME API 26–32), OverlayBackHandler (API 33+)
-    ├── theme/Theme.kt           # Material You + 6 pastel + monochrome palettes, System/Light/Dark, AMOLED
+    ├── settings/                # SettingsComponents (Scaffold/GroupCard/Category/Toggle/Value/Choice/Slider),
+    │                            # SettingsNavigation (routes + summary formatter), SettingsSubScreens (hub,
+    │                            # Appearance/Home/Search/A–Z/Gestures/Backup/About screens + restricted
+    │                            # settings hint + accessibility dialog), sections incl. Appearance, SupportCard,
+    │                            # IconPackPicker, PermissionsStatus, SearchSources, Backup, Home, Calendar,
+    │                            # Weather, Clock, Updates, Privacy, FavoritesManager, HiddenAppsManager, pickers
+    ├── system/                  # BackInterceptLayout (pre-IME API 26–32), OverlayBackHandler (API 33+),
+    │                            # KeyboardUtils (triple-layer IME hide + clear focus)
+    ├── theme/Theme.kt           # Material You + 6 pastel + monochrome palettes, System/Light/Dark, AMOLED,
+    │                            # LocalAmoledBlack + TypewayTypography
+    ├── theme/Type.kt            # unified Material 3 typography scale
     ├── theme/HomeOverlay.kt     # Home text color resolution (Auto/Light/Dark) + wallpaper luminance
     └── weather/WeatherUi.kt     # Condition → icon + localized description mapping
 ```
@@ -442,7 +510,8 @@ Key platform choices:
 - Widget binding in `MainActivity` remains as M2 (allocate → bind → optional configure → persist;
   cleanup on cancel/failure; pending flow survives rotation; host listening in onStart/onStop).
 - No DI framework, no navigation library: manual wiring with `AndroidViewModel` and screen states
-  (`Home`, `Settings`, `FavoritesManager`, `HiddenAppsManager`).
+  (`Home`, `Settings`, `FavoritesManager`, `HiddenAppsManager`), plus pure hub/sub-screen state for
+  Settings (`SettingsNavigationState`) and A–Z focus gating (`HomeFocusPolicy`).
 
 ## 11. Milestones & Roadmap
 
@@ -521,6 +590,25 @@ an earlier one unless explicitly asked.
   extended with new layout/rail/support fields (older backups decode defaults); EN/PL strings,
   unit tests (`SupportReminderManagerTest`, `AToZIndexMapperTest`, extended `BackupManagerTest`).
   `versionCode = 9`.
+- **Milestone 9 — A–Z Keyboard Fix, Calm Categorized Settings & Restricted Settings Guidance (done, v0.9.0):**
+  Unconditional A–Z drawer keyboard hiding via `KeyboardUtils` triple-layer hide + extra settle
+  and drawer-level dismissal; all automatic focus/keyboard requests gated by pure
+  `HomeFocusPolicy` (`!isAllAppsOpen && !isAnyOverlayOpen`), disabled/non-focusable search bar while
+  drawer is open, drawer-aware pre-IME Back interception, keyboard restored only on drawer close /
+  Home; retired `hideKeyboardOnAllApps` toggle from UI while keeping DataStore/backup compatibility.
+  Settings redesign into a `LargeTopAppBar` hub with Support card, default-launcher banner and
+  seven `TopAppBar` focused sub-screens grouped into Personalization & Experience and System & App,
+  with `exitUntilCollapsedScrollBehavior`, unified `TypewayTypography` (`ui/theme/Type.kt`),
+  reusable Settings components, AMOLED `#121212` cards, 56 dp icon-inset dividers, dynamic
+  one-line category summaries (`SettingsSummaryFormatter`), and deep links (Notification Shade
+  Snackbar → Gestures & Permissions; update banner → Backup & Updates). New gesture settings
+  (`swipeDownNotificationsEnabled`, `swipeUpDrawerEnabled`, `doubleTapLockEnabled` with
+  `GLOBAL_ACTION_LOCK_SCREEN`), Accessibility permission dialog, and collapsible Android 15/16
+  Restricted Settings accessibility hint (exact EN/PL copy) plus one-tap **Open Typeway App Info**
+  (`ACTION_APPLICATION_DETAILS_SETTINGS`) in both hint and dialog. Backup schema 1 extended with
+  gesture fields (legacy backups default safely); tests added for Settings navigation/summaries,
+  Home focus/keyboard suppression transitions and Backup legacy `hideKeyboardOnAllApps` handling.
+  `versionCode = 10`.
 - **Future work** (only when explicitly requested as a new milestone):
   - Further home-screen/widget enhancements, performance polish, additional gesture customization.
 

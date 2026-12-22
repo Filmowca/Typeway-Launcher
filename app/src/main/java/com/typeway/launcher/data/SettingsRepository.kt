@@ -92,6 +92,18 @@ class SettingsRepository(context: Context) {
         dataStore.edit { preferences -> preferences[Keys.HIDE_KEYBOARD_ON_ALL_APPS] = enabled }
     }
 
+    suspend fun setSwipeDownNotificationsEnabled(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.SWIPE_DOWN_NOTIFICATIONS_ENABLED] = enabled }
+    }
+
+    suspend fun setSwipeUpDrawerEnabled(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.SWIPE_UP_DRAWER_ENABLED] = enabled }
+    }
+
+    suspend fun setDoubleTapLockEnabled(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.DOUBLE_TAP_LOCK_ENABLED] = enabled }
+    }
+
     suspend fun setHideKeyboardOnScroll(enabled: Boolean) {
         dataStore.edit { preferences -> preferences[Keys.HIDE_KEYBOARD_ON_SCROLL] = enabled }
     }
@@ -410,6 +422,9 @@ class SettingsRepository(context: Context) {
             preferences[Keys.HOME_BUTTON_ACTION] = settings.homeButtonAction.name
             preferences[Keys.HIDE_KEYBOARD_ON_ALL_APPS] = settings.hideKeyboardOnAllApps
             preferences[Keys.HIDE_KEYBOARD_ON_SCROLL] = settings.hideKeyboardOnScroll
+            preferences[Keys.SWIPE_DOWN_NOTIFICATIONS_ENABLED] = settings.swipeDownNotificationsEnabled
+            preferences[Keys.SWIPE_UP_DRAWER_ENABLED] = settings.swipeUpDrawerEnabled
+            preferences[Keys.DOUBLE_TAP_LOCK_ENABLED] = settings.doubleTapLockEnabled
             preferences[Keys.ENTER_LAUNCHES_TOP_RESULT] = settings.enterLaunchesTopResult
             preferences[Keys.QUICK_ACTIONS_ENABLED] = settings.quickActionsEnabled
             preferences[Keys.HIDDEN_APPS_SECRET_PHRASE] = settings.hiddenAppsSecretPhrase
@@ -503,6 +518,9 @@ class SettingsRepository(context: Context) {
         ),
         hideKeyboardOnAllApps = this[Keys.HIDE_KEYBOARD_ON_ALL_APPS] ?: true,
         hideKeyboardOnScroll = this[Keys.HIDE_KEYBOARD_ON_SCROLL] ?: true,
+        swipeDownNotificationsEnabled = this[Keys.SWIPE_DOWN_NOTIFICATIONS_ENABLED] ?: true,
+        swipeUpDrawerEnabled = this[Keys.SWIPE_UP_DRAWER_ENABLED] ?: true,
+        doubleTapLockEnabled = this[Keys.DOUBLE_TAP_LOCK_ENABLED] ?: false,
         enterLaunchesTopResult = this[Keys.ENTER_LAUNCHES_TOP_RESULT] ?: true,
         quickActionsEnabled = this[Keys.QUICK_ACTIONS_ENABLED] ?: true,
         hiddenAppsSecretPhrase = this[Keys.HIDDEN_APPS_SECRET_PHRASE]
@@ -594,6 +612,9 @@ class SettingsRepository(context: Context) {
         val HOME_BUTTON_ACTION = stringPreferencesKey("home_button_action")
         val HIDE_KEYBOARD_ON_ALL_APPS = booleanPreferencesKey("hide_keyboard_on_all_apps")
         val HIDE_KEYBOARD_ON_SCROLL = booleanPreferencesKey("hide_keyboard_on_scroll")
+        val SWIPE_DOWN_NOTIFICATIONS_ENABLED = booleanPreferencesKey("swipe_down_notifications_enabled")
+        val SWIPE_UP_DRAWER_ENABLED = booleanPreferencesKey("swipe_up_drawer_enabled")
+        val DOUBLE_TAP_LOCK_ENABLED = booleanPreferencesKey("double_tap_lock_enabled")
         val ENTER_LAUNCHES_TOP_RESULT = booleanPreferencesKey("enter_launches_top_result")
         val QUICK_ACTIONS_ENABLED = booleanPreferencesKey("quick_actions_enabled")
         val HIDDEN_APPS_SECRET_PHRASE = stringPreferencesKey("hidden_apps_secret_phrase")

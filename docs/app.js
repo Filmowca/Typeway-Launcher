@@ -9,7 +9,7 @@
   // ---------------------------------------------------------------------------------------
   const body = document.body;
   const REPO = body.dataset.repo || 'Filmowca/Typeway-Launcher';
-  const FALLBACK_VERSION = body.dataset.fallbackVersion || '0.8.0';
+  const FALLBACK_VERSION = body.dataset.fallbackVersion || '0.9.0';
   const RELEASES_URL = 'https://github.com/' + REPO + '/releases';
   const LATEST_RELEASE_URL = RELEASES_URL + '/latest';
   const PALETTES = ['sage', 'lavender', 'peach', 'sky', 'sand', 'blush', 'monochrome'];
@@ -59,7 +59,7 @@
       'hero.badgeAds': 'Zero Ads',
       'hero.badgeLocal': 'Local-Only',
       'hero.badgeSigned': 'Signed Releases',
-      'hero.versionLine': 'Source version 0.8.0 (versionCode 9) · Android 8.0+',
+      'hero.versionLine': 'Source version 0.9.0 (versionCode 10) · Android 8.0+',
       'hero.allReleases': 'All releases',
       'release.assetMeta': '{tag} · {file} · {size}',
       'release.assetMetaNoSize': '{tag} · {file}',
@@ -189,7 +189,7 @@
 
       'showcase.kicker': 'A quick look',
       'showcase.title': "Designed to feel calm, built to stay out of the way",
-      'showcase.lead': 'Crisp vector previews of Typeway v0.8.0. Prefer real device captures? Drop Samsung Galaxy S25 PNGs into docs/screenshots/ and generate framed visuals in one command with scripts/frame_screenshots.py.',
+      'showcase.lead': 'Crisp vector previews of Typeway v0.9.0. Prefer real device captures? Drop Samsung Galaxy S25 PNGs into docs/screenshots/ and generate framed visuals in one command with scripts/frame_screenshots.py.',
       'shots.home.title': 'Home',
       'shots.home.desc': 'At a Glance, Now Playing, swipeable widget stack & horizontal favorites',
       'shots.search.title': 'Spotlight search',
@@ -208,7 +208,7 @@
       'install.step2.title': 'Allow install & set Typeway Home',
       'install.step2.desc': 'Open the APK, allow “Install unknown apps” for your file manager or browser, install, then pick Typeway as your default Home app. You can switch back anytime in Android settings.',
       'install.step3.title': 'Stay updated',
-      'install.step3.desc': 'Use Settings → Updates → Check for updates → Download & install for the built-in updater, or paste https://github.com/Filmowca/Typeway-Launcher into Obtainium to follow releases automatically.',
+      'install.step3.desc': 'Use Settings → Backup & Updates → Check for updates → Download & install for the built-in updater, or paste https://github.com/Filmowca/Typeway-Launcher into Obtainium to follow releases automatically.',
       'install.blocker': 'Using Samsung Auto Blocker? It may block sideloaded APKs. Temporarily turn off Auto Blocker (or allow the installer), install the signed Typeway release, then re-enable it. The built-in updater only downloads signed release assets and never installs anything without your confirmation.',
 
       'privacy.kicker': 'Privacy first',
@@ -234,7 +234,7 @@
       'footer.releases': 'Releases',
       'footer.licenseTitle': 'License',
       'footer.licenseText': 'Free for Personal Use — All Rights Reserved © 2026 Filmowca. Source code is published for transparency and security inspection only; copying, modification, redistribution and commercial use require prior written permission.',
-      'footer.built': 'Built with Kotlin & Material 3 · Android 8.0+ · v0.8.0',
+      'footer.built': 'Built with Kotlin & Material 3 · Android 8.0+ · v0.9.0',
       'footer.noTrackers': 'No cookies · No analytics · No trackers'
     },
     pl: {
@@ -277,7 +277,7 @@
       'hero.badgeAds': 'Zero reklam',
       'hero.badgeLocal': 'Tylko lokalnie',
       'hero.badgeSigned': 'Podpisane wydania',
-      'hero.versionLine': 'Wersja źródeł 0.8.0 (versionCode 9) · Android 8.0+',
+      'hero.versionLine': 'Wersja źródeł 0.9.0 (versionCode 10) · Android 8.0+',
       'hero.allReleases': 'Wszystkie wydania',
       'release.assetMeta': '{tag} · {file} · {size}',
       'release.assetMetaNoSize': '{tag} · {file}',
@@ -407,7 +407,7 @@
 
       'showcase.kicker': 'Szybki rzut oka',
       'showcase.title': 'Spokojny wizualnie, zaprojektowany, by nie przeszkadzać',
-      'showcase.lead': 'Wyraziste wektorowe podglądy Typeway v0.8.0. Wolisz prawdziwe zrzuty? Wrzuć PNG z Samsunga Galaxy S25 do docs/screenshots/ i wygeneruj obramowane grafiki jednym poleceniem scripts/frame_screenshots.py.',
+      'showcase.lead': 'Wyraziste wektorowe podglądy Typeway v0.9.0. Wolisz prawdziwe zrzuty? Wrzuć PNG z Samsunga Galaxy S25 do docs/screenshots/ i wygeneruj obramowane grafiki jednym poleceniem scripts/frame_screenshots.py.',
       'shots.home.title': 'Pulpit',
       'shots.home.desc': 'At a Glance, Teraz odtwarzane, przesuwany stos widżetów i poziome ulubione',
       'shots.search.title': 'Wyszukiwanie',
@@ -426,7 +426,7 @@
       'install.step2.title': 'Zezwól na instalację i ustaw pulpit',
       'install.step2.desc': 'Otwórz APK, zezwól na „Instalowanie nieznanych aplikacji” dla menedżera plików lub przeglądarki, zainstaluj i wybierz Typeway jako domyślny pulpit. Zawsze możesz wrócić w ustawieniach Androida.',
       'install.step3.title': 'Aktualizuj na bieżąco',
-      'install.step3.desc': 'Użyj Ustawienia → Aktualizacje → Sprawdź aktualizacje → Pobierz i zainstaluj albo wklej https://github.com/Filmowca/Typeway-Launcher w Obtainium, aby śledzić wydania automatycznie.',
+      'install.step3.desc': 'Użyj Ustawienia → Kopia zapasowa i aktualizacje → Sprawdź aktualizacje → Pobierz i zainstaluj albo wklej https://github.com/Filmowca/Typeway-Launcher w Obtainium, aby śledzić wydania automatycznie.',
       'install.blocker': 'Korzystasz z Samsung Auto Blocker? Może on blokować instalację APK z zewnątrz. Tymczasowo wyłącz Auto Blocker (lub zezwól instalatorowi), zainstaluj podpisane wydanie Typeway, a potem włącz go ponownie. Wbudowany aktualizator pobiera wyłącznie podpisane wydania i nic nie instaluje bez Twojego potwierdzenia.',
 
       'privacy.kicker': 'Prywatność przede wszystkim',
@@ -452,7 +452,7 @@
       'footer.releases': 'Wydania',
       'footer.licenseTitle': 'Licencja',
       'footer.licenseText': 'Free for Personal Use — All Rights Reserved © 2026 Filmowca. Kod źródłowy publikujemy wyłącznie dla przejrzystości i weryfikacji bezpieczeństwa; kopiowanie, modyfikowanie, rozpowszechnianie i użycie komercyjne wymagają uprzedniej pisemnej zgody.',
-      'footer.built': 'Zbudowane w Kotlinie i Material 3 · Android 8.0+ · v0.8.0',
+      'footer.built': 'Zbudowane w Kotlinie i Material 3 · Android 8.0+ · v0.9.0',
       'footer.noTrackers': 'Bez ciasteczek · Bez analityki · Bez trackerów'
     }
   };

@@ -23,8 +23,6 @@
     <string name="default_launcher_button">Set as default</string>
 
     <!-- Settings sections -->
-    <string name="settings_section_keyboard">Keyboard &amp; Search</string>
-    <string name="settings_section_home">Home screen &amp; favorites</string>
     <string name="settings_section_calendar">Calendar</string>
     <string name="settings_section_weather">Weather</string>
     <string name="settings_section_clock">Clock</string>
@@ -276,7 +274,6 @@
     <string name="backup_error_write">Could not write the backup file.</string>
 
     <!-- About &amp; Support -->
-    <string name="about_and_support">About &amp; Support</string>
     <string name="about_license_title" formatted="false">100% Free &amp; Source-Available (All Rights Reserved)</string>
     <string name="about_license_message" formatted="false">Typeway is 100% free to use for personal, non-commercial purposes with every feature unlocked — no ads, no trackers, no analytics and no paywalls. The source code is published for transparency and security inspection only; copying, modifying, redistributing or commercial use without written permission is prohibited. Your data stays on your device.</string>
     <string name="support_the_project">Support the project</string>
@@ -308,8 +305,6 @@
     <string name="web_engine_brave">Brave Search</string>
     <string name="web_engine_off">Off</string>
 
-    <string name="settings_section_search_privacy">Search &amp; privacy</string>
-    <string name="settings_hidden_aliases_title">Hidden Apps &amp; Aliases</string>
     <string name="settings_hidden_aliases_summary">%1$d hidden · %2$d with aliases</string>
     <string name="settings_clear_history_title">Clear search &amp; usage history</string>
     <string name="settings_clear_history_summary">Removes local launch counts, frecency ranking and recent search picks. Custom aliases are kept.</string>
@@ -435,7 +430,6 @@
     <string name="settings_run_onboarding">Run setup guide again</string>
     <string name="home_menu_title">Home menu</string>
     <!-- Milestone 7: bottom-up search, keyboard ergonomics, themes, typography, quick actions, hidden apps, A-Z strip -->
-    <string name="settings_section_appearance">Appearance</string>
     <string name="settings_app_theme_title">App theme</string>
     <string name="settings_app_theme_summary">Choose System, Light, or Dark. Dark mode also enables AMOLED black when selected.</string>
     <string name="app_theme_system">System</string>
@@ -471,8 +465,6 @@
     <string name="settings_haptics_title">Tactile haptic feedback</string>
     <string name="settings_haptics_summary">Subtle crisp vibrations for A–Z letter ticks, folder open/close, calculator copy, flashlight toggle and long-press menus.</string>
 
-    <string name="settings_hide_keyboard_on_all_apps_title">Hide keyboard when opening All Apps</string>
-    <string name="settings_hide_keyboard_on_all_apps_summary">Clear search focus and hide the keyboard when opening the A–Z list; focus is restored when closing back to Home.</string>
     <string name="settings_hide_keyboard_on_scroll_title">Hide keyboard while scrolling results</string>
     <string name="settings_hide_keyboard_on_scroll_summary">Hide the keyboard when you drag the search results without clearing your query.</string>
     <string name="settings_enter_launches_top_result_title">Enter key opens top result</string>
@@ -544,4 +536,79 @@
     <string name="support_reminder_close">Close</string>
     <string name="support_reminder_close_countdown">Close (%1$ds)</string>
     <string name="support_reminder_never_show_again">Never show again</string>
+
+    <!-- Milestone 9: categorized Settings hub, focused sub-screens, gestures & restricted settings -->
+    <string name="settings_cluster_personalization">Personalization &amp; experience</string>
+    <string name="settings_cluster_system">System &amp; app</string>
+    <string name="settings_category_appearance">Appearance &amp; Colors</string>
+    <string name="settings_category_home_widgets">Home Screen &amp; Widgets</string>
+    <string name="settings_category_search_keyboard">Search &amp; Keyboard</string>
+    <string name="settings_category_app_list_hidden">App List (A–Z) &amp; Hidden Apps</string>
+    <string name="settings_category_gestures_permissions">Gestures &amp; Permissions</string>
+    <string name="settings_category_backup_updates">Backup &amp; Updates</string>
+    <string name="settings_category_about">About Typeway</string>
+
+    <string name="settings_summary_favorites_rows_one">1 row of favorites</string>
+    <string name="settings_summary_favorites_rows_two">2 rows of favorites</string>
+    <string name="settings_summary_widget_stack_compact">Compact stack</string>
+    <string name="settings_summary_widget_stack_medium">Medium stack</string>
+    <string name="settings_summary_widget_stack_large">Large stack</string>
+    <string name="settings_summary_sources_contacts">Contacts</string>
+    <string name="settings_summary_sources_files">Local files</string>
+    <string name="settings_summary_sources_contacts_files">Contacts &amp; files</string>
+    <string name="settings_summary_gestures_on">Gestures ON</string>
+    <string name="settings_summary_gestures_off">Gestures OFF</string>
+    <string name="settings_summary_version">Version %1$s</string>
+    <string name="settings_summary_license_short">Free for Personal Use — All Rights Reserved</string>
+    <string name="settings_summary_strip_recent">Recently installed</string>
+    <string name="settings_summary_strip_most_used">Most used</string>
+    <string name="settings_summary_strip_off">Top strip off</string>
+    <string name="settings_summary_rail_standard">Standard rail</string>
+    <string name="settings_summary_rail_large">Large rail</string>
+    <string name="settings_summary_home_action_reset">Home: reset &amp; keyboard</string>
+    <string name="settings_summary_home_action_drawer">Home: A–Z drawer</string>
+    <string name="settings_summary_home_action_nothing">Home: no action</string>
+
+    <string name="settings_section_theme_display">Theme &amp; display</string>
+    <string name="settings_section_icons">Icon packs &amp; themed icons</string>
+    <string name="settings_section_home_layout">At a Glance &amp; Home</string>
+    <string name="settings_section_widget_stack">Widget stack</string>
+    <string name="settings_section_typing_results">Typing &amp; results</string>
+    <string name="settings_section_web_search">Web search</string>
+    <string name="settings_section_search_sources">Contacts &amp; local files</string>
+    <string name="settings_section_aliases_history">Aliases &amp; history</string>
+    <string name="settings_section_a_to_z_drawer">A–Z drawer</string>
+    <string name="settings_section_hidden_apps_privacy">Hidden apps &amp; privacy</string>
+    <string name="settings_section_gestures">Gestures</string>
+    <string name="settings_section_accessibility">Accessibility</string>
+    <string name="settings_section_about_app">App information</string>
+    <string name="settings_section_license">License</string>
+    <string name="settings_section_support">Support</string>
+
+    <string name="settings_update_banner_hint">Tap to open Backup &amp; Updates</string>
+    <string name="settings_app_aliases_title">Custom app aliases</string>
+    <string name="settings_app_aliases_summary">%1$d apps with custom aliases</string>
+    <string name="settings_hidden_apps_manager_title">Hidden apps manager</string>
+    <string name="settings_setup_guide_summary">Replay the welcome, default launcher, favorites and weather steps.</string>
+
+    <string name="settings_gesture_swipe_down_title">Swipe down</string>
+    <string name="settings_gesture_swipe_down_summary">Expand notifications from idle Home (uses Typeway gestures when enabled; safely falls back otherwise).</string>
+    <string name="settings_gesture_double_tap_title">Double-tap Home</string>
+    <string name="settings_gesture_double_tap_summary">Lock the screen (requires the Typeway gestures Accessibility service on Android 9+).</string>
+    <string name="settings_gesture_swipe_up_title">Swipe up</string>
+    <string name="settings_gesture_swipe_up_summary">Open the A–Z all-apps drawer. The keyboard is always hidden when the drawer opens.</string>
+    <string name="gesture_lock_screen_unavailable">Enable Typeway gestures in Settings → Gestures &amp; Permissions to lock the screen.</string>
+
+    <string name="accessibility_dialog_title">Enable Typeway gestures</string>
+    <string name="accessibility_dialog_message">Swipe down notifications and double-tap screen lock use Android’s Accessibility service. Typeway never reads screen content.</string>
+    <string name="accessibility_dialog_open_settings">Open Accessibility settings</string>
+    <string name="accessibility_dialog_close">Close</string>
+    <string name="restricted_settings_title">Accessibility on Android 15/16</string>
+    <string name="restricted_settings_hint">Toggle greyed out? On Android 15/16 open Phone Settings → Apps → Typeway → menu (⋮) in the top-right → Allow restricted settings (not while on an active call).</string>
+    <string name="settings_open_app_info_button">Open Typeway App Info</string>
+    <string name="restricted_settings_open_accessibility">Open Accessibility settings</string>
+
+    <string name="about_version_details">Version %1$s (versionCode %2$d)</string>
+    <string name="about_github_title">GitHub repository</string>
+    <string name="about_github_summary">Source code, releases &amp; issue tracker</string>
 </resources>

@@ -19,6 +19,9 @@ import com.typeway.launcher.data.ColorPaletteOption
 /** Resolved app dark theme (System/Light/Dark), provided at the root for widgets like SupportCard. */
 val LocalAppDarkTheme = compositionLocalOf { false }
 
+/** True when AMOLED True Black is active (dark theme + amoledBlack enabled). */
+val LocalAmoledBlack = compositionLocalOf { false }
+
 /** Resolves the effective dark/light mode from the user's App Theme setting. */
 fun resolveIsDarkTheme(mode: AppThemeMode, systemDark: Boolean): Boolean = when (mode) {
     AppThemeMode.SYSTEM -> systemDark
@@ -437,6 +440,7 @@ fun TypewayTheme(
     )
     MaterialTheme(
         colorScheme = colorScheme,
+        typography = TypewayTypography,
         content = content,
     )
 }

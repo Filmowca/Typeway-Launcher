@@ -23,8 +23,6 @@
     <string name="default_launcher_button">Ustaw jako domyślny</string>
 
     <!-- Sekcje ustawień -->
-    <string name="settings_section_keyboard">Klawiatura i wyszukiwanie</string>
-    <string name="settings_section_home">Ekran główny i ulubione</string>
     <string name="settings_section_calendar">Kalendarz</string>
     <string name="settings_section_weather">Pogoda</string>
     <string name="settings_section_clock">Zegar</string>
@@ -280,7 +278,6 @@
     <string name="backup_error_write">Nie udało się zapisać pliku kopii zapasowej.</string>
 
     <!-- O aplikacji i wsparcie -->
-    <string name="about_and_support">O aplikacji i wsparcie</string>
     <string name="about_license_title" formatted="false">100% darmowa, z jawnym kodem do wglądu (wszelkie prawa zastrzeżone — zakaz kopiowania bez zgody autora)</string>
     <string name="about_license_message" formatted="false">Typeway jest w 100% darmowy do użytku osobistego i niekomercyjnego, ze wszystkimi funkcjami odblokowanymi — bez reklam, trackerów, analityki i paywalli. Kod źródłowy udostępniamy wyłącznie dla przejrzystości i weryfikacji bezpieczeństwa; kopiowanie, modyfikowanie, rozpowszechnianie i użycie komercyjne bez pisemnej zgody są zabronione. Twoje dane pozostają na Twoim urządzeniu.</string>
     <string name="support_the_project">Wesprzyj projekt</string>
@@ -312,8 +309,6 @@
     <string name="web_engine_brave">Brave Search</string>
     <string name="web_engine_off">Wyłączona</string>
 
-    <string name="settings_section_search_privacy">Wyszukiwanie i prywatność</string>
-    <string name="settings_hidden_aliases_title">Ukryte aplikacje i aliasy</string>
     <string name="settings_hidden_aliases_summary">%1$d ukrytych · %2$d z aliasami</string>
     <string name="settings_clear_history_title">Wyczyść historię wyszukiwania i użycia</string>
     <string name="settings_clear_history_summary">Usuwa lokalne liczniki uruchomień, ranking i ostatnie wybory wyszukiwania. Aliasy pozostają.</string>
@@ -439,7 +434,6 @@
     <string name="settings_run_onboarding">Uruchom przewodnik ponownie</string>
     <string name="home_menu_title">Menu pulpitu</string>
     <!-- Milestone 7: wyniki od dołu, ergonomia klawiatury, motywy, typografia, szybkie akcje, ukryte apki, pasek A–Z -->
-    <string name="settings_section_appearance">Wygląd</string>
     <string name="settings_app_theme_title">Motyw aplikacji</string>
     <string name="settings_app_theme_summary">Wybierz Systemowy, Jasny lub Ciemny. Tryb ciemny włącza też czernię AMOLED, jeśli jest wybrana.</string>
     <string name="app_theme_system">Systemowy</string>
@@ -475,8 +469,6 @@
     <string name="settings_haptics_title">Wibracje dotykowe (haptyka)</string>
     <string name="settings_haptics_summary">Delikatne, wyraźne wibracje przy literach listy A–Z, otwieraniu/zamykaniu folderów, kopiowaniu wyniku kalkulatora, włączaniu latarki i menu długiego naciśnięcia.</string>
 
-    <string name="settings_hide_keyboard_on_all_apps_title">Chowaj klawiaturę przy liście A–Z</string>
-    <string name="settings_hide_keyboard_on_all_apps_summary">Czyść fokus wyszukiwania i chowaj klawiaturę przy otwieraniu listy A–Z; po powrocie do pulpitu fokus jest przywracany.</string>
     <string name="settings_hide_keyboard_on_scroll_title">Chowaj klawiaturę przy przewijaniu wyników</string>
     <string name="settings_hide_keyboard_on_scroll_summary">Chowa klawiaturę podczas przeciągania wyników wyszukiwania bez czyszczenia wpisanego zapytania.</string>
     <string name="settings_enter_launches_top_result_title">Enter uruchamia pierwszy wynik</string>
@@ -548,4 +540,79 @@
     <string name="support_reminder_close">Zamknij</string>
     <string name="support_reminder_close_countdown">Zamknij (%1$ds)</string>
     <string name="support_reminder_never_show_again">Nie wyświetlaj nigdy ponownie</string>
+
+    <!-- Milestone 9: kategoryzowane centrum ustawień, pod-ekrany, gesty i ograniczone ustawienia -->
+    <string name="settings_cluster_personalization">Personalizacja i doświadczenie</string>
+    <string name="settings_cluster_system">System i aplikacja</string>
+    <string name="settings_category_appearance">Wygląd i kolory</string>
+    <string name="settings_category_home_widgets">Pulpit i widżety</string>
+    <string name="settings_category_search_keyboard">Wyszukiwanie i klawiatura</string>
+    <string name="settings_category_app_list_hidden">Lista aplikacji i ukryte</string>
+    <string name="settings_category_gestures_permissions">Gesty i uprawnienia</string>
+    <string name="settings_category_backup_updates">Kopia zapasowa i aktualizacje</string>
+    <string name="settings_category_about">O Typeway</string>
+
+    <string name="settings_summary_favorites_rows_one">1 rząd ulubionych</string>
+    <string name="settings_summary_favorites_rows_two">2 rzędy ulubionych</string>
+    <string name="settings_summary_widget_stack_compact">Kompaktowy stos</string>
+    <string name="settings_summary_widget_stack_medium">Średni stos</string>
+    <string name="settings_summary_widget_stack_large">Duży stos</string>
+    <string name="settings_summary_sources_contacts">Kontakty</string>
+    <string name="settings_summary_sources_files">Pliki lokalne</string>
+    <string name="settings_summary_sources_contacts_files">Kontakty i pliki</string>
+    <string name="settings_summary_gestures_on">Gesty WŁ.</string>
+    <string name="settings_summary_gestures_off">Gesty WYŁ.</string>
+    <string name="settings_summary_version">Wersja %1$s</string>
+    <string name="settings_summary_license_short">Darmowa do użytku osobistego — wszelkie prawa zastrzeżone</string>
+    <string name="settings_summary_strip_recent">Ostatnio zainstalowane</string>
+    <string name="settings_summary_strip_most_used">Najczęściej używane</string>
+    <string name="settings_summary_strip_off">Pasek górny wyłączony</string>
+    <string name="settings_summary_rail_standard">Standardowy pasek</string>
+    <string name="settings_summary_rail_large">Powiększony pasek</string>
+    <string name="settings_summary_home_action_reset">Home: zeruj i klawiatura</string>
+    <string name="settings_summary_home_action_drawer">Home: lista A–Z</string>
+    <string name="settings_summary_home_action_nothing">Home: nic</string>
+
+    <string name="settings_section_theme_display">Motyw i ekran</string>
+    <string name="settings_section_icons">Paczki ikon i ikony tematyczne</string>
+    <string name="settings_section_home_layout">At a Glance i pulpit</string>
+    <string name="settings_section_widget_stack">Stos widżetów</string>
+    <string name="settings_section_typing_results">Pisanie i wyniki</string>
+    <string name="settings_section_web_search">Wyszukiwanie w sieci</string>
+    <string name="settings_section_search_sources">Kontakty i pliki lokalne</string>
+    <string name="settings_section_aliases_history">Aliasy i historia</string>
+    <string name="settings_section_a_to_z_drawer">Lista A–Z</string>
+    <string name="settings_section_hidden_apps_privacy">Ukryte aplikacje i prywatność</string>
+    <string name="settings_section_gestures">Gesty</string>
+    <string name="settings_section_accessibility">Ułatwienia dostępu</string>
+    <string name="settings_section_about_app">Informacja o aplikacji</string>
+    <string name="settings_section_license">Licencja</string>
+    <string name="settings_section_support">Wsparcie</string>
+
+    <string name="settings_update_banner_hint">Dotknij, aby otworzyć kopię zapasową i aktualizacje</string>
+    <string name="settings_app_aliases_title">Własne aliasy aplikacji</string>
+    <string name="settings_app_aliases_summary">%1$d aplikacji z własnymi aliasami</string>
+    <string name="settings_hidden_apps_manager_title">Menedżer ukrytych aplikacji</string>
+    <string name="settings_setup_guide_summary">Uruchom ponownie kroki powitalne, domyślnego pulpitu, ulubionych i pogody.</string>
+
+    <string name="settings_gesture_swipe_down_title">Przesunięcie w dół</string>
+    <string name="settings_gesture_swipe_down_summary">Rozwijaj powiadomienia ze spokojnego pulpitu (korzysta z gestów Typeway, gdy są włączone; w przeciwnym razie bezpiecznie działa zapasowo).</string>
+    <string name="settings_gesture_double_tap_title">Podwójne dotknięcie pulpitu</string>
+    <string name="settings_gesture_double_tap_summary">Zablokuj ekran (wymaga usługi Ułatwień dostępu Gesty Typeway na Androidzie 9+).</string>
+    <string name="settings_gesture_swipe_up_title">Przesunięcie w górę</string>
+    <string name="settings_gesture_swipe_up_summary">Otwórz listę wszystkich aplikacji A–Z. Klawiatura jest zawsze chowana przy otwieraniu listy.</string>
+    <string name="gesture_lock_screen_unavailable">Włącz gesty Typeway w Ustawieniach → Gesty i uprawnienia, aby blokować ekran.</string>
+
+    <string name="accessibility_dialog_title">Włącz gesty Typeway</string>
+    <string name="accessibility_dialog_message">Rozwijanie powiadomień gestem w dół i blokowanie ekranu podwójnym dotknięciem korzystają z usługi Ułatwień dostępu Androida. Typeway nigdy nie odczytuje zawartości ekranu.</string>
+    <string name="accessibility_dialog_open_settings">Otwórz Ułatwienia dostępu</string>
+    <string name="accessibility_dialog_close">Zamknij</string>
+    <string name="restricted_settings_title">Ułatwienia dostępu na Androidzie 15/16</string>
+    <string name="restricted_settings_hint">Przełącznik jest wyszarzony? Na Androidzie 15/16 otwórz Ustawienia telefonu → Aplikacje → Typeway → menu (⋮) w prawym górnym rogu → Zezwól na ustawienia objęte ograniczeniami (nie podczas rozmowy telefonicznej).</string>
+    <string name="settings_open_app_info_button">Otwórz informacje o aplikacji</string>
+    <string name="restricted_settings_open_accessibility">Otwórz Ułatwienia dostępu</string>
+
+    <string name="about_version_details">Wersja %1$s (versionCode %2$d)</string>
+    <string name="about_github_title">Repozytorium GitHub</string>
+    <string name="about_github_summary">Kod źródłowy, wydania i zgłaszanie problemów</string>
 </resources>

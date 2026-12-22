@@ -99,7 +99,7 @@ fun PermissionsStatusSettingsSection(
             enabled = defaultLauncher,
             onClick = { DeviceStatus.openHomeSettings(context) },
         )
-        SettingsDivider()
+        SettingsDivider(inset = 56.dp)
         PermissionStatusRow(
             icon = Icons.Filled.Download,
             title = stringResource(R.string.permissions_install_updates_title),
@@ -117,7 +117,7 @@ fun PermissionsStatusSettingsSection(
                 }
             },
         )
-        SettingsDivider()
+        SettingsDivider(inset = 56.dp)
         PermissionStatusRow(
             icon = Icons.Filled.CalendarMonth,
             title = stringResource(R.string.permissions_calendar_title),
@@ -131,7 +131,7 @@ fun PermissionsStatusSettingsSection(
             enabled = calendarGranted,
             onClick = { DeviceStatus.openAppDetails(context) },
         )
-        SettingsDivider()
+        SettingsDivider(inset = 56.dp)
         PermissionStatusRow(
             icon = Icons.Filled.Contacts,
             title = stringResource(R.string.permissions_contacts_title),
@@ -145,7 +145,7 @@ fun PermissionsStatusSettingsSection(
             enabled = contactsGranted,
             onClick = { DeviceStatus.openAppDetails(context) },
         )
-        SettingsDivider()
+        SettingsDivider(inset = 56.dp)
         PermissionStatusRow(
             icon = Icons.Filled.FolderOpen,
             title = stringResource(R.string.permissions_files_title),
@@ -165,7 +165,7 @@ fun PermissionsStatusSettingsSection(
                 }
             },
         )
-        SettingsDivider()
+        SettingsDivider(inset = 56.dp)
         PermissionStatusRow(
             icon = Icons.Filled.Notifications,
             title = stringResource(R.string.permissions_notification_access_title),
@@ -179,7 +179,7 @@ fun PermissionsStatusSettingsSection(
             enabled = notificationAccess,
             onClick = { NotificationAccess.openSettings(context) },
         )
-        SettingsDivider()
+        SettingsDivider(inset = 56.dp)
         PermissionStatusRow(
             icon = Icons.Filled.Accessibility,
             title = stringResource(R.string.permissions_accessibility_title),
@@ -211,25 +211,23 @@ private fun PermissionStatusRow(
         color = Color.Transparent,
     ) {
         Row(
-            modifier = Modifier.padding(vertical = 10.dp, horizontal = 2.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 10.dp, horizontal = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp),
-            )
+            SettingsLeadingIcon(icon = icon)
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = summary,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -254,7 +252,7 @@ private fun PermissionStatusRow(
                     text = stringResource(
                         if (enabled) R.string.permission_status_on else R.string.permission_status_off,
                     ),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                 )
