@@ -39,6 +39,7 @@ import com.typeway.launcher.data.ShortcutsUiState
 import com.typeway.launcher.data.UsageData
 import com.typeway.launcher.data.UsageRepository
 import com.typeway.launcher.data.UserSettings
+import com.typeway.launcher.network.SimpleHttpClient
 import com.typeway.launcher.search.AppSearchMatcher
 import com.typeway.launcher.search.ContactEntry
 import com.typeway.launcher.search.ContactPhoneUtils
@@ -51,7 +52,10 @@ import com.typeway.launcher.search.FilesSearchProvider
 import com.typeway.launcher.search.SearchCandidate
 import com.typeway.launcher.search.SearchNormalizer
 import com.typeway.launcher.search.WebSearchEngine
+import com.typeway.launcher.update.ApkInstallOutcome
+import com.typeway.launcher.update.ApkInstaller
 import com.typeway.launcher.update.UpdateChecker
+import com.typeway.launcher.update.UpdateInstallState
 import com.typeway.launcher.update.UpdateState
 import com.typeway.launcher.weather.CoarseLocationProvider
 import com.typeway.launcher.weather.MiWeatherDetector
@@ -83,6 +87,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
 import java.util.Locale
 import java.util.UUID
@@ -299,7 +304,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _updateState = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val updateState: StateFlow<UpdateState> = _updateState.asStateFlow()
 
+    private val _updateInstallState = MutableStateFlow<UpdateInstallState>(UpdateInstallState.Idle)
+    val updateInstallState: StateFlow<UpdateInstallState> = _updateInstallState.asStateFlow()
+
     private var updateJob: Job? = null
+    private var updateInstallJob: Job? = null
+    private var pendingUpdateApkFile: File? = null
+    private var pendingUpdateAssetName: String? = null
 
     init {
         // Auto-launch a single search match (default OFF).
@@ -401,6 +412,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         refreshContacts(force = true)
         refreshFiles(force = false)
         _whatsappAvailable.value = detectWhatsApp()
+        resumePendingUpdateInstall()
     }
 
     /** Called by HomeScreen on ON_RESUME to reset the launch guard. */
@@ -982,6 +994,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun checkForUpdates() {
         updateJob?.cancel()
+        updateInstallJob?.cancel()
+        updateInstallJob = null
+        pendingUpdateApkFile = null
+        pendingUpdateAssetName = null
+        _updateInstallState.value = UpdateInstallState.Idle
         _updateState.value = UpdateState.Checking
         updateJob = viewModelScope.launch {
             try {
@@ -992,6 +1009,80 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 throw cancelled
             } catch (_: Exception) {
                 _updateState.value = UpdateState.Failed
+            }
+        }
+    }
+
+    /**
+     * Downloads the release APK selected by [UpdateChecker] (signed `-release.apk` preferred,
+     * never `-unsigned.apk`) into the FileProvider cache and hands it to the package installer.
+     * If Android requires "Install unknown apps" permission first, opens that settings screen
+     * and retries automatically when the app resumes with the permission granted.
+     */
+    fun downloadAndInstallUpdate() {
+        val available = _updateState.value as? UpdateState.UpdateAvailable ?: return
+        val apkName = available.apkName
+        val apkUrl = available.apkDownloadUrl
+        if (apkName.isNullOrBlank() || apkUrl.isNullOrBlank()) {
+            _updateInstallState.value = UpdateInstallState.NoApkAsset
+            return
+        }
+
+        // Reuse a verified download from a previous attempt for the same release asset.
+        val pending = pendingUpdateApkFile
+        if (pendingUpdateAssetName == apkName &&
+            pending != null &&
+            pending.isFile &&
+            pending.length() > 0L
+        ) {
+            attemptInstallPendingUpdate(pending)
+            return
+        }
+
+        updateInstallJob?.cancel()
+        _updateInstallState.value = UpdateInstallState.Downloading
+        updateInstallJob = viewModelScope.launch {
+            val downloaded = withContext(Dispatchers.IO) {
+                runCatching {
+                    ApkInstaller.clearCachedApks(appContext)
+                    val destination = ApkInstaller.apkFile(appContext, apkName)
+                    SimpleHttpClient.download(apkUrl, destination)
+                }.getOrNull()
+            }
+            if (downloaded == null || !downloaded.isFile || downloaded.length() == 0L) {
+                _updateInstallState.value = UpdateInstallState.Failed
+                return@launch
+            }
+            pendingUpdateApkFile = downloaded
+            pendingUpdateAssetName = apkName
+            attemptInstallPendingUpdate(downloaded)
+        }
+    }
+
+    /** Retries a pending update install after returning from the "Install unknown apps" screen. */
+    private fun resumePendingUpdateInstall() {
+        val pending = pendingUpdateApkFile ?: return
+        if (_updateInstallState.value != UpdateInstallState.PermissionRequired) return
+        if (pending.isFile && ApkInstaller.canRequestPackageInstalls(appContext)) {
+            attemptInstallPendingUpdate(pending)
+        }
+    }
+
+    private fun attemptInstallPendingUpdate(apkFile: File) {
+        when (ApkInstaller.install(appContext, apkFile)) {
+            ApkInstallOutcome.InstallerLaunched -> {
+                pendingUpdateApkFile = apkFile
+                _updateInstallState.value = UpdateInstallState.InstallerLaunched
+            }
+
+            ApkInstallOutcome.PermissionRequired -> {
+                pendingUpdateApkFile = apkFile
+                _updateInstallState.value = UpdateInstallState.PermissionRequired
+                ApkInstaller.openUnknownSourcesSettings(appContext)
+            }
+
+            ApkInstallOutcome.Failed -> {
+                _updateInstallState.value = UpdateInstallState.Failed
             }
         }
     }
@@ -1242,6 +1333,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         citySearchJob?.cancel()
         widgetProvidersJob?.cancel()
         updateJob?.cancel()
+        updateInstallJob?.cancel()
         shortcutsJob?.cancel()
         contactsJob?.cancel()
         filesJob?.cancel()
@@ -1281,7 +1373,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         const val AUTO_LAUNCH_DEBOUNCE_MS = 320L
         const val LAUNCH_GUARD_MS = 1_200L
         const val WEATHER_CACHE_TTL_MS = 30L * 60L * 1000L
-        const val FALLBACK_VERSION_NAME = "0.4.0"
+        const val FALLBACK_VERSION_NAME = "0.5.0"
         const val CONTACT_RESULT_LIMIT = 4
         const val FILE_RESULT_LIMIT = 5
         val WHATSAPP_PACKAGES = listOf("com.whatsapp", "com.whatsapp.w4b")

@@ -40,7 +40,10 @@ search-first Android launcher for modern devices (primary target: Samsung Galaxy
 - No cloud sync, no remote config, no remote crash reporting, no advertising IDs.
 - **Sensitive permissions are opt-in** — Calendar, Contacts, Files, Location, and similar
   permissions may only be declared/enabled when the user explicitly enables the corresponding
-  feature in Settings, and must be requested at that moment with a clear explanation.
+  feature in Settings, and must be requested at that moment with a clear explanation. In-app
+  updates only run when the user taps Download & install in Settings → Updates; `REQUEST_INSTALL_PACKAGES`
+  is handled through Android's "Install unknown apps" screen (`canRequestPackageInstalls()` /
+  `ACTION_MANAGE_UNKNOWN_APP_SOURCES`).
 - Every sensitive feature must degrade gracefully when its permission is denied or revoked.
 - Android cloud backup stays disabled (`allowBackup="false"`). User-initiated Backup & Restore via
   Storage Access Framework is the only export/import mechanism.
@@ -190,7 +193,9 @@ Current implementation (M1–M4) in pure Kotlin `search/`:
 M3 adds local frecency (`UsageRepository`), custom aliases/hidden apps
 (`AppCustomizationRepository`), and native App Shortcuts (`AppShortcutsRepository`, guarded by
 `hasShortcutHostPermission()`). M4 adds opt-in Contacts & Files providers, themed icons and SAF
-Backup & Restore. All pure logic is covered by JVM unit tests.
+Backup & Restore. v0.5.0 release hardening adds consistent release signing, R8 rules for all
+`@Serializable` models/manifest components, and the in-app updater (`UpdateChecker` asset selector
++ `ApkInstaller`). All pure logic is covered by JVM unit tests.
 
 ## 8. Backup & Restore
 
@@ -222,11 +227,24 @@ Backup & Restore. All pure logic is covered by JVM unit tests.
 - **JVM:** Java 17 source/target and Kotlin `jvmTarget = 17`.
 - **Release build:** `isMinifyEnabled = true`, `isShrinkResources = true`, rules in
   `app/proguard-rules.pro`.
-- **Release signing (CI):** env-var driven; no secrets or keystores in git.
+- **Release signing (CI):** env-var / Gradle-property driven; no secrets or keystores in git.
   - GitHub Secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
-  - Gradle env vars: `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
-  - Without all secrets, `assembleRelease` still builds an unsigned release APK.
-- **Version:** `versionCode = 5`, `versionName = "0.4.0"` (Milestone 4).
+  - Gradle env vars or properties: `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`,
+    `KEY_PASSWORD`. `KEYSTORE_FILE` is resolved against the app module (`typeway-release.jks` →
+    `app/typeway-release.jks`) with a repository-root fallback.
+  - `signingConfigs.create("release")` and `signingConfig = signingConfigs.getByName("release")`
+    are applied to `release` only when the keystore file exists and all credentials are non-empty;
+    otherwise `assembleRelease` produces `app-release-unsigned.apk` for local/PR validation.
+  - R8 keeps all `@kotlinx.serialization.Serializable` classes, `Companion.serializer()`,
+    `$$serializer` classes, manifest components (`MainActivity`, `FileProvider`,
+    `AppWidgetHost`/`AppWidgetHostView`) and any `AccessibilityService`/`NotificationListenerService`.
+- **In-app updater:** `UpdateChecker` parses GitHub release assets and strictly prefers signed
+  `*-release.apk` (ignoring `*unsigned*` assets, legacy plain release APK next) over `*-debug.apk`.
+  `ApkInstaller` streams the APK into `cacheDir/updates/` (`SimpleHttpClient.download`, GitHub
+  HTTPS hosts only, ZIP magic check), exposes it via `FileProvider` (`cache-path updates/`), and
+  launches the package installer with `FLAG_GRANT_READ_URI_PERMISSION | FLAG_ACTIVITY_NEW_TASK`
+  after the `canRequestPackageInstalls()` / `ACTION_MANAGE_UNKNOWN_APP_SOURCES` flow.
+- **Version:** `versionCode = 6`, `versionName = "0.5.0"`.
 - **Serialization dependency:** `kotlinx-serialization-json` (1.8.1) with the Kotlin serialization
   Gradle plugin (same version as Kotlin); used for favorites, widget slots, weather place/cache,
   launch usage/frecency, and app customization (aliases + hidden apps). No Room/KSP plugins.
@@ -234,8 +252,7 @@ Backup & Restore. All pure logic is covered by JVM unit tests.
   calendar, folder and widget symbols; R8 strips unused icons in release).
 - **Tests:** JUnit 4 JVM unit tests under `app/src/test/java/...`.
 - **Tooling:** Gradle 8.11.1 is used by CI via `gradle/actions/setup-gradle@v4`
-  (`gradle-version: '8.11.1'`); the build must not depend on a committed
-  `gradle-wrapper.jar`. A Gradle wrapper (8.11.1) is also checked in so local
+  (`gradle-version: '8.11.1'`) and the checked-in Gradle wrapper (`./gradlew`); local
   `./gradlew testDebugUnitTest assembleDebug` works out of the box.
 
 ### CI (`.github/workflows/build.yml`)
@@ -245,12 +262,21 @@ Backup & Restore. All pure logic is covered by JVM unit tests.
   `gradle/actions/setup-gradle@v4` (`gradle-version: '8.11.1'`), and `permissions: contents: write`.
 - Extracts `versionName` from `app/build.gradle.kts` to form `v<versionName>` unless overridden by
   `release_tag` or a tag ref.
-- Runs `gradle testDebugUnitTest assembleDebug`; builds a signed release when all four signing
-  secrets exist, otherwise builds the unsigned release for validation.
-- Uploads debug/release APKs and mapping via `actions/upload-artifact@v4`.
+- Runs unit tests and debug build via `./gradlew testDebugUnitTest assembleDebug`.
+- Signing: when `KEYSTORE_BASE64` is non-empty, the workflow safely decodes it
+  (`printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > app/typeway-release.jks`),
+  runs `./gradlew assembleRelease` with `KEYSTORE_FILE=typeway-release.jks` plus
+  `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` in `env:`, verifies `app/build/outputs/apk/release/app-release.apk`
+  exists and passes `apksigner verify --print-certs` (failing fast on missing/unsigned/debug-signed
+  output), renames it to `typeway-v<version>-release.apk`, and removes `app/typeway-release.jks`
+  in an `if: always()` cleanup step.
+- Without signing secrets, builds the unsigned release APK for validation and publishes the debug
+  fallback `typeway-v<version>-debug.apk`; never publishes an unsigned asset.
+- Uploads debug APK, signed release APK (artifact `typeway-release-apk`), validation unsigned APK
+  and release mapping via `actions/upload-artifact@v4`.
 - Automatically creates/updates a GitHub Release with `softprops/action-gh-release@v2` on pushes
   to `main`, `v*` tags, or manual dispatch with `publish_release == true`, attaching
-  `typeway-v<version>.apk` (signed release) or `typeway-v<version>-debug.apk` (no signing secrets).
+  `typeway-v<version>-release.apk` (signed) or `typeway-v<version>-debug.apk` (no signing secrets).
 
 ### Local commands
 Requires JDK 17, Android SDK Platform 35 + Build-Tools, and Gradle 8.11.1 (or Android Studio).
@@ -260,7 +286,7 @@ gradle testDebugUnitTest assembleDebug
 gradle assembleRelease
 ```
 
-## 10. Current Architecture (Milestone 4)
+## 10. Current Architecture (Milestone 4 + v0.5.0 release hardening)
 
 ```
 app/src/main/java/com/typeway/launcher/
@@ -277,14 +303,16 @@ app/src/main/java/com/typeway/launcher/
 │   ├── AppCustomizationRepository.kt # @Serializable aliases/tags + hidden app keys
 │   ├── AppShortcutsRepository.kt # static/dynamic shortcuts via LauncherApps (permission-guarded)
 │   ├── UserSettings.kt / SettingsRepository.kt # all settings incl. contacts/files modes, themed icons, backup apply
-├── network/SimpleHttpClient.kt  # HttpURLConnection GET with compliant User-Agent (0.4.0)
+├── network/SimpleHttpClient.kt  # HttpURLConnection GET + GitHub APK download, User-Agent (0.5.0)
 ├── search/
 │   ├── SearchNormalizer.kt / AppSearchMatcher.kt / FuzzyMatcher.kt
 │   ├── InlineCalculator.kt / WebSearch.kt
 │   ├── ContactsModels.kt / ContactsSearchProvider.kt  # pure phone utils + ContactSearchLogic; ContactsContract
 │   └── FilesModels.kt / FilesSearchProvider.kt        # FilesSearchMode, classifier, size format, filenames;
 │                                                      # SAF/all-files scanners, FileProvider/SAF open
-├── update/UpdateChecker.kt      # manual GitHub release check + version comparison
+├── update/
+│   ├── UpdateChecker.kt         # GitHub release check, version compare, APK asset selector
+│   └── ApkInstaller.kt          # FileProvider cache-path install flow + unknown-apps permission
 ├── weather/                     # providers, parsers, code mapping, coarse location, mi. Weather detect
 ├── widget/                      # LauncherWidgetHost (HOST_ID 1024), catalog, serializable slot models
 └── ui/
@@ -308,9 +336,10 @@ Key platform choices:
   `windowSoftInputMode="adjustResize|stateAlwaysVisible"`, `QUERY_ALL_PACKAGES`, `INTERNET`,
   opt-in-only `READ_CALENDAR`, `ACCESS_COARSE_LOCATION`, `READ_CONTACTS`,
   `MANAGE_EXTERNAL_STORAGE` (direct builds), `READ_EXTERNAL_STORAGE` (maxSdk 32),
-  `allowBackup="false"`, `enableOnBackInvokedCallback="true"`, and `FileProvider`
-  (`${applicationId}.fileprovider`, `res/xml/file_paths.xml` external-path). No permission is
-  requested at app startup.
+  `REQUEST_INSTALL_PACKAGES` (user-initiated in-app updater), `allowBackup="false"`,
+  `enableOnBackInvokedCallback="true"`, and `FileProvider` (`${applicationId}.fileprovider`,
+  `res/xml/file_paths.xml` external-path + cache-path `updates/`). No permission is requested at
+  app startup.
 - Themes: `windowShowWallpaper=true`, transparent window background, `colorBackgroundCacheHint=@null`.
 - Home floats over wallpaper with a single configurable black scrim; overlay text is white with
   shadows; Settings/dialogs/sheets stay opaque Material 3 surfaces.
@@ -322,6 +351,10 @@ Key platform choices:
   `ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION` are launched only from Settings actions.
 - Backup export/import runs in `LauncherViewModel` on Dispatchers.IO via `ContentResolver` streams
   from SAF URIs; pure model/validation lives in `BackupManager`.
+- In-app updates: `UpdatesSettingsSection` triggers `LauncherViewModel.downloadAndInstallUpdate()`,
+  which downloads the selected release asset into `cacheDir/updates/` and delegates to
+  `ApkInstaller`; returning from `ACTION_MANAGE_UNKNOWN_APP_SOURCES` retries automatically on
+  `onAppResume` once `canRequestPackageInstalls()` is true.
 - Widget binding in `MainActivity` remains as M2 (allocate → bind → optional configure → persist;
   cleanup on cancel/failure; pending flow survives rotation; host listening in onStart/onStop).
 - No DI framework, no navigation library: manual wiring with `AndroidViewModel` and screen states
@@ -365,6 +398,11 @@ an earlier one unless explicitly asked.
   validation errors; Material You themed icons using adaptive monochrome layer (API 33+);
   Source-Available All Rights Reserved `LICENSE`, README, updated app copy; CI workflow_dispatch
   inputs, versionName tag resolution and automatic GitHub Releases with softprops/action-gh-release@v2.
+- **Release hardening (v0.5.0):**
+  Consistent signed Release builds from the 4 GitHub Secrets (decoded locally in CI, verified with
+  `apksigner`, removed with `if: always()`), hardened R8 keep rules for kotlinx.serialization and
+  manifest components, and end-to-end in-app updater (`UpdateChecker` strict signed-release asset
+  selection + `ApkInstaller` FileProvider/package-installer flow). `versionCode = 6`.
 - **Future work** (only when explicitly requested as a new milestone):
   - Additional icon pack support, further home-screen/widget enhancements, performance polish.
 

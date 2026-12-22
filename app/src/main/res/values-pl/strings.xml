@@ -216,6 +216,13 @@
     <string name="updates_open_release">Otwórz stronę wydania</string>
     <string name="updates_failed">Nie udało się sprawdzić aktualizacji. Spróbuj ponownie później.</string>
     <string name="updates_check_button">Sprawdź aktualizacje</string>
+    <string name="updates_downloading">Pobieranie aktualizacji…</string>
+    <string name="updates_install_button">Pobierz i zainstaluj aktualizację</string>
+    <string name="updates_open_permission_button">Zezwól na instalowanie aplikacji</string>
+    <string name="updates_permission_required">Zezwól Typeway na instalowanie nieznanych aplikacji w ustawieniach systemowych, a następnie wróć tutaj, aby dokończyć instalację.</string>
+    <string name="updates_installer_launched">Otworzono instalator pakietów. Potwierdź, aby zaktualizować Typeway.</string>
+    <string name="updates_install_failed">Nie udało się pobrać lub rozpocząć instalacji aktualizacji. Otwórz stronę wydania, aby zainstalować ją ręcznie.</string>
+    <string name="updates_no_apk_asset">To wydanie nie zawiera instalowalnego pliku APK. Otwórz stronę wydania, aby pobrać go ręcznie.</string>
 
     <!-- Milestone 4: kontakty, pliki, kopia zapasowa, ikony tematyczne -->
     <string name="settings_contacts_search_title">Wyszukuj kontakty</string>

@@ -4,4 +4,9 @@
     <external-path
         name="external_files"
         path="." />
+
+    <!-- Downloaded in-app update APKs served via FileProvider to the system package installer. -->
+    <cache-path
+        name="updates"
+        path="updates/" />
 </paths>

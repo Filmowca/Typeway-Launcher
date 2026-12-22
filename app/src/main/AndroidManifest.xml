@@ -7,8 +7,12 @@
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
-    <!-- Weather (Open-Meteo / MET Norway) and manual GitHub update checks. -->
+    <!-- Weather (Open-Meteo / MET Norway) and manual GitHub update checks/downloads. -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- User-initiated in-app updater: hand a downloaded APK to the system package installer.
+         Android 8+ still requires the user to allow "Install unknown apps" for Typeway. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Opt-in only: requested at runtime when the user enables calendar events in Settings. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />

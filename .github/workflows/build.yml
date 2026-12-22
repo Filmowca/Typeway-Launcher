@@ -12,7 +12,7 @@ on:
         type: boolean
         default: true
       release_tag:
-        description: "Optional release tag override (e.g. v0.4.0); auto-detected from versionName if empty"
+        description: "Optional release tag override (e.g. v0.5.0); auto-detected from versionName if empty"
         type: string
         default: ""
 
@@ -38,7 +38,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # Installs Gradle 8.11.1 directly, so CI does not need a committed gradle-wrapper.jar.
       - name: Set up Gradle 8.11.1
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -88,57 +87,127 @@ jobs:
 
       - name: Check signing secrets
         id: signing
+        shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "configured=true" >> "$GITHUB_OUTPUT"
+          KEYSTORE_CLEAN="$(printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]')"
+          if [ -n "$KEYSTORE_CLEAN" ]; then
+            echo "has_keystore=true" >> "$GITHUB_OUTPUT"
+            if [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+              echo "::warning::KEYSTORE_BASE64 is set but KEYSTORE_PASSWORD, KEY_ALIAS and/or KEY_PASSWORD is empty; the signed build check below will fail."
+            fi
           else
-            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "has_keystore=false" >> "$GITHUB_OUTPUT"
+            echo "Signing secrets are not configured; publishing fallback debug APK."
           fi
 
       - name: Run unit tests and build debug APK
-        run: gradle testDebugUnitTest assembleDebug
+        run: ./gradlew testDebugUnitTest assembleDebug
 
       - name: Decode release keystore
-        if: steps.signing.outputs.configured == 'true'
+        if: steps.signing.outputs.has_keystore == 'true'
+        shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/typeway-release.keystore"
-
-      - name: Build signed release APK
-        if: steps.signing.outputs.configured == 'true'
-        env:
-          KEYSTORE_PATH: ${{ runner.temp }}/typeway-release.keystore
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle assembleRelease
+        run: |
+          for name in KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Signing secret $name is missing while KEYSTORE_BASE64 is set."
+              exit 1
+            fi
+          done
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > app/typeway-release.jks
+          if [ ! -s app/typeway-release.jks ]; then
+            echo "::error::Failed to decode KEYSTORE_BASE64 into app/typeway-release.jks."
+            exit 1
+          fi
+
+      - name: Build signed release APK
+        if: steps.signing.outputs.has_keystore == 'true'
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_FILE: typeway-release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleRelease
+
+      - name: Verify signed release APK
+        if: steps.signing.outputs.has_keystore == 'true'
+        shell: bash
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$APK" ]; then
+            echo "::error::Signed release APK is missing at $APK. Check that KEYSTORE_FILE resolves to app/typeway-release.jks and that KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD are correct."
+            ls -la app/build/outputs/apk/release || true
+            exit 1
+          fi
+
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ]; then
+            APKSIGNER="$(command -v apksigner || true)"
+          fi
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner not found; cannot verify the signed release APK."
+            exit 1
+          fi
+
+          if ! CERTS="$("$APKSIGNER" verify --print-certs "$APK" 2>&1)"; then
+            printf '%s\n' "$CERTS"
+            echo "::error::Release APK at $APK is unsigned or has an invalid signature. Check the signing secrets and keystore."
+            exit 1
+          fi
+          printf '%s\n' "$CERTS"
+          if printf '%s\n' "$CERTS" | grep -qi 'CN=Android Debug'; then
+            echo "::error::Release APK is signed with the Android debug key instead of the release keystore."
+            exit 1
+          fi
+          echo "Verified signed release APK: $APK"
 
       - name: Build unsigned release APK
-        if: steps.signing.outputs.configured != 'true'
-        run: gradle assembleRelease
+        if: steps.signing.outputs.has_keystore != 'true'
+        run: ./gradlew assembleRelease
 
       - name: Prepare APK for GitHub Release
         id: asset
         shell: bash
         env:
           VERSION_NAME: ${{ steps.meta.outputs.version_name }}
-          SIGNED: ${{ steps.signing.outputs.configured }}
+          HAS_KEYSTORE: ${{ steps.signing.outputs.has_keystore }}
         run: |
           mkdir -p release-asset
-          if [ "$SIGNED" = "true" ]; then
-            cp app/build/outputs/apk/release/app-release.apk "release-asset/typeway-v${VERSION_NAME}.apk"
+          if [ "$HAS_KEYSTORE" = "true" ]; then
+            SRC="app/build/outputs/apk/release/app-release.apk"
+            if [ ! -f "$SRC" ]; then
+              echo "::error::Signed release APK at $SRC is missing; refusing to publish."
+              exit 1
+            fi
+            DEST="release-asset/typeway-v${VERSION_NAME}-release.apk"
           else
-            cp app/build/outputs/apk/debug/app-debug.apk "release-asset/typeway-v${VERSION_NAME}-debug.apk"
+            SRC="app/build/outputs/apk/debug/app-debug.apk"
+            if [ ! -f "$SRC" ]; then
+              echo "::error::Debug APK at $SRC is missing; refusing to publish."
+              exit 1
+            fi
+            DEST="release-asset/typeway-v${VERSION_NAME}-debug.apk"
           fi
-          ASSET_PATH=$(find release-asset -maxdepth 1 -type f -name '*.apk' | head -n 1)
-          echo "path=$ASSET_PATH" >> "$GITHUB_OUTPUT"
-          ls -lh "$ASSET_PATH"
+          cp "$SRC" "$DEST"
+          echo "path=$DEST" >> "$GITHUB_OUTPUT"
+          ls -lh "$DEST"
+
+      - name: Clean up release keystore
+        if: always()
+        shell: bash
+        run: rm -f app/typeway-release.jks
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -147,15 +216,24 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
-      - name: Upload release APK
+      - name: Upload signed Release APK
+        if: steps.signing.outputs.has_keystore == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: typeway-release-apk
+          path: release-asset/typeway-v${{ steps.meta.outputs.version_name }}-release.apk
+          if-no-files-found: error
+
+      - name: Upload unsigned release APK (validation build)
+        if: steps.signing.outputs.has_keystore != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: typeway-release-apk-unsigned
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
       - name: Upload release mapping
-        if: steps.signing.outputs.configured == 'true'
+        if: steps.signing.outputs.has_keystore == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: typeway-release-mapping

@@ -7,17 +7,39 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// Release signing is optional and driven only by environment variables (CI secrets).
-// Never commit keystores or passwords. Without all values, assembleRelease produces an unsigned APK.
-val releaseKeystorePath = System.getenv("KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
-val releaseKeystorePassword = System.getenv("KEYSTORE_PASSWORD")
-val releaseKeyAlias = System.getenv("KEY_ALIAS")
-val releaseKeyPassword = System.getenv("KEY_PASSWORD")
-val releaseKeystoreFile = releaseKeystorePath?.let { file(it) }?.takeIf { it.isFile }
+// Release signing is optional and driven by environment variables (CI secrets) or Gradle
+// properties (-PKEYSTORE_FILE=... etc.). Never commit keystores or passwords.
+// Without a valid keystore + credentials, assembleRelease produces an unsigned APK so local
+// builds and pull-request validation keep working cleanly.
+val releaseKeystorePath =
+    (System.getenv("KEYSTORE_FILE") ?: (findProperty("KEYSTORE_FILE") as? String))
+        ?.takeIf { it.isNotBlank() }
+val releaseKeystorePassword =
+    (System.getenv("KEYSTORE_PASSWORD") ?: (findProperty("KEYSTORE_PASSWORD") as? String))
+        ?.takeIf { it.isNotBlank() }
+val releaseKeyAlias =
+    (System.getenv("KEY_ALIAS") ?: (findProperty("KEY_ALIAS") as? String))
+        ?.takeIf { it.isNotBlank() }
+val releaseKeyPassword =
+    (System.getenv("KEY_PASSWORD") ?: (findProperty("KEY_PASSWORD") as? String))
+        ?.takeIf { it.isNotBlank() }
+
+// Resolve relative paths from the app module first (CI decodes to app/typeway-release.jks and
+// passes KEYSTORE_FILE=typeway-release.jks), then fall back to a repository-root-relative path.
+val releaseKeystoreFile: File? = releaseKeystorePath?.let { path ->
+    listOf(file(path), rootProject.file(path)).firstOrNull { it.isFile }
+}
 val hasReleaseSigning = releaseKeystoreFile != null &&
     !releaseKeystorePassword.isNullOrBlank() &&
     !releaseKeyAlias.isNullOrBlank() &&
     !releaseKeyPassword.isNullOrBlank()
+
+if (releaseKeystorePath != null && !hasReleaseSigning) {
+    logger.warn(
+        "Release signing disabled: set KEYSTORE_FILE (existing keystore), KEYSTORE_PASSWORD, " +
+            "KEY_ALIAS and KEY_PASSWORD to build a signed release APK.",
+    )
+}
 
 android {
     namespace = "com.typeway.launcher"
@@ -27,8 +49,8 @@ android {
         applicationId = "com.typeway.launcher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.4.0"
+        versionCode = 6
+        versionName = "0.5.0"
     }
 
     signingConfigs {

@@ -212,6 +212,13 @@
     <string name="updates_open_release">Open release page</string>
     <string name="updates_failed">Could not check for updates. Try again later.</string>
     <string name="updates_check_button">Check for updates</string>
+    <string name="updates_downloading">Downloading update…</string>
+    <string name="updates_install_button">Download &amp; install update</string>
+    <string name="updates_open_permission_button">Allow app installs</string>
+    <string name="updates_permission_required">Allow Typeway to install unknown apps in system settings, then return here to finish installing.</string>
+    <string name="updates_installer_launched">Package installer opened. Confirm to update Typeway.</string>
+    <string name="updates_install_failed">Could not download or start installing the update. Open the release page to install manually.</string>
+    <string name="updates_no_apk_asset">This release has no installable APK. Open the release page to download it manually.</string>
 
     <!-- Milestone 4: contacts, files, backup, themed icons -->
     <string name="settings_contacts_search_title">Search Contacts</string>

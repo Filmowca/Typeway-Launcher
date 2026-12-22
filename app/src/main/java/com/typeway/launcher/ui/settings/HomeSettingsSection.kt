@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -35,6 +36,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -61,6 +63,7 @@ import com.typeway.launcher.R
 import com.typeway.launcher.data.FavoritesDisplayMode
 import com.typeway.launcher.data.UserSettings
 import com.typeway.launcher.ui.home.WidgetHeightControl
+import com.typeway.launcher.update.UpdateInstallState
 import com.typeway.launcher.update.UpdateState
 import kotlin.math.roundToInt
 
@@ -487,9 +490,9 @@ fun ClockSettingsSection(
 
 private fun installedVersionName(context: Context): String = runCatching {
     context.packageManager.getPackageInfo(context.packageName, 0).versionName
-}.getOrNull()?.takeIf { it.isNotBlank() } ?: "0.2.0"
+}.getOrNull()?.takeIf { it.isNotBlank() } ?: "0.5.0"
 
-/** Manual GitHub release updater (only checks when the user taps the button). */
+/** Manual GitHub release updater (checks only when the user taps the button). */
 @Composable
 fun UpdatesSettingsSection(
     viewModel: LauncherViewModel,
@@ -498,6 +501,7 @@ fun UpdatesSettingsSection(
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val state by viewModel.updateState.collectAsStateWithLifecycle()
+    val installState by viewModel.updateInstallState.collectAsStateWithLifecycle()
     val currentVersion = remember(context) { installedVersionName(context) }
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -562,16 +566,105 @@ fun UpdatesSettingsSection(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Spacer(modifier = Modifier.size(8.dp))
-                        Button(onClick = {
+
+                        val openReleasePage = {
                             runCatching { uriHandler.openUri(updateState.releaseUrl) }
-                        }) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
+                            Unit
+                        }
+                        val hasInstallableApk = !updateState.apkDownloadUrl.isNullOrBlank()
+                        if (hasInstallableApk) {
+                            Button(
+                                onClick = { viewModel.downloadAndInstallUpdate() },
+                                enabled = installState != UpdateInstallState.Downloading,
+                            ) {
+                                if (installState == UpdateInstallState.Downloading) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(text = stringResource(R.string.updates_downloading))
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Filled.Download,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = stringResource(
+                                            if (installState == UpdateInstallState.PermissionRequired) {
+                                                R.string.updates_open_permission_button
+                                            } else {
+                                                R.string.updates_install_button
+                                            },
+                                        ),
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.size(6.dp))
+                            OutlinedButton(onClick = openReleasePage) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(text = stringResource(R.string.updates_open_release))
+                            }
+                            when (installState) {
+                                UpdateInstallState.PermissionRequired -> {
+                                    Spacer(modifier = Modifier.size(8.dp))
+                                    Text(
+                                        text = stringResource(R.string.updates_permission_required),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+
+                                UpdateInstallState.InstallerLaunched -> {
+                                    Spacer(modifier = Modifier.size(8.dp))
+                                    Text(
+                                        text = stringResource(R.string.updates_installer_launched),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+
+                                UpdateInstallState.Failed, UpdateInstallState.NoApkAsset -> {
+                                    Spacer(modifier = Modifier.size(8.dp))
+                                    Text(
+                                        text = stringResource(
+                                            if (installState == UpdateInstallState.NoApkAsset) {
+                                                R.string.updates_no_apk_asset
+                                            } else {
+                                                R.string.updates_install_failed
+                                            },
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+
+                                UpdateInstallState.Idle, UpdateInstallState.Downloading -> Unit
+                            }
+                        } else {
+                            Text(
+                                text = stringResource(R.string.updates_no_apk_asset),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(text = stringResource(R.string.updates_open_release))
+                            Spacer(modifier = Modifier.size(8.dp))
+                            Button(onClick = openReleasePage) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(text = stringResource(R.string.updates_open_release))
+                            }
                         }
                     }
 

@@ -71,7 +71,11 @@ copying, modifying, redistributing or commercial use without written permission 
   Storage Access Framework — no storage permission needed. Covers keyboard/search, visual/home,
   favorites & folders, aliases & hidden apps, provider/app selections and optional usage/frecency
   stats.
-- **Default launcher banner**, manual GitHub release update check and **Support the project** link.
+- **Default launcher banner**, manual GitHub release update check with **in-app APK install**
+  (prefers the signed `-release.apk` asset, ignores `-unsigned.apk`, falls back to `-debug.apk`
+  only when a release has no signed build; opens the system "Install unknown apps" screen when
+  needed and hands the APK to the package installer via `FileProvider`) and a **Support the
+  project** link.
 - **Strictly local storage**: Preferences DataStore + `kotlinx.serialization` JSON for settings,
   favorites, usage, aliases/hidden apps, widget slots and weather cache. No cloud sync, no Google
   Play Services, no Firebase, no ads or tracking SDKs.
@@ -84,15 +88,25 @@ copying, modifying, redistributing or commercial use without written permission 
 
 1. Open the [GitHub Releases](https://github.com/Filmowca/Typeway-Launcher/releases) page.
 2. Download the latest APK asset:
-   - `typeway-v<version>.apk` when the release was built with signing secrets, or
-   - `typeway-v<version>-debug.apk` for unsigned-secret builds (signed with the Android debug key).
+   - `typeway-v<version>-release.apk` — signed with the release keystore (recommended; every
+     release from the same keystore installs cleanly over the previous one, including in-app
+     updates), or
+   - `typeway-v<version>-debug.apk` — fallback published only when signing secrets are absent
+     (signed with the Android debug key; not interchangeable with release-signed installs).
 3. Allow installation from your file manager/browser if prompted, install Typeway, then press Home
    and choose **Typeway** as your default Home app.
 
+You can also update from inside the app: **Settings → Updates → Check for updates → Download &
+install update**. Typeway verifies the GitHub release APK, asks Android for "Install unknown
+apps" permission if needed, and opens the system package installer.
+
 Releases are created automatically by GitHub Actions on every push to `main` (and on `v*` tags or
-manual `workflow_dispatch` runs). The tag is derived from `versionName` in
-`app/build.gradle.kts` (currently `v0.4.0`), releasing the signed release APK if signing secrets
-exist, otherwise the debug APK.
+manual `workflow_dispatch` runs). The workflow extracts `versionName` from
+`app/build.gradle.kts` (currently `v0.5.0`), decodes the release keystore from `KEYSTORE_BASE64`,
+builds and signature-verifies `app-release.apk` with `apksigner` (failing fast if it is missing,
+unsigned or debug-signed), publishes `typeway-v<version>-release.apk`, and cleans up the decoded
+keystore with `if: always()`. Without signing secrets it validates an unsigned release build and
+publishes the debug fallback.
 
 ---
 
@@ -105,9 +119,15 @@ Requirements: JDK 17, Android SDK Platform 35 + Build-Tools, Gradle 8.11.1 (or A
 ./gradlew assembleRelease
 ```
 
-Release signing is optional and driven by environment variables (`KEYSTORE_PATH`,
-`KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`); without them `assembleRelease` produces an
-unsigned APK. CI uses `gradle/actions/setup-gradle@v4` with Gradle 8.11.1.
+Release signing is optional and driven by environment variables or Gradle properties
+(`KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`); without an existing keystore
+and non-empty credentials, `assembleRelease` produces an unsigned APK (`app-release-unsigned.apk`)
+so local builds keep working.
+
+For CI, add four GitHub repository secrets:
+`KEYSTORE_BASE64` (base64-encoded `.jks` keystore, e.g. `base64 -i release.jks | tr -d '\n'`),
+`KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. CI uses `gradle/actions/setup-gradle@v4`
+with Gradle 8.11.1 and runs `./gradlew`.
 
 ---
 
