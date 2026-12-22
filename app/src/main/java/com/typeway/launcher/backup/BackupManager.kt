@@ -3,6 +3,8 @@ package com.typeway.launcher.backup
 import com.typeway.launcher.data.AppCustomization
 import com.typeway.launcher.data.AppThemeMode
 import com.typeway.launcher.data.AtAGlanceAlignment
+import com.typeway.launcher.data.AToZRailSide
+import com.typeway.launcher.data.AToZRailSize
 import com.typeway.launcher.data.AToZTopStripMode
 import com.typeway.launcher.data.ClockFontWeightOption
 import com.typeway.launcher.data.ColorPaletteOption
@@ -16,6 +18,7 @@ import com.typeway.launcher.search.FilesSearchMode
 import com.typeway.launcher.search.WebSearchEngine
 import com.typeway.launcher.weather.WeatherMode
 import com.typeway.launcher.weather.WeatherPlace
+import com.typeway.launcher.widget.WidgetStackHeight
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -39,6 +42,7 @@ data class TypewayBackup(
     val customization: AppCustomization,
     val providers: BackupProviders,
     val usage: UsageData? = null,
+    val supportReminder: BackupSupportReminder = BackupSupportReminder(),
 )
 
 @Serializable
@@ -46,7 +50,7 @@ data class BackupKeyboardAndSearch(
     val allowHidingKeyboard: Boolean = true,
     val autoLaunchSingleMatch: Boolean = false,
     val clearSearchOnAppLaunch: Boolean = true,
-    val homeButtonAction: HomeButtonAction = HomeButtonAction.TOGGLE_KEYBOARD,
+    val homeButtonAction: HomeButtonAction = HomeButtonAction.RESET_AND_SHOW_KEYBOARD,
     val hideKeyboardOnAllApps: Boolean = true,
     val hideKeyboardOnScroll: Boolean = true,
     val enterLaunchesTopResult: Boolean = true,
@@ -70,17 +74,29 @@ data class BackupHomeAndVisual(
     val atAGlanceAlignment: AtAGlanceAlignment = AtAGlanceAlignment.START,
     val clockFontWeight: ClockFontWeightOption = ClockFontWeightOption.REGULAR,
     val aToZTopStripMode: AToZTopStripMode = AToZTopStripMode.RECENTLY_INSTALLED,
+    val aToZRailSize: AToZRailSize = AToZRailSize.STANDARD,
+    val aToZRailSide: AToZRailSide = AToZRailSide.RIGHT,
     val hapticsEnabled: Boolean = true,
     val wallpaperScrimAlpha: Float = UserSettings.DEFAULT_WALLPAPER_SCRIM_ALPHA,
     val favoritesDisplayMode: FavoritesDisplayMode = FavoritesDisplayMode.ICONS_WITH_LABELS,
     val favoriteIconSizeDp: Int = UserSettings.DEFAULT_FAVORITE_ICON_SIZE_DP,
     val favoriteColumns: Int = UserSettings.DEFAULT_FAVORITE_COLUMNS,
+    val favoritesRowCount: Int = UserSettings.DEFAULT_FAVORITE_ROWS,
     val showFavoriteLabels: Boolean = true,
+    val widgetStackHeight: WidgetStackHeight = WidgetStackHeight.COMPACT,
     val themedIconsEnabled: Boolean = false,
     val iconPackPackage: String? = null,
     // Defaults to true so restoring an older backup (missing field) doesn't re-trigger onboarding.
     val onboardingCompleted: Boolean = true,
     val supportCardCollapsed: Boolean = false,
+)
+
+@Serializable
+data class BackupSupportReminder(
+    val firstInstallOrUseTimestampMs: Long = 0L,
+    val supportReminderStage: Int = 0,
+    val lastSupportReminderShownMs: Long = 0L,
+    val supportReminderNeverShowAgain: Boolean = false,
 )
 
 @Serializable
@@ -170,12 +186,16 @@ object BackupManager {
             atAGlanceAlignment = settings.atAGlanceAlignment,
             clockFontWeight = settings.clockFontWeight,
             aToZTopStripMode = settings.aToZTopStripMode,
+            aToZRailSize = settings.aToZRailSize,
+            aToZRailSide = settings.aToZRailSide,
             hapticsEnabled = settings.hapticsEnabled,
             wallpaperScrimAlpha = settings.wallpaperScrimAlpha,
             favoritesDisplayMode = settings.favoritesDisplayMode,
             favoriteIconSizeDp = settings.favoriteIconSizeDp,
             favoriteColumns = settings.favoriteColumns,
+            favoritesRowCount = settings.favoritesRowCount,
             showFavoriteLabels = settings.showFavoriteLabels,
+            widgetStackHeight = settings.widgetStackHeight,
             themedIconsEnabled = settings.themedIconsEnabled,
             iconPackPackage = settings.iconPackPackage,
             onboardingCompleted = settings.onboardingCompleted,
@@ -195,6 +215,12 @@ object BackupManager {
             clockAppPackage = settings.clockAppPackage,
         ),
         usage = if (includeUsage) usage else null,
+        supportReminder = BackupSupportReminder(
+            firstInstallOrUseTimestampMs = settings.firstInstallOrUseTimestampMs,
+            supportReminderStage = settings.supportReminderStage,
+            lastSupportReminderShownMs = settings.lastSupportReminderShownMs,
+            supportReminderNeverShowAgain = settings.supportReminderNeverShowAgain,
+        ),
     )
 
     fun encode(backup: TypewayBackup): String =
@@ -236,6 +262,7 @@ object BackupManager {
         val search = backup.keyboardAndSearch
         val visual = backup.homeAndVisual
         val providers = backup.providers
+        val reminder = backup.supportReminder
         return UserSettings(
             allowHidingKeyboard = search.allowHidingKeyboard,
             autoLaunchSingleMatch = search.autoLaunchSingleMatch,
@@ -253,6 +280,10 @@ object BackupManager {
             filesFolderUris = accessibleFolderUris,
             onboardingCompleted = visual.onboardingCompleted,
             supportCardCollapsed = visual.supportCardCollapsed,
+            firstInstallOrUseTimestampMs = reminder.firstInstallOrUseTimestampMs.coerceAtLeast(0L),
+            supportReminderStage = reminder.supportReminderStage.coerceIn(0, 2),
+            lastSupportReminderShownMs = reminder.lastSupportReminderShownMs.coerceAtLeast(0L),
+            supportReminderNeverShowAgain = reminder.supportReminderNeverShowAgain,
             appThemeMode = visual.appThemeMode,
             colorPalette = visual.colorPalette,
             amoledBlack = visual.amoledBlack,
@@ -263,6 +294,8 @@ object BackupManager {
             atAGlanceAlignment = visual.atAGlanceAlignment,
             clockFontWeight = visual.clockFontWeight,
             aToZTopStripMode = visual.aToZTopStripMode,
+            aToZRailSize = visual.aToZRailSize,
+            aToZRailSide = visual.aToZRailSide,
             wallpaperScrimAlpha = visual.wallpaperScrimAlpha.coerceIn(
                 UserSettings.MIN_WALLPAPER_SCRIM_ALPHA,
                 UserSettings.MAX_WALLPAPER_SCRIM_ALPHA,
@@ -275,7 +308,12 @@ object BackupManager {
             favoriteColumns = visual.favoriteColumns.takeIf {
                 it in UserSettings.MIN_FAVORITE_COLUMNS..UserSettings.MAX_FAVORITE_COLUMNS
             } ?: UserSettings.DEFAULT_FAVORITE_COLUMNS,
+            favoritesRowCount = visual.favoritesRowCount.coerceIn(
+                UserSettings.MIN_FAVORITE_ROWS,
+                UserSettings.MAX_FAVORITE_ROWS,
+            ),
             showFavoriteLabels = visual.showFavoriteLabels,
+            widgetStackHeight = visual.widgetStackHeight,
             themedIconsEnabled = visual.themedIconsEnabled,
             iconPackPackage = visual.iconPackPackage?.takeIf { it.isNotBlank() },
             widgets = emptyList(),

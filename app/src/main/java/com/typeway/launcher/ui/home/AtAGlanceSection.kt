@@ -100,6 +100,7 @@ fun AtAGlanceSection(
     onNowPlayingToggle: () -> Unit,
     onNowPlayingNext: () -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val context = LocalContext.current
     val is24Hour = remember(context) { DateFormat.is24HourFormat(context) }
@@ -140,15 +141,15 @@ fun AtAGlanceSection(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 2.dp),
         horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         Text(
             text = now.format(timeFormatter),
             style = MaterialTheme.typography.displayLarge.copy(
                 fontWeight = clockWeight,
-                fontSize = 60.sp,
-                lineHeight = 64.sp,
+                fontSize = if (compact) 56.sp else 60.sp,
+                lineHeight = if (compact) 58.sp else 64.sp,
                 letterSpacing = (-1.5).sp,
                 color = palette.textColor,
                 shadow = palette.shadow,

@@ -1,17 +1,24 @@
 package com.typeway.launcher.ui.home
 
+import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
+import android.os.Bundle
 import android.view.ViewGroup
-import android.widget.FrameLayout
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -23,7 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -39,85 +45,105 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.typeway.launcher.R
 import com.typeway.launcher.ui.components.rememberLongPressModifier
-import com.typeway.launcher.weather.WeatherMode
+import com.typeway.launcher.ui.settings.SettingsChoiceChip
+import com.typeway.launcher.ui.theme.LocalHomeOverlayPalette
 import com.typeway.launcher.widget.LauncherWidgetHost
-import com.typeway.launcher.widget.WidgetHeight
 import com.typeway.launcher.widget.WidgetSlot
+import com.typeway.launcher.widget.WidgetStackHeight
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-/** Label string resource for a widget height preset. */
-fun WidgetHeight.labelRes(): Int = when (this) {
-    WidgetHeight.COMPACT -> R.string.widget_height_compact
-    WidgetHeight.MEDIUM -> R.string.widget_height_medium
-    WidgetHeight.TALL -> R.string.widget_height_tall
+/** Space reserved below the pager for the minimal pager indicator dots (5 dp gap + 6 dp dots). */
+val WIDGET_STACK_INDICATOR_SPACE: Dp = 11.dp
+
+/** Label string resource for a widget stack height preset. */
+fun WidgetStackHeight.labelRes(): Int = when (this) {
+    WidgetStackHeight.COMPACT -> R.string.widget_stack_height_compact
+    WidgetStackHeight.MEDIUM -> R.string.widget_stack_height_medium
+    WidgetStackHeight.LARGE -> R.string.widget_stack_height_large
 }
 
 /**
- * Top-area widgets: persists bound IDs via the ViewModel/Settings and renders each through
- * [LauncherWidgetHost] using AndroidView + AppWidgetHostView.
+ * Compact, transparent, swipeable widget stack on Home. One widget per page; no card/black
+ * background, no extra vertical padding, rounded clipping and exact dp bounds pushed into the
+ * hosted AppWidgetHostView so widgets size themselves to the slot.
  */
 @Composable
-fun WidgetsTopArea(
+fun WidgetStack(
     slots: List<WidgetSlot>,
-    weatherMode: WeatherMode,
+    pagerHeight: Dp,
     widgetHost: LauncherWidgetHost,
-    onAddWidget: (String?) -> Unit,
     onLongPressWidget: (WidgetSlot) -> Unit,
     onInvalidSlot: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (slots.isEmpty() || pagerHeight <= 0.dp) return
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { slots.size })
+    LaunchedEffect(slots.size) {
+        if (slots.isEmpty()) return@LaunchedEffect
+        if (pagerState.currentPage >= slots.size) {
+            pagerState.scrollToPage(0)
+        }
+    }
+    val showDots = slots.size >= 2
+    val palette = LocalHomeOverlayPalette.current
+    val totalHeight = pagerHeight + if (showDots) WIDGET_STACK_INDICATOR_SPACE else 0.dp
+
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .height(totalHeight),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (weatherMode == WeatherMode.WIDGET_ONLY) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = stringResource(R.string.weather_widget_only_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Button(onClick = { onAddWidget("mi. Weather") }) {
-                        Icon(
-                            imageVector = Icons.Filled.Widgets,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = stringResource(R.string.weather_add_mi_weather_widget))
-                    }
-                }
-            }
-        }
-
-        slots.forEach { slot ->
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(pagerHeight),
+            pageSpacing = 12.dp,
+            beyondViewportPageCount = 1,
+            key = { page -> slots[page].appWidgetId },
+        ) { page ->
+            val slot = slots[page]
             key(slot.appWidgetId) {
-                WidgetSlotCard(
+                WidgetSlotPage(
                     slot = slot,
                     widgetHost = widgetHost,
                     onLongPress = { onLongPressWidget(slot) },
                     onInvalidSlot = onInvalidSlot,
+                    modifier = Modifier.fillMaxSize(),
                 )
+            }
+        }
+        if (showDots) {
+            Spacer(modifier = Modifier.height(5.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                repeat(slots.size) { index ->
+                    val selected = pagerState.currentPage == index
+                    Box(
+                        modifier = Modifier
+                            .size(width = if (selected) 16.dp else 6.dp, height = 6.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(
+                                palette.textColor.copy(alpha = if (selected) 0.9f else 0.42f),
+                            ),
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-fun WidgetSlotCard(
+private fun WidgetSlotPage(
     slot: WidgetSlot,
     widgetHost: LauncherWidgetHost,
     onLongPress: () -> Unit,
@@ -137,107 +163,139 @@ fun WidgetSlotCard(
             val refreshed = runCatching { manager.getAppWidgetInfo(slot.appWidgetId) }.getOrNull()
             providerInfo = refreshed
             if (refreshed == null) {
-                // Provider uninstalled or widget ID no longer valid: clean the persisted slot up.
                 onInvalidSlot(slot.appWidgetId)
             }
         }
     }
 
-    val currentInfo = providerInfo
-    if (currentInfo != null) {
-        val shape = RoundedCornerShape(24.dp)
-        val longPressModifier = rememberLongPressModifier(onLongPress)
+    val currentInfo = providerInfo ?: return
+    val shape = RoundedCornerShape(20.dp)
+    val longPressModifier = rememberLongPressModifier(onLongPress)
 
-        Surface(
-            modifier = modifier
-                .fillMaxWidth()
-                .then(longPressModifier),
-            shape = shape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            tonalElevation = 1.dp,
+    BoxWithConstraints(
+        modifier = modifier
+            .clip(shape)
+            .then(longPressModifier),
+    ) {
+        val widthDp = maxWidth.value.roundToInt().coerceAtLeast(1)
+        val heightDp = maxHeight.value.roundToInt().coerceAtLeast(1)
+        AndroidView(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(shape),
+            factory = { ctx ->
+                val hostView = widgetHost.createViewSafely(ctx, slot.appWidgetId, currentInfo)
+                    ?: AppWidgetHostView(ctx)
+                hostView.layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                )
+                configureTransparentHostView(hostView, widthDp, heightDp)
+                hostView
+            },
+            update = { hostView ->
+                configureTransparentHostView(hostView, widthDp, heightDp)
+            },
+        )
+    }
+}
+
+@Suppress("DEPRECATION")
+private fun configureTransparentHostView(
+    hostView: AppWidgetHostView,
+    widthDp: Int,
+    heightDp: Int,
+) {
+    hostView.setPadding(0, 0, 0, 0)
+    hostView.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+    val bounds = Bundle().apply {
+        putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, widthDp)
+        putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, heightDp)
+        putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, widthDp)
+        putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, heightDp)
+    }
+    runCatching {
+        hostView.updateAppWidgetSize(Bundle(), widthDp, heightDp, widthDp, heightDp)
+    }
+    runCatching { hostView.updateAppWidgetOptions(bounds) }
+}
+
+/** Small prompt used only when the user selected the "mi. Weather widget only" mode. */
+@Composable
+fun WeatherWidgetOnlyPrompt(
+    onAddWidget: (String?) -> Unit,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = if (compact) 6.dp else 10.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f),
+    ) {
+        Column(
+            modifier = Modifier.padding(if (compact) 12.dp else 14.dp),
         ) {
-            AndroidView(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(slot.height.heightDp.dp)
-                    .clip(shape),
-                factory = { ctx ->
-                    val hostView = widgetHost.createViewSafely(ctx, slot.appWidgetId, currentInfo)
-                        ?: FrameLayout(ctx)
-                    hostView.layoutParams = ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                    )
-                    hostView
-                },
+            Text(
+                text = stringResource(R.string.weather_widget_only_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Spacer(modifier = Modifier.height(8.dp))
+            Button(onClick = { onAddWidget("mi. Weather") }) {
+                Icon(
+                    imageVector = Icons.Filled.Widgets,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(text = stringResource(R.string.weather_add_mi_weather_widget))
+            }
         }
     }
 }
 
-/** Compact/Medium/Tall slider used from the Home widget sheet and Settings → Widgets. */
+/** Compact/Medium/Large selector for the global widget stack height. */
 @Composable
-fun WidgetHeightControl(
-    height: WidgetHeight,
-    onHeightChange: (WidgetHeight) -> Unit,
+fun WidgetStackHeightControl(
+    height: WidgetStackHeight,
+    onHeightChange: (WidgetStackHeight) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val entries = WidgetHeight.entries
     Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = stringResource(R.string.widget_height_label),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = stringResource(
-                    R.string.widget_height_value,
-                    stringResource(height.labelRes()),
-                    height.heightDp,
-                ),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-        Slider(
-            value = height.ordinal.toFloat(),
-            onValueChange = { raw ->
-                val newHeight = entries[raw.roundToInt().coerceIn(0, entries.lastIndex)]
-                if (newHeight != height) onHeightChange(newHeight)
-            },
-            valueRange = 0f..(entries.size - 1).toFloat(),
-            steps = entries.size - 2,
+        Text(
+            text = stringResource(R.string.settings_widget_stack_height_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
         )
+        Text(
+            text = stringResource(R.string.settings_widget_stack_height_summary),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+        Spacer(modifier = Modifier.height(8.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            entries.forEach { preset ->
-                Text(
-                    text = stringResource(preset.labelRes()),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (preset == height) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+            WidgetStackHeight.entries.forEach { option ->
+                SettingsChoiceChip(
+                    label = stringResource(option.labelRes()),
+                    selected = option == height,
+                    onClick = { onHeightChange(option) },
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
     }
 }
 
-/** Long-press menu for a widget on Home: height slider + remove button. */
+/** Long-press menu for a widget on Home: guidance + remove button. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WidgetOptionsSheet(
-    slot: WidgetSlot,
-    onHeightChange: (WidgetHeight) -> Unit,
     onRemove: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -258,38 +316,27 @@ fun WidgetOptionsSheet(
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            Spacer(modifier = Modifier.height(16.dp))
-            WidgetHeightControl(
-                height = slot.height,
-                onHeightChange = onHeightChange,
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = stringResource(R.string.widget_home_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(20.dp))
-            Row(
+            OutlinedButton(
+                onClick = onRemove,
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.error,
+                ),
             ) {
-                Text(
-                    text = stringResource(R.string.widget_home_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
+                Icon(
+                    imageVector = Icons.Filled.DeleteOutline,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
                 )
-                Spacer(modifier = Modifier.width(12.dp))
-                OutlinedButton(
-                    onClick = onRemove,
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = MaterialTheme.colorScheme.error,
-                    ),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.DeleteOutline,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(text = stringResource(R.string.widget_remove))
-                }
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(text = stringResource(R.string.widget_remove))
             }
         }
     }

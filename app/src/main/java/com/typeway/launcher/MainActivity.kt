@@ -158,6 +158,7 @@ class MainActivity : ComponentActivity() {
                                         rootOverlayOpen = showWidgetPicker,
                                         homeResetTick = homeResetTick,
                                         onAddWidget = openWidgetPicker,
+                                        onShowIme = { showSoftKeyboard() },
                                     )
 
                                     LauncherScreen.Settings -> SettingsRoute(
@@ -226,8 +227,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        // The system Home action can be delivered here while Typeway is already the foreground
-        // task (singleTask). HomeScreen applies the configured Home-button action when already on Home.
+        setIntent(intent)
+        // The system Home action (ACTION_MAIN + CATEGORY_HOME) is delivered here while Typeway is
+        // the singleTask Home activity. Every Home press emits a fresh reset tick so HomeScreen can
+        // clear search/overlays and open the keyboard (or run the configured Home-button action).
         showWidgetPicker = false
         widgetPickerFilter = null
         viewModel.handleHomeIntent()

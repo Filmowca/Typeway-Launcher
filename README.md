@@ -41,7 +41,7 @@ Get the signed **`typeway-v<version>-release.apk`** from the [latest GitHub Rele
 - **Obtainium support** — paste `https://github.com/Filmowca/Typeway-Launcher` into [Obtainium](https://github.com/ImranR98/Obtainium) to track GitHub Releases automatically.
 - **Fallback builds** — if a release is built without signing secrets, a `-debug.apk` fallback is published instead. Signed release builds are recommended so each update installs cleanly over the previous one.
 
-> **Current source version:** `0.7.0` (`versionCode = 8`) · Android 8.0+ (`minSdk 26`) · `targetSdk 35`
+> **Current source version:** `0.8.0` (`versionCode = 9`) · Android 8.0+ (`minSdk 26`) · `targetSdk 35`
 
 ---
 
@@ -108,9 +108,10 @@ Ready-to-use 4-column showcase (uncomment this table once the PNGs exist in docs
 - **Seamless inline At a Glance** — large clock, localized date, weather icon and temperature on one line with independently tappable segments, plus the next 1–2 local calendar events in the next 48 hours.
 - **Typography & alignment** — Home text color (Auto with wallpaper luminance adaptation / Light / Dark), left or centered At a Glance alignment, and four clock font weights (Light, Regular, Medium, Bold).
 - **Weather your way** — built-in **Open-Meteo** with manual city search (no location permission needed), **MET Norway** Locationforecast 2.0 compact, or **mi. Weather** widget-only mode; optional coarse location; local cache with 30-minute refresh TTL and offline fallback.
-- **Native Android widgets** — dedicated `AppWidgetHost` (`HOST_ID = 1024`) below or alongside At a Glance, with compact / medium / tall height presets and long-press options.
+- **Swipeable widget stack** — one compact, completely transparent `HorizontalPager` stack between At a Glance and Favorites: no black card or dead margins, exact widget bounds, subtle pager dots for 2+ widgets, reorder/remove in Settings → Widgets, and a global stack height (Compact 84 dp / Medium 124 dp / Large 164 dp). Hidden (0 dp) when no widgets are added.
+- **Zero-clipping height-aware layout** — `BoxWithConstraints` above the search bar + IME guarantees the search bar, Favorites (1 or 2 rows), compacted At a Glance and a smoothly clamped widget stack never overlap or clip.
 - **Subtle "Now Playing" media bar** — compact previous / play-pause / next controls under the clock using existing Notification Access and `MediaSessionManager`; tap to open the playing app. Hides smoothly when no session is active or while typing.
-- **Favorites & folders** — frameless dock anchored above the search bar: configurable icon size (32–56 dp), 4/5/6 columns, labels on/off, or compact pills. Folders open a Material 3 sheet with quick launch and inline editing; long-press menus surface native App Shortcuts first.
+- **Horizontal favorites & folders** — frameless dock anchored above the search bar with 1 or 2 fully intact rows (`LazyHorizontalGrid`), horizontal scrolling, a tiny overflow indicator, configurable icon size (32–56 dp), 4/5/6 columns, labels on/off, or compact pills. Folders open a Material 3 sheet with quick launch and inline editing; long-press menus surface native App Shortcuts first.
 - **Gentle first-run onboarding** — skippable 3-step guide (welcome + default launcher, starter favorites picker, optional Open-Meteo city), replayable from Settings → About.
 - **Standalone "Typeway Settings" app icon** — open Settings from any Android app drawer, the APK installer's Open button, Typeway search (`settings` / `ustawienia`) or the A–Z drawer.
 
@@ -124,8 +125,10 @@ Ready-to-use 4-column showcase (uncomment this table once the PNGs exist in docs
 
 ### 🖐️ One-Handed Ergonomics & Data Ownership
 
-- **Fast A–Z drawer** — quick-scrub alphabet rail with crisp haptic ticks, optional top strip of **Recently installed** (default) or **Most used** apps (or Off), swipe-up-to-open gesture and swipe-down-to-hide keyboard.
-- **Keyboard ergonomics** — auto-focus keyboard on resume, configurable hide/show behavior, hide keyboard when opening All Apps, hide while scrolling results, clear-search-on-app-launch toggle, Enter-launches-top-result toggle and configurable system Home-button action (Toggle Keyboard / Open A–Z Drawer / Nothing).
+- **Reliable swipe-down notification shade** — swipe down on idle Home to expand notifications (Accessibility global action when enabled, reflection fallback otherwise, or a friendly Snackbar with a direct gesture-settings link).
+- **Fast A–Z drawer** — instant zero-slop alphabet rail (44 dp standard / 58 dp large touch zone, 10 dp edge breathing room, nearest-section snapping, floating letter bubble, crisp `CLOCK_TICK` haptics, right/left side setting), optional top strip of **Recently installed** (default) or **Most used** apps (or Off), swipe-up-to-open gesture and swipe-down-to-hide keyboard.
+- **Keyboard ergonomics** — auto-focus keyboard on resume, configurable hide/show behavior, hide keyboard when opening All Apps, hide while scrolling results, clear-search-on-app-launch toggle, Enter-launches-top-result toggle and system Home-button action that always closes overlays and by default resets search + raises the keyboard (or Open A–Z Drawer / Nothing).
+- **Gentle voluntary support reminder** — a warm pastel card after 2 days (no checkbox), a second prompt after ~90 days or quarterly with **Never show again**, locale-ordered Suppi.pl / Ko-fi buttons, and a 3-second close cooldown; never shown during onboarding, search or overlays, and the opt-out travels with backups.
 - **Tactile haptic feedback** — subtle `CLOCK_TICK` / `CONTEXT_CLICK` / `CONFIRM` haptics for A–Z rail letters, folder open/close, calculator copy, flashlight toggle and long-press menus, with a global toggle.
 - **100% local JSON Backup & Restore** — pretty-printed versioned JSON (`"schemaVersion": 1`) via Android's Storage Access Framework (`CreateDocument` / `OpenDocument`); covers keyboard/search, appearance/home, favorites & folders, aliases/hidden apps, providers and optional usage/frecency stats. No storage permission required; device-bound widget IDs are never transferred.
 - **Bilingual & private** — full English and Polish UI, zero ads, zero trackers, zero analytics, zero telemetry, zero paywalls and no cloud account.
@@ -152,7 +155,7 @@ Network access is used only for features you choose to enable or trigger: weathe
 | `MANAGE_EXTERNAL_STORAGE` | **Opt-In** | Powers the **All local files** search mode (direct GitHub APK build) only after you select it and grant access in system settings. Indexes up to 4 directory levels / 3,000 files in memory, skipping hidden dot-folders and `Android/`. SAF **Selected folders** mode requires no broad storage permission. |
 | `READ_EXTERNAL_STORAGE` (`maxSdkVersion="32"`) | **Opt-In** | Legacy storage permission for **All local files** mode on Android 8–12 (API 26–32). Not requested on Android 13+. |
 | `BIND_NOTIFICATION_LISTENER_SERVICE` | **Opt-In** (system Notification Access) | Guards `TypewayNotificationListenerService`; you must grant Notification Access in system settings. Used for the optional **Now Playing** media controls (`MediaSessionManager` active sessions) and permission status. Notification content is never stored or uploaded. |
-| `BIND_ACCESSIBILITY_SERVICE` | **Opt-In** (system Accessibility settings) | Guards `TypewayAccessibilityService` for optional lock-screen / notification-shade gestures. Declared with `canRetrieveWindowContent="false"` — Typeway never reads screen content. |
+| `BIND_ACCESSIBILITY_SERVICE` | **Opt-In** (system Accessibility settings) | Guards `TypewayAccessibilityService` for reliable swipe-down notification-shade expansion (`GLOBAL_ACTION_NOTIFICATIONS`) and optional lock-screen / notification-shade gestures. Declared with `canRetrieveWindowContent="false"` — Typeway never reads screen content. |
 
 > **No `CAMERA` permission is declared:** the flashlight quick action toggles the rear torch with `CameraManager.setTorchMode()` (zero camera permission on Android 6+). Backup & Restore uses SAF, so no storage permission is needed for backups.
 
@@ -184,7 +187,7 @@ Only features that need a permission ask for it, at the moment you enable them. 
 Yes. Apps from all available user profiles are listed with work/cloned badges, launch and shortcuts target the exact profile, and favorites/aliases/hidden-app keys remain backward compatible with older local data and backups.
 
 **What is the current version?**
-Source version **`0.7.0`** (`versionCode = 8`). The Latest Release badge at the top always reflects the newest published GitHub Release.
+Source version **`0.8.0`** (`versionCode = 9`). The Latest Release badge at the top always reflects the newest published GitHub Release.
 
 ---
 

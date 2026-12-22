@@ -44,8 +44,9 @@ search-first Android launcher for modern devices (primary target: Samsung Galaxy
   updates only run when the user taps Download & install in Settings → Updates; `REQUEST_INSTALL_PACKAGES`
   is handled through Android's "Install unknown apps" screen (`canRequestPackageInstalls()` /
   `ACTION_MANAGE_UNKNOWN_APP_SOURCES`). Notification Access (optional NotificationListenerService
-  used for media sessions / status) and the optional AccessibilityService (lock-screen / shade
-  gestures, no window content) are enabled only by the user in system settings.
+  used for media sessions / status) and the optional AccessibilityService (used for reliable
+  swipe-down notification-shade expansion, lock-screen / shade gestures, no window content) are
+  enabled only by the user in system settings.
 - Every sensitive feature must degrade gracefully when its permission is denied or revoked.
 - Android cloud backup stays disabled (`allowBackup="false"`). User-initiated Backup & Restore via
   Storage Access Framework is the only export/import mechanism.
@@ -99,14 +100,24 @@ The Home screen is one vertical page with three zones:
     refresh TTL, and `mi. Weather` auto-detection as preferred tap target.
   - A clean **`WeatherProvider` interface** allows future local broadcast providers without
     touching UI or ViewModel code.
-- **Native widgets** via a dedicated `AppWidgetHost` (`HOST_ID = 1024`) below/alongside At a
-  Glance: multiple widgets, configurable compact/medium/tall height, long-press remove/settings,
-  full picker + bind + configure flow with leaked-ID cleanup, persisted in DataStore.
+- **Native widgets** via a dedicated `AppWidgetHost` (`HOST_ID = 1024`) in a single transparent
+  **swipeable widget stack** (`HorizontalPager`) between At a Glance and Favorites: one widget per
+  page, no card/black background or extra dead padding, rounded 20 dp clipping, exact dp bounds
+  pushed via `updateAppWidgetSize` + `updateAppWidgetOptions`, subtle pager dots for 2+ widgets and
+  the whole stack hidden (0 dp) when no widgets are configured. Long-press remove sheet, full
+  picker + bind + configure flow with leaked-ID cleanup, persisted order in DataStore and reorder
+  (earlier/later) + remove controls in Settings → Widgets. Global stack height setting
+  `widgetStackHeight`: `COMPACT` 84 dp (default), `MEDIUM` 124 dp, `LARGE` 164 dp.
 
 ### 5.2 Middle — Thumb Zone
 - When idle: frameless **Favorites** apps and folders anchored above the search bar, default
-  40 dp icons in 5 columns, at most two rows with vertical scrolling. Configurable in Settings:
-  icon size (32–56 dp), columns (4/5/6), labels on/off, and icons+labels vs compact pills.
+  40 dp icons in 5 columns, 1 row default or 2 rows via `favoritesRowCount`. Items scroll
+  **horizontally** (`LazyHorizontalGrid`) in fully intact fixed-height rows (icon + optional
+  1-line label + padding) with a tiny overflow indicator; the Home `Column` is height-aware using
+  `BoxWithConstraints` above the search bar + IME so Search bar, Favorites, At a Glance (compact
+  spacing when the IME is open / space is tight) and the clamped Widget Stack never overlap or
+  clip. Configurable in Settings: display mode (icons+labels vs compact pills), icon size
+  (32–56 dp), columns (4/5/6), rows (1/2), labels on/off.
   Folders use a subtle translucent badge around their mini icon grid. Folders open a Material 3
   bottom sheet with quick launch and inline editing. Long-press menus surface native App
   Shortcuts first, then actions (pin/unpin, add to folder, edit aliases, hide app, app info,
@@ -119,17 +130,51 @@ The Home screen is one vertical page with three zones:
     search bar (tap copies to clipboard with localized confirmation).
   - Actions/IME Search launch the top result.
 
-### 5.3 Bottom — Search Bar
+### 5.3 Bottom — Search Bar & Gestures
 - Docked directly above the IME using `WindowInsets.ime` / `imePadding()` together with
   `navigationBarsPadding()` / `systemBarsPadding()`.
 - Must adapt automatically to **any third-party keyboard** (Samsung Keyboard, Gboard, SwiftKey,
   HeliBoard, floating keyboards, etc.) — **no fixed keyboard heights or hardcoded offsets**.
 - Subtle settings icon on the search bar opens Settings.
+- **Vertical swipe gestures on Home root:** downward swipe on idle Home expands the notification
+  shade when the keyboard is hidden (or locked open): `NotificationShadeHelper` first uses
+  `TypewayAccessibilityService.performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)` when enabled,
+  then the statusbar reflection fallback, and otherwise shows a friendly Snackbar with an action
+  deep-linking to the system Gestures/Accessibility settings. Requires `dy > threshold` and
+  `abs(dy) > abs(dx) * 1.3f`, so horizontal swipes on Favorites/widgets never trigger it. While
+  the IME is visible and "Allow hiding keyboard" is ON, downward swipe keeps hiding the IME.
+  Upward swipe on idle Home still opens the A–Z drawer.
+- **A–Z drawer alphabet rail:** full A–Z (+ `#` for digits/symbols) with Polish diacritics
+  folded to base letters via `AToZIndexMapper`; 44 dp standard / 58 dp large touch zone plus 10 dp
+  edge breathing room; zero-slop instant selection on finger-down + continuous scrub; nearest
+  available section snapping for empty letters; CLOCK_TICK haptics on letter changes; floating
+  Material 3 letter preview bubble beside the thumb. Settings: `aToZRailSize` (STANDARD/LARGE)
+  and `aToZRailSide` (RIGHT/LEFT).
 
 ## 6. Keyboard Behavior
 
 - The search bar **auto-focuses and opens the soft keyboard on `ON_RESUME`** (and when returning to
   the Home screen).
+- **System Home button/gesture while Typeway is active:** `MainActivity.onNewIntent` always emits
+  a fresh monotonic `homeResetTick: StateFlow<Long>` (also when returning from Settings / other
+  in-launcher screens). HomeScreen closes every overlay (A–Z drawer, folder sheet, context menus,
+  dialogs, home menu) first. Default action `HomeButtonAction.RESET_AND_SHOW_KEYBOARD` (serialized
+  as legacy `"TOGGLE_KEYBOARD"` for backup compatibility) then unconditionally clears the search
+  query, resets Favorites scroll, requests search focus, calls `keyboardController.show()` and
+  `WindowInsetsControllerCompat.show(ime)` via the Activity callback. Other configured actions
+  (`OPEN_AZ_DRAWER`, `NOTHING`) still close overlays first.
+- **Voluntary support reminder:** `SupportReminderManager` + DataStore (`firstInstallOrUseTimestampMs`
+  initialized once, `supportReminderStage`, `lastSupportReminderShownMs`,
+  `supportReminderNeverShowAgain`), also included in Backup & Restore. Pure
+  `evaluateSupportReminder(nowMs, firstInstallOrUseTimestampMs, supportReminderStage,
+  lastSupportReminderShownMs, neverShowAgain)`: first reminder after 2 days (stage 0 → 1, no
+  checkbox), second after 90 days from first use (stage 1 → 2, with checkbox), then quarterly
+  every 90 days only if never opted out; "Never show again" suppresses all future prompts. Shown
+  only on idle Home (not during onboarding, non-empty query, A–Z drawer or any sheet/dialog),
+  using the warm pastel Support card colors, locale-ordered immediately clickable support buttons
+  (PL Suppi first; EN/other Ko-fi first), a 3-second countdown during which Close is disabled and
+  back/outside dismissal is blocked, and the "Never show again" checkbox only on stage ≥ 1
+  dialogs.
 - Settings toggle: **"Allow hiding keyboard"** (*Pozwól chować klawiaturę*), default **ON**:
   - **ON:** Back gesture or swipe-down dismisses the keyboard; single-tap on the search bar (or
     returning home/resuming the launcher) reopens it. When the keyboard is already hidden, Back
@@ -206,9 +251,12 @@ Backup & Restore. v0.5.0 release hardening adds consistent release signing, R8 r
   `ignoreUnknownKeys = true`, `encodeDefaults = true`).
 - Includes keyboard/search settings (incl. web engine, contacts toggle, files mode + SAF folder
   URIs), home/visual settings (At a Glance, wallpaper dim, favorites display mode/icon size/
-  columns/labels, themed icons), favorites & folders in exact order, custom aliases & hidden apps,
-  provider/app selections (calendar, weather city/coords/mode, clock), and optional usage/frecency
-  stats controlled by an export/import toggle. Device-bound widget IDs are not transferred.
+  columns/rows/labels, `widgetStackHeight`, themed icons, `aToZRailSize`, `aToZRailSide`),
+  favorites & folders in exact order, custom aliases & hidden apps, provider/app selections
+  (calendar, weather city/coords/mode, clock), a `supportReminder` section with the 4 support
+  reminder fields (missing section/fields in older schemaVersion 1 backups default to stage 0 /
+  no opt-out for backward compatibility), and optional usage/frecency stats controlled by an
+  export/import toggle. Device-bound widget IDs are not transferred.
 - Uses Android **Storage Access Framework**: `CreateDocument("application/json")` with default
   name `typeway-backup-YYYY-MM-DD.json`, and `OpenDocument()` accepting `application/json` / `*/*`
   — zero storage permissions.
@@ -247,7 +295,7 @@ Backup & Restore. v0.5.0 release hardening adds consistent release signing, R8 r
   HTTPS hosts only, ZIP magic check), exposes it via `FileProvider` (`cache-path updates/`), and
   launches the package installer with `FLAG_GRANT_READ_URI_PERMISSION | FLAG_ACTIVITY_NEW_TASK`
   after the `canRequestPackageInstalls()` / `ACTION_MANAGE_UNKNOWN_APP_SOURCES` flow.
-- **Version:** `versionCode = 8`, `versionName = "0.7.0"` (Milestone 7).
+- **Version:** `versionCode = 9`, `versionName = "0.8.0"` (Milestone 8).
 - **Serialization dependency:** `kotlinx-serialization-json` (1.8.1) with the Kotlin serialization
   Gradle plugin (same version as Kotlin); used for favorites, widget slots, weather place/cache,
   launch usage/frecency, and app customization (aliases + hidden apps). No Room/KSP plugins.
@@ -289,14 +337,16 @@ gradle testDebugUnitTest assembleDebug
 gradle assembleRelease
 ```
 
-## 10. Current Architecture (Milestone 6)
+## 10. Current Architecture (Milestone 8)
 
 ```
 app/src/main/java/com/typeway/launcher/
 ├── MainActivity.kt              # Single Activity; transparent wallpaper window, CompositionLocal for themed
-│                                # icons, widget host lifecycle, picker dialog, bind/configure flow
+│                                # icons, widget host lifecycle, picker dialog, bind/configure flow,
+│                                # onNewIntent Home reset tick + IME show callback
 ├── LauncherViewModel.kt         # Search (apps+contacts+files), favorites, calendar, weather, widgets,
-│                                # updates, shortcuts, usage/customization, SAF backup export/import
+│                                # updates, shortcuts, usage/customization, SAF backup export/import,
+│                                # support-reminder evaluation
 ├── backup/BackupManager.kt      # @Serializable TypewayBackup (schemaVersion 1), pretty JSON codec, validation
 ├── calendar/                    # CalendarContract repository + pure CalendarEventLogic
 ├── data/
@@ -305,9 +355,11 @@ app/src/main/java/com/typeway/launcher/
 │   ├── UsageRepository.kt       # launchCount / lastLaunch / recent picks + FrecencyCalculator
 │   ├── AppCustomizationRepository.kt # @Serializable aliases/tags + hidden app keys
 │   ├── AppShortcutsRepository.kt # static/dynamic shortcuts via LauncherApps (permission-guarded)
-│   ├── UserSettings.kt / SettingsRepository.kt # all settings incl. contacts/files modes, themed icons, backup apply
+│   ├── SupportReminderManager.kt # pure 2-day / 90-day / quarterly support-reminder schedule
+│   ├── UserSettings.kt / SettingsRepository.kt # all settings incl. contacts/files modes, themed icons,
+│   │                                           # layout/rail/support-reminder fields, backup apply
 ├── SettingsActivity.kt          # Standalone Typeway Settings LAUNCHER activity (onboarding gate, widget flow)
-├── network/SimpleHttpClient.kt  # HttpURLConnection GET + GitHub APK download, User-Agent (0.7.0)
+├── network/SimpleHttpClient.kt  # HttpURLConnection GET + GitHub APK download, User-Agent (0.8.0)
 ├── search/
 │   ├── SearchNormalizer.kt / AppSearchMatcher.kt / FuzzyMatcher.kt
 │   ├── InlineCalculator.kt / WebSearch.kt
@@ -331,19 +383,24 @@ app/src/main/java/com/typeway/launcher/
 ├── security/HiddenAppsAuth.kt   # framework BiometricPrompt + KeyguardManager fallback
 ├── service/
 │   ├── TypewayNotificationListenerService.kt # opt-in Notification Access component
-│   ├── TypewayAccessibilityService.kt        # optional lock-screen / shade gestures (no content)
+│   ├── TypewayAccessibilityService.kt        # optional shade / lock-screen gestures (no content),
+│   │                                         # GLOBAL_ACTION_NOTIFICATIONS expansion
+│   ├── NotificationShadeHelper.kt            # accessibility → statusbar reflection → false fallback
 │   └── AccessibilityStatus.kt                # enabled-service check + settings deep link
 ├── weather/                     # providers, parsers, code mapping, coarse location, mi. Weather detect
-├── widget/                      # LauncherWidgetHost (HOST_ID 1024), catalog, serializable slot models
+├── widget/                      # LauncherWidgetHost (HOST_ID 1024), catalog, serializable slot models,
+│                                # WidgetStackHeight (84/124/164 dp)
 └── ui/
-    ├── HomeScreen.kt            # wallpaper scrim, inline At a Glance + widgets, favorites/search transition,
-    │                            # web pills, calculator card, app/contact/file result groups, sheets, search bar
+    ├── HomeScreen.kt            # wallpaper scrim, height-aware At a Glance + clamped widget stack +
+    │                            # horizontal favorites, swipe-down shade/hide-IME, support reminder dialog
     ├── SettingsScreen.kt        # sections incl. Search & privacy (sources + hidden/aliases/history),
     │                            # Home, Calendar, Weather, Clock, Updates, Backup & restore, About
     ├── components/AppIcon.kt    # LocalThemedIconsEnabled + monochrome-tinted Material You icons
     ├── components/Haptics.kt    # LocalHapticsEnabled + gated TypewayHaptics helper
-    ├── home/                    # AtAGlanceSection (with Now Playing), FavoritesSection, FolderSheet, ContextSheets,
-    │                            # WidgetsSection, UniversalResults, AppDrawerOverlay (A–Z drawer)
+    ├── home/                    # AtAGlanceSection (with Now Playing), FavoritesSection (horizontal 1–2 rows),
+    │                            # FolderSheet, ContextSheets, WidgetsSection (swipeable transparent stack),
+    │                            # UniversalResults, AppDrawerOverlay (instant A–Z rail + letter bubble),
+    │                            # AToZIndexMapper, SupportReminderDialog
     ├── onboarding/OnboardingScreen.kt # skippable 3-step first-run guide
     ├── settings/                # Settings sections incl. Appearance, SupportCard, IconPackPicker, PermissionsStatus,
     │                            # SearchSources, Backup, Home, Calendar, Weather, Clock, Updates, Privacy,
@@ -449,6 +506,21 @@ an earlier one unless explicitly asked.
   actions with zero-permission flashlight torch toggle; secret hidden-apps phrase with optional
   framework BiometricPrompt/device-credential unlock; A–Z recent/most-used top strip, alphabet rail
   and gated haptics; backup/default compatibility and unit tests. `versionCode = 8`.
+- **Milestone 8 — UX Polish & Layout Overhaul (done, v0.8.0):**
+  Reliable swipe-down notification shade expansion (`NotificationShadeHelper` accessibility global
+  action → reflection → friendly Snackbar with deep link); zero-clipping height-aware Home layout
+  with horizontal 1/2-row Favorites + overflow indicator and a transparent swipeable widget stack
+  (`HorizontalPager`, exact dp `updateAppWidgetSize`/`updateAppWidgetOptions`, pager dots,
+  reorder/remove in Settings, `widgetStackHeight` 84/124/164 dp); Home button always closes
+  overlays and default `RESET_AND_SHOW_KEYBOARD` clears search + raises keyboard via focus +
+  `keyboardController` + `WindowInsetsControllerCompat`; responsive A–Z rail (44/58 dp touch zone,
+  10 dp edge breathing, zero-slop instant down+drag, nearest-section snap, floating letter bubble,
+  `aToZRailSize`/`aToZRailSide` settings); voluntary support reminder (`SupportReminderManager`,
+  2-day first prompt, 90-day stage-2 prompt with checkbox, quarterly repeat, 3-second close
+  cooldown, warm Support-card palette, persisted + backed up incl. `neverShowAgain`); backup schema 1
+  extended with new layout/rail/support fields (older backups decode defaults); EN/PL strings,
+  unit tests (`SupportReminderManagerTest`, `AToZIndexMapperTest`, extended `BackupManagerTest`).
+  `versionCode = 9`.
 - **Future work** (only when explicitly requested as a new milestone):
   - Further home-screen/widget enhancements, performance polish, additional gesture customization.
 

@@ -187,18 +187,18 @@
 
     <!-- Widżety -->
     <string name="settings_widgets_title">Widżety</string>
-    <string name="settings_widgets_summary">Hostuj natywne widżety Androida, np. mi. Weather lub Google Calendar, na górze ekranu głównego.</string>
+    <string name="settings_widgets_summary">Hostuj natywne widżety Androida, np. mi. Weather lub Google Calendar, w przesuwanym stosie na ekranie głównym.</string>
     <string name="settings_widgets_empty">Nie dodano jeszcze widżetów. Dotknij „Dodaj widżet”, aby wybrać.</string>
     <string name="settings_add_widget">Dodaj widżet</string>
     <string name="widget_unknown_label">Widżet #%1$d</string>
     <string name="widget_remove">Usuń</string>
-    <string name="widget_height_label">Wysokość widżetu</string>
-    <string name="widget_height_value">%1$s (%2$d dp)</string>
-    <string name="widget_height_compact">Kompaktowy</string>
-    <string name="widget_height_medium">Średni</string>
-    <string name="widget_height_tall">Wysoki</string>
+    <string name="settings_widget_stack_height_title">Wysokość stosu widżetów</string>
+    <string name="settings_widget_stack_height_summary">Wysokość przesuwanego stosu widżetów na pulpicie. Kompaktowy 84 dp, Średni 124 dp, Duży 164 dp.</string>
+    <string name="widget_stack_height_compact">Kompaktowy</string>
+    <string name="widget_stack_height_medium">Średni</string>
+    <string name="widget_stack_height_large">Duży</string>
     <string name="widget_options_title">Opcje widżetu</string>
-    <string name="widget_home_hint">Przytrzymaj widżet na ekranie głównym, aby zmienić jego wysokość lub go usunąć.</string>
+    <string name="widget_home_hint">Przesuń w lewo lub w prawo na pulpicie, aby zmieniać widżety. Przytrzymaj widżet, aby go usunąć.</string>
     <string name="widget_picker_title">Dodaj widżet</string>
     <string name="widget_picker_refresh">Odśwież listę widżetów</string>
     <string name="widget_picker_filter_hint">Filtruj widżety (np. mi. Weather, kalendarz)</string>
@@ -338,6 +338,10 @@
     <string name="settings_favorite_icon_size_summary">Rozmiar ikon aplikacji i folderów w docku ulubionych (32–56 dp).</string>
     <string name="settings_favorite_columns_title">Ikony w rzędzie</string>
     <string name="settings_favorite_columns_summary">Liczba kolumn w docku ikon (4, 5 lub 6).</string>
+    <string name="settings_favorites_rows_title">Liczba rzędów ulubionych</string>
+    <string name="settings_favorites_rows_summary">Wybierz 1 rząd (zalecane przy otwartej klawiaturze) lub 2 rzędy. Ulubione przewijają się poziomo.</string>
+    <string name="favorites_rows_one">1 rząd</string>
+    <string name="favorites_rows_two">2 rzędy</string>
     <string name="settings_show_favorite_labels_title">Pokaż nazwy pod ikonami</string>
     <string name="settings_show_favorite_labels_summary">Pokazuj jednolinijkowe nazwy aplikacji i folderów pod ikonami. Wyłącz, aby uzyskać dock tylko z ikonami.</string>
     <!-- Milestone 6: samodzielne ustawienia, onboarding, karta wsparcia, teraz odtwarzane, paczki ikon, centrum uprawnień -->
@@ -424,8 +428,8 @@
     <string name="settings_clear_search_on_launch_title">Wyczyść wyszukiwanie po otwarciu apki</string>
     <string name="settings_clear_search_on_launch_summary">Czyści pole wyszukiwania po otwarciu aplikacji z wyników. Wyłącz, aby zachować wpisane zapytanie po powrocie.</string>
     <string name="settings_home_button_action_title">Przycisk Home na pulpicie</string>
-    <string name="settings_home_button_action_summary">Co się dzieje po naciśnięciu systemowego przycisku Home, gdy pulpit Typeway jest już otwarty.</string>
-    <string name="home_button_action_toggle_keyboard">Przełącz klawiaturę</string>
+    <string name="settings_home_button_action_summary">Co się dzieje po naciśnięciu systemowego przycisku Home, gdy pulpit Typeway jest już otwarty. Domyślnie czyści wyszukiwanie, zamyka nakładki i wysuwa klawiaturę.</string>
+    <string name="home_button_action_reset_show_keyboard">Wyzeruj wszystko i wysuń klawiaturę</string>
     <string name="home_button_action_open_drawer">Otwórz listę A–Z</string>
     <string name="home_button_action_nothing">Nic</string>
     <string name="apps_drawer_title">Wszystkie aplikacje</string>
@@ -525,4 +529,23 @@
     <string name="a_to_z_strip_off">Wyłączony</string>
     <string name="apps_drawer_recently_installed">Ostatnio zainstalowane</string>
     <string name="apps_drawer_most_used">Najczęściej używane</string>
+
+    <!-- Milestone 8: układ, pasek A–Z, panel powiadomień, dobrowolna prośba o wsparcie -->
+    <string name="settings_a_to_z_rail_size_title">Strefa dotyku paska A–Z</string>
+    <string name="settings_a_to_z_rail_size_summary">Standardowa używa obszaru 44 dp. Powiększona zwiększa litery i poszerza strefę dotyku do 58 dp.</string>
+    <string name="a_to_z_rail_size_standard">Standardowa</string>
+    <string name="a_to_z_rail_size_large">Powiększona</string>
+    <string name="settings_a_to_z_rail_side_title">Strona paska A–Z</string>
+    <string name="settings_a_to_z_rail_side_summary">Umieść pasek liter po prawej (domyślnie) lub po lewej dla lewego kciuka i aby uniknąć gestu Wstecz przy prawej krawędzi.</string>
+    <string name="a_to_z_rail_side_right">Prawa</string>
+    <string name="a_to_z_rail_side_left">Lewa</string>
+
+    <string name="notification_shade_hint">Włącz gesty w Ułatwieniach dostępu, aby rozwijać powiadomienia</string>
+    <string name="notification_shade_hint_action">Otwórz ustawienia gestów</string>
+
+    <string name="support_reminder_title">Podoba Ci się Typeway?</string>
+    <string name="support_reminder_body" formatted="false">Typeway jest w 100% darmowy — bez reklam, subskrypcji i ukrytych opłat. Jeśli ułatwia Ci codzienność, możesz dobrowolnie postawić mi kawę i wesprzeć jego rozwój. Dziękuję!</string>
+    <string name="support_reminder_close">Zamknij</string>
+    <string name="support_reminder_close_countdown">Zamknij (%1$ds)</string>
+    <string name="support_reminder_never_show_again">Nie wyświetlaj nigdy ponownie</string>
 </resources>

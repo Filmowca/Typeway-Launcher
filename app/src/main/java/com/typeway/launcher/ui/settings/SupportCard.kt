@@ -38,15 +38,15 @@ import com.typeway.launcher.data.SupportLinkKind
 import com.typeway.launcher.data.SupportLinks
 import com.typeway.launcher.ui.theme.LocalAppDarkTheme
 
-private val SupportLightSurface = Color(0xFFFFF7CC)
-private val SupportLightBorder = Color(0xFFEBD071)
-private val SupportLightText = Color(0xFF3D2E00)
-private val SupportLightPill = Color(0xFFF1DC8C)
+internal val SupportLightSurface = Color(0xFFFFF7CC)
+internal val SupportLightBorder = Color(0xFFEBD071)
+internal val SupportLightText = Color(0xFF3D2E00)
+internal val SupportLightPill = Color(0xFFF1DC8C)
 
-private val SupportDarkSurface = Color(0xFF342B12)
-private val SupportDarkBorder = Color(0xFF66541F)
-private val SupportDarkText = Color(0xFFFCEEB5)
-private val SupportDarkPill = Color(0xFF4A3D1A)
+internal val SupportDarkSurface = Color(0xFF342B12)
+internal val SupportDarkBorder = Color(0xFF66541F)
+internal val SupportDarkText = Color(0xFFFCEEB5)
+internal val SupportDarkPill = Color(0xFF4A3D1A)
 
 /** Opens a support URL via ACTION_VIEW; missing browsers are handled without crashing. */
 fun openSupportUrl(context: Context, url: String, failureMessage: String) {

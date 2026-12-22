@@ -45,7 +45,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Calculate
@@ -59,12 +58,17 @@ import androidx.compose.material.icons.filled.Shop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -85,8 +89,10 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -97,6 +103,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -111,6 +118,7 @@ import com.typeway.launcher.data.FavoriteItemType
 import com.typeway.launcher.data.FavoritesConfig
 import com.typeway.launcher.data.FavoritesOps
 import com.typeway.launcher.data.HomeButtonAction
+import com.typeway.launcher.data.SupportReminderDecision
 import com.typeway.launcher.data.UserSettings
 import com.typeway.launcher.media.NowPlayingState
 import com.typeway.launcher.search.ContactEntry
@@ -128,6 +136,8 @@ import com.typeway.launcher.search.SystemActionsProvider
 import com.typeway.launcher.search.WebSearch
 import com.typeway.launcher.search.WebSearchEngine
 import com.typeway.launcher.security.rememberHiddenAppsUnlockRequest
+import com.typeway.launcher.service.AccessibilityStatus
+import com.typeway.launcher.service.NotificationShadeHelper
 import com.typeway.launcher.ui.components.AppIcon
 import com.typeway.launcher.ui.components.rememberTypewayHaptics
 import com.typeway.launcher.ui.home.AddToFolderDialog
@@ -143,10 +153,14 @@ import com.typeway.launcher.ui.home.FileSearchResultRow
 import com.typeway.launcher.ui.home.FolderSheet
 import com.typeway.launcher.ui.home.HomeQuickMenuSheet
 import com.typeway.launcher.ui.home.SearchGroupLabel
+import com.typeway.launcher.ui.home.SupportReminderDialog
 import com.typeway.launcher.ui.home.SystemActionResultRow
 import com.typeway.launcher.ui.home.TextInputDialog
+import com.typeway.launcher.ui.home.WIDGET_STACK_INDICATOR_SPACE
+import com.typeway.launcher.ui.home.WeatherWidgetOnlyPrompt
 import com.typeway.launcher.ui.home.WidgetOptionsSheet
-import com.typeway.launcher.ui.home.WidgetsTopArea
+import com.typeway.launcher.ui.home.WidgetStack
+import com.typeway.launcher.ui.home.computeFavoritesLayoutMetrics
 import com.typeway.launcher.ui.system.OverlayBackHandler
 import com.typeway.launcher.ui.theme.LocalHomeOverlayPalette
 import com.typeway.launcher.ui.theme.rememberHomeOverlayPalette
@@ -162,9 +176,10 @@ fun HomeRoute(
     viewModel: LauncherViewModel,
     settings: UserSettings,
     rootOverlayOpen: Boolean,
-    homeResetTick: Int,
+    homeResetTick: Long,
     onAddWidget: (String?) -> Unit,
     modifier: Modifier = Modifier,
+    onShowIme: () -> Unit = {},
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
     val results by viewModel.searchResults.collectAsStateWithLifecycle()
@@ -181,10 +196,10 @@ fun HomeRoute(
     val weatherError by viewModel.weatherError.collectAsStateWithLifecycle()
     val isLaunching by viewModel.isLaunching.collectAsStateWithLifecycle()
     val nowPlaying by viewModel.nowPlaying.collectAsStateWithLifecycle()
-    val homeActionTick by viewModel.homeActionTick.collectAsStateWithLifecycle()
     val flashlightOn by viewModel.flashlightOn.collectAsStateWithLifecycle()
     val hiddenAppsUnlocked by viewModel.hiddenAppsUnlocked.collectAsStateWithLifecycle()
     val aToZTopStripApps by viewModel.aToZTopStripApps.collectAsStateWithLifecycle()
+    val supportReminderDecision by viewModel.supportReminderDecision.collectAsStateWithLifecycle()
     val homeOverlayPalette = rememberHomeOverlayPalette(settings.homeTextColor)
 
     CompositionLocalProvider(LocalHomeOverlayPalette provides homeOverlayPalette) {
@@ -206,12 +221,13 @@ fun HomeRoute(
             weatherError = weatherError,
             isLaunching = isLaunching,
             nowPlaying = nowPlaying,
-            homeActionTick = homeActionTick,
             flashlightOn = flashlightOn,
             hiddenAppsUnlocked = hiddenAppsUnlocked,
             aToZTopStripApps = aToZTopStripApps,
             rootOverlayOpen = rootOverlayOpen,
             homeResetTick = homeResetTick,
+            supportReminderDecision = supportReminderDecision,
+            onShowIme = onShowIme,
             onAddWidget = onAddWidget,
             modifier = modifier,
         )
@@ -247,12 +263,13 @@ fun HomeScreen(
     weatherError: WeatherError?,
     isLaunching: Boolean,
     nowPlaying: NowPlayingState?,
-    homeActionTick: Int,
     flashlightOn: Boolean,
     hiddenAppsUnlocked: Boolean,
     aToZTopStripApps: List<AppEntry>,
     rootOverlayOpen: Boolean,
-    homeResetTick: Int,
+    homeResetTick: Long,
+    supportReminderDecision: SupportReminderDecision?,
+    onShowIme: () -> Unit,
     onAddWidget: (String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -262,6 +279,7 @@ fun HomeScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val currentOnResume by rememberUpdatedState(viewModel::onResume)
+    val currentOnShowIme by rememberUpdatedState(onShowIme)
     val typewayHaptics = rememberTypewayHaptics()
     val imeVisible = WindowInsets.isImeVisible
     val shortcutsState by viewModel.shortcutsState.collectAsStateWithLifecycle()
@@ -273,6 +291,10 @@ fun HomeScreen(
     val flashlightUnavailableMessage = stringResource(R.string.quick_action_flashlight_unavailable)
     val hiddenAuthNoLockMessage = stringResource(R.string.hidden_apps_auth_no_lock)
     val hiddenAuthFailedMessage = stringResource(R.string.hidden_apps_auth_failed)
+    val shadeHintMessage = stringResource(R.string.notification_shade_hint)
+    val shadeHintAction = stringResource(R.string.notification_shade_hint_action)
+    val snackbarHostState = remember { SnackbarHostState() }
+    var resumeTick by remember { mutableIntStateOf(0) }
 
     // --- Overlay state (sheets, dialogs). While any overlay is open we pause keyboard lock. ---
     var folderSheetRequest by remember { mutableStateOf<FolderSheetRequest?>(null) }
@@ -340,37 +362,36 @@ fun HomeScreen(
         }
     }
 
-    // Pressing the system Home button while Typeway is already showing closes any open sheet.
-    LaunchedEffect(homeResetTick) {
-        if (homeResetTick > 0) {
-            clearOverlayStates()
-            showAzDrawer = false
+    fun closeAllOverlays() {
+        clearOverlayStates()
+        showAzDrawer = false
+    }
+
+    fun focusSearchAndRaiseKeyboard(forceSystemIme: Boolean = false) {
+        scope.launch {
+            delay(FOCUS_DELAY_MS)
+            runCatching { focusRequester.requestFocus() }
+            delay(KEYBOARD_DELAY_MS)
+            keyboardController?.show()
+            if (forceSystemIme) {
+                delay(KEYBOARD_DELAY_MS)
+                runCatching { currentOnShowIme() }
+            }
         }
     }
 
-    // Configurable Home-button action while Home is already visible.
-    val currentImeVisible by rememberUpdatedState(imeVisible)
-    LaunchedEffect(homeActionTick) {
-        if (homeActionTick <= 0) return@LaunchedEffect
+    // Every system Home press emits a fresh tick: always close overlays first, then run the
+    // configured action. The default resets the search/query state and raises the keyboard.
+    LaunchedEffect(homeResetTick) {
+        if (homeResetTick <= 0L) return@LaunchedEffect
+        closeAllOverlays()
         when (settings.homeButtonAction) {
-            HomeButtonAction.TOGGLE_KEYBOARD -> {
-                clearOverlayStates()
-                showAzDrawer = false
-                if (currentImeVisible) {
-                    focusManager.clearFocus()
-                    keyboardController?.hide()
-                } else {
-                    scope.launch {
-                        delay(FOCUS_DELAY_MS)
-                        runCatching { focusRequester.requestFocus() }
-                        delay(KEYBOARD_DELAY_MS)
-                        keyboardController?.show()
-                    }
-                }
+            HomeButtonAction.RESET_AND_SHOW_KEYBOARD -> {
+                viewModel.clearQuery()
+                focusSearchAndRaiseKeyboard(forceSystemIme = true)
             }
 
             HomeButtonAction.OPEN_AZ_DRAWER -> {
-                clearOverlayStates()
                 openAppDrawer()
             }
 
@@ -381,12 +402,8 @@ fun HomeScreen(
     // Focus the search bar and raise the IME on every ON_RESUME (including returning from apps).
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         currentOnResume()
-        scope.launch {
-            delay(FOCUS_DELAY_MS)
-            runCatching { focusRequester.requestFocus() }
-            delay(KEYBOARD_DELAY_MS)
-            keyboardController?.show()
-        }
+        resumeTick += 1
+        focusSearchAndRaiseKeyboard()
     }
 
     // First launch, or returning from Settings while the Activity itself never paused.
@@ -443,9 +460,32 @@ fun HomeScreen(
         wasImeVisible = imeVisible
     }
 
-    // "Allow hiding keyboard" ON: downward swipe over launcher content hides the IME.
-    val swipeDownToHideModifier = Modifier.pointerInput(settings.allowHidingKeyboard, imeVisible, anyOverlayOpen) {
-        if (!settings.allowHidingKeyboard || !imeVisible || anyOverlayOpen) return@pointerInput
+    fun tryExpandNotificationShade() {
+        if (NotificationShadeHelper.expandNotifications(context)) return
+        if (snackbarHostState.currentSnackbarData != null) return
+        scope.launch {
+            val result = snackbarHostState.showSnackbar(
+                message = shadeHintMessage,
+                actionLabel = shadeHintAction,
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                AccessibilityStatus.openSettings(context)
+            }
+        }
+    }
+
+    // Downward swipe: hide the IME when allowed (existing M1 behavior); otherwise on idle Home
+    // expand the notification shade. Horizontal swipes on widgets/favorites never trigger it.
+    val swipeDownModifier = Modifier.pointerInput(
+        settings.allowHidingKeyboard,
+        imeVisible,
+        anyOverlayOpen,
+        query.isEmpty(),
+    ) {
+        val hideIme = settings.allowHidingKeyboard && imeVisible
+        val allowShade = query.isEmpty() && !anyOverlayOpen && !hideIme
+        if (!hideIme && !allowShade) return@pointerInput
 
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -453,6 +493,7 @@ fun HomeScreen(
             val startX = down.position.x
             val startY = down.position.y
             val hideThreshold = SWIPE_HIDE_THRESHOLD.toPx()
+            val shadeThreshold = SWIPE_OPEN_SHADE_THRESHOLD.toPx()
 
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -462,10 +503,17 @@ fun HomeScreen(
                 val dx = change.position.x - startX
                 val dy = change.position.y - startY
 
-                if (dy > hideThreshold && dy > abs(dx) * 1.2f) {
-                    focusManager.clearFocus()
-                    keyboardController?.hide()
-                    break
+                if (hideIme) {
+                    if (dy > hideThreshold && dy > abs(dx) * 1.2f) {
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                        break
+                    }
+                } else if (allowShade) {
+                    if (dy > shadeThreshold && dy > abs(dx) * 1.3f) {
+                        tryExpandNotificationShade()
+                        break
+                    }
                 }
                 if (abs(dx) > hideThreshold && abs(dx) > abs(dy)) break
             }
@@ -678,6 +726,16 @@ fun HomeScreen(
             settings.weatherMode == WeatherMode.WIDGET_ONLY
         )
 
+    // Show the voluntary support reminder only on the idle Home screen: never while searching,
+    // while the A–Z drawer / folder / sheet / widget picker is open. One evaluation per idle entry
+    // or app resume avoids re-prompting immediately after dismissal.
+    val idleForSupportReminder = query.isEmpty() && !overlayOpen && !rootOverlayOpen
+    LaunchedEffect(idleForSupportReminder, resumeTick) {
+        if (idleForSupportReminder) {
+            viewModel.evaluateSupportReminder()
+        }
+    }
+
     val openSettingsAction: () -> Unit = {
         focusManager.clearFocus()
         keyboardController?.hide()
@@ -714,11 +772,79 @@ fun HomeScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .imePadding()
-                .then(swipeDownToHideModifier)
+                .then(swipeDownModifier)
                 .then(swipeUpForDrawerModifier),
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val maxTopHeight = (maxHeight * 0.56f).coerceAtLeast(180.dp)
+                val density = LocalDensity.current
+                var searchBarHeightDp by remember { mutableStateOf(72.dp) }
+                val showWidgetPrompt = settings.weatherMode == WeatherMode.WIDGET_ONLY
+                var topHeaderHeightDp by remember {
+                    mutableStateOf(
+                        when {
+                            settings.showAtAGlance -> 108.dp
+                            showWidgetPrompt -> 96.dp
+                            else -> 0.dp
+                        },
+                    )
+                }
+                val hasHeaderContent = settings.showAtAGlance || showWidgetPrompt
+                val effectiveHeaderHeight = if (hasHeaderContent) topHeaderHeightDp else 0.dp
+
+                val favoritesRows = settings.favoritesRowCount.coerceIn(
+                    UserSettings.MIN_FAVORITE_ROWS,
+                    UserSettings.MAX_FAVORITE_ROWS,
+                )
+                val favoritesMetrics = remember(
+                    settings.favoritesDisplayMode,
+                    settings.favoriteIconSizeDp,
+                    settings.favoriteColumns,
+                    settings.showFavoriteLabels,
+                    favoritesRows,
+                    maxWidth,
+                    density,
+                ) {
+                    computeFavoritesLayoutMetrics(
+                        displayMode = settings.favoritesDisplayMode,
+                        iconSize = settings.favoriteIconSizeDp.dp,
+                        columns = settings.favoriteColumns,
+                        showLabels = settings.showFavoriteLabels,
+                        rowCount = favoritesRows,
+                        itemCount = resolvedFavorites.size,
+                        availableWidth = (maxWidth - 24.dp).coerceAtLeast(1.dp),
+                        labelLineHeight = with(density) { 13.sp.toDp() },
+                    )
+                }
+                val favoritesZoneHeight = if (resolvedFavorites.isNotEmpty() && !isSearching) {
+                    favoritesMetrics.totalHeight
+                } else {
+                    0.dp
+                }
+
+                // Height-aware layout: search bar + favorites are always fully rendered; the widget
+                // stack is clamped to the remaining space so nothing is ever clipped or overlapped.
+                val compactTop = imeVisible ||
+                    (maxHeight - searchBarHeightDp - favoritesZoneHeight) < 250.dp
+                val topPadding = if (compactTop) 6.dp else 14.dp
+                val topBottomPadding = if (compactTop) 2.dp else 4.dp
+                val stackSlots = settings.widgets
+                val stackIndicatorSpace = if (stackSlots.size >= 2) WIDGET_STACK_INDICATOR_SPACE else 0.dp
+                val maxTopBudget = (maxHeight - searchBarHeightDp - favoritesZoneHeight).coerceAtLeast(0.dp)
+                val stackGap = if (stackSlots.isNotEmpty() && effectiveHeaderHeight > 0.dp) 8.dp else 0.dp
+                val remainingForStack = (
+                    maxTopBudget - topPadding - topBottomPadding - effectiveHeaderHeight - stackGap
+                    ).coerceAtLeast(0.dp)
+                val desiredStackTotal = settings.widgetStackHeight.heightDp.dp + stackIndicatorSpace
+                val availableStackTotal = minOf(desiredStackTotal, remainingForStack)
+                val minStackVisibleTotal = 44.dp + stackIndicatorSpace
+                val showWidgetStack = stackSlots.isNotEmpty() &&
+                    remainingForStack > 0.dp &&
+                    availableStackTotal >= minStackVisibleTotal
+                val stackPagerHeight = if (showWidgetStack) {
+                    (availableStackTotal - stackIndicatorSpace).coerceAtLeast(0.dp)
+                } else {
+                    0.dp
+                }
 
                 Column(modifier = Modifier.fillMaxSize()) {
                     AnimatedVisibility(
@@ -729,37 +855,54 @@ fun HomeScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(max = maxTopHeight)
-                                .verticalScroll(rememberScrollState())
                                 .padding(horizontal = 20.dp)
-                                .padding(top = 14.dp, bottom = 4.dp),
+                                .padding(top = topPadding, bottom = topBottomPadding),
                         ) {
-                            if (settings.showAtAGlance) {
-                                AtAGlanceSection(
-                                    settings = settings,
-                                    calendarPermissionGranted = calendarPermissionGranted,
-                                    calendarEvents = calendarEvents,
-                                    weather = weather,
-                                    weatherLoading = weatherLoading,
-                                    weatherError = weatherError,
-                                    onClockClick = viewModel::openClockApp,
-                                    onCalendarClick = { millis -> viewModel.openCalendarApp(millis) },
-                                    onWeatherClick = viewModel::openWeatherApp,
-                                    onWeatherRefresh = viewModel::refreshWeatherNow,
-                                    onWeatherSettingsClick = openSettingsAction,
-                                    nowPlaying = if (settings.nowPlayingEnabled) nowPlaying else null,
-                                    onNowPlayingOpen = viewModel::openNowPlayingPlayer,
-                                    onNowPlayingPrevious = viewModel::nowPlayingPrevious,
-                                    onNowPlayingToggle = viewModel::nowPlayingToggle,
-                                    onNowPlayingNext = viewModel::nowPlayingNext,
-                                )
+                            if (hasHeaderContent) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .onSizeChanged { size ->
+                                            topHeaderHeightDp = with(density) { size.height.toDp() }
+                                        },
+                                ) {
+                                    if (settings.showAtAGlance) {
+                                        AtAGlanceSection(
+                                            settings = settings,
+                                            calendarPermissionGranted = calendarPermissionGranted,
+                                            calendarEvents = calendarEvents,
+                                            weather = weather,
+                                            weatherLoading = weatherLoading,
+                                            weatherError = weatherError,
+                                            onClockClick = viewModel::openClockApp,
+                                            onCalendarClick = { millis -> viewModel.openCalendarApp(millis) },
+                                            onWeatherClick = viewModel::openWeatherApp,
+                                            onWeatherRefresh = viewModel::refreshWeatherNow,
+                                            onWeatherSettingsClick = openSettingsAction,
+                                            nowPlaying = if (settings.nowPlayingEnabled) nowPlaying else null,
+                                            onNowPlayingOpen = viewModel::openNowPlayingPlayer,
+                                            onNowPlayingPrevious = viewModel::nowPlayingPrevious,
+                                            onNowPlayingToggle = viewModel::nowPlayingToggle,
+                                            onNowPlayingNext = viewModel::nowPlayingNext,
+                                            compact = compactTop,
+                                        )
+                                    }
+                                    if (showWidgetPrompt) {
+                                        WeatherWidgetOnlyPrompt(
+                                            onAddWidget = openWidgetPickerFromHome,
+                                            compact = compactTop,
+                                        )
+                                    }
+                                }
                             }
-                            if (settings.widgets.isNotEmpty() || settings.weatherMode == WeatherMode.WIDGET_ONLY) {
-                                WidgetsTopArea(
-                                    slots = settings.widgets,
-                                    weatherMode = settings.weatherMode,
+                            if (showWidgetStack) {
+                                if (hasHeaderContent) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                }
+                                WidgetStack(
+                                    slots = stackSlots,
+                                    pagerHeight = stackPagerHeight,
                                     widgetHost = viewModel.widgetHost,
-                                    onAddWidget = openWidgetPickerFromHome,
                                     onLongPressWidget = { slot ->
                                         prepareOverlay()
                                         widgetOptionsId = slot.appWidgetId
@@ -823,7 +966,9 @@ fun HomeScreen(
                                 displayMode = settings.favoritesDisplayMode,
                                 iconSize = settings.favoriteIconSizeDp.dp,
                                 columns = settings.favoriteColumns,
+                                rowCount = favoritesRows,
                                 showLabels = settings.showFavoriteLabels,
+                                resetTick = homeResetTick,
                                 onLaunchApp = { app -> viewModel.launchApp(app) },
                                 onOpenFolder = { folderItem ->
                                     typewayHaptics.contextClick()
@@ -842,30 +987,33 @@ fun HomeScreen(
                         }
                     }
 
-                    SearchBar(
-                        query = query,
-                        onQueryChange = viewModel::onQueryChange,
-                        onSearchAction = { executeTopSearchResult() },
-                        onClear = {
-                            viewModel.clearQuery()
-                            runCatching { focusRequester.requestFocus() }
-                            keyboardController?.show()
-                        },
-                        onSettingsClick = openSettingsAction,
-                        onAppsClick = { openAppDrawer() },
-                        onSearchBarTap = {
-                            scope.launch {
-                                runCatching { focusRequester.requestFocus() }
-                                delay(KEYBOARD_DELAY_MS)
-                                keyboardController?.show()
-                            }
-                        },
-                        focusRequester = focusRequester,
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .padding(top = 6.dp, bottom = 10.dp),
-                    )
+                            .onSizeChanged { size ->
+                                searchBarHeightDp = with(density) { size.height.toDp() }
+                            },
+                    ) {
+                        SearchBar(
+                            query = query,
+                            onQueryChange = viewModel::onQueryChange,
+                            onSearchAction = { executeTopSearchResult() },
+                            onClear = {
+                                viewModel.clearQuery()
+                                focusSearchAndRaiseKeyboard()
+                            },
+                            onSettingsClick = openSettingsAction,
+                            onAppsClick = { openAppDrawer() },
+                            onSearchBarTap = {
+                                focusSearchAndRaiseKeyboard()
+                            },
+                            focusRequester = focusRequester,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .padding(top = 6.dp, bottom = 10.dp),
+                        )
+                    }
                 }
             }
         }
@@ -875,11 +1023,31 @@ fun HomeScreen(
                 apps = drawerApps,
                 topStripApps = aToZTopStripApps,
                 topStripMode = settings.aToZTopStripMode,
+                railSize = settings.aToZRailSize,
+                railSide = settings.aToZRailSide,
                 onLaunchApp = { app ->
                     showAzDrawer = false
                     viewModel.launchApp(app)
                 },
                 onClose = { closeDrawerAndRestoreKeyboard() },
+            )
+        }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 84.dp),
+        )
+
+        val activeReminder = supportReminderDecision
+        if (activeReminder != null && idleForSupportReminder) {
+            SupportReminderDialog(
+                showNeverShowAgain = activeReminder.showNeverShowAgain,
+                onClose = { neverShowAgain -> viewModel.completeSupportReminder(neverShowAgain) },
+                onSupportClicked = { neverShowAgain -> viewModel.completeSupportReminder(neverShowAgain) },
             )
         }
     }
@@ -1136,8 +1304,6 @@ fun HomeScreen(
             LaunchedEffect(activeWidgetId) { widgetOptionsId = null }
         } else {
             WidgetOptionsSheet(
-                slot = slot,
-                onHeightChange = { height -> viewModel.updateWidgetHeight(activeWidgetId, height) },
                 onRemove = {
                     viewModel.removeWidgetSlot(activeWidgetId)
                     closeOverlayAndRestoreKeyboard()
@@ -1833,4 +1999,5 @@ private const val FOCUS_DELAY_MS = 90L
 private const val KEYBOARD_DELAY_MS = 60L
 private const val QUICK_ACTION_RESULT_LIMIT = 4
 private val SWIPE_HIDE_THRESHOLD = 56.dp
+private val SWIPE_OPEN_SHADE_THRESHOLD = 64.dp
 private val SWIPE_OPEN_DRAWER_THRESHOLD = 64.dp

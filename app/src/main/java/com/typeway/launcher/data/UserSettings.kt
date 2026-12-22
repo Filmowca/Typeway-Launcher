@@ -5,6 +5,8 @@ import com.typeway.launcher.search.WebSearchEngine
 import com.typeway.launcher.weather.WeatherMode
 import com.typeway.launcher.weather.WeatherPlace
 import com.typeway.launcher.widget.WidgetSlot
+import com.typeway.launcher.widget.WidgetStackHeight
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** How pinned Favorites & Folders are rendered in the idle thumb zone. */
@@ -14,10 +16,15 @@ enum class FavoritesDisplayMode {
     COMPACT_PILLS,
 }
 
-/** Action performed when pressing the system Home button while Typeway Home is already visible. */
+/**
+ * Action performed when pressing the system Home button while Typeway Home is already visible.
+ * [RESET_AND_SHOW_KEYBOARD] serializes as the legacy "TOGGLE_KEYBOARD" name so older backups keep
+ * decoding cleanly while the new default always clears search/overlays and raises the keyboard.
+ */
 @Serializable
 enum class HomeButtonAction {
-    TOGGLE_KEYBOARD,
+    @SerialName("TOGGLE_KEYBOARD")
+    RESET_AND_SHOW_KEYBOARD,
     OPEN_AZ_DRAWER,
     NOTHING,
 }
@@ -71,6 +78,20 @@ enum class AToZTopStripMode {
     OFF,
 }
 
+/** Touch target width / letter size of the A–Z alphabet rail. */
+@Serializable
+enum class AToZRailSize {
+    STANDARD,
+    LARGE,
+}
+
+/** Which edge of the A–Z drawer hosts the alphabet rail. */
+@Serializable
+enum class AToZRailSide {
+    RIGHT,
+    LEFT,
+}
+
 /**
  * Persistent user settings stored in Preferences DataStore.
  *
@@ -84,7 +105,7 @@ data class UserSettings(
     val allowHidingKeyboard: Boolean = true,
     val autoLaunchSingleMatch: Boolean = false,
     val clearSearchOnAppLaunch: Boolean = true,
-    val homeButtonAction: HomeButtonAction = HomeButtonAction.TOGGLE_KEYBOARD,
+    val homeButtonAction: HomeButtonAction = HomeButtonAction.RESET_AND_SHOW_KEYBOARD,
     val hideKeyboardOnAllApps: Boolean = true,
     val hideKeyboardOnScroll: Boolean = true,
     val enterLaunchesTopResult: Boolean = true,
@@ -96,9 +117,13 @@ data class UserSettings(
     val filesSearchMode: FilesSearchMode = FilesSearchMode.OFF,
     val filesFolderUris: Set<String> = emptySet(),
 
-    // First-run onboarding & support card
+    // First-run onboarding, support card & voluntary support reminder
     val onboardingCompleted: Boolean = false,
     val supportCardCollapsed: Boolean = false,
+    val firstInstallOrUseTimestampMs: Long = 0L,
+    val supportReminderStage: Int = 0,
+    val lastSupportReminderShownMs: Long = 0L,
+    val supportReminderNeverShowAgain: Boolean = false,
 
     // Appearance & theme
     val appThemeMode: AppThemeMode = AppThemeMode.SYSTEM,
@@ -113,14 +138,18 @@ data class UserSettings(
     val atAGlanceAlignment: AtAGlanceAlignment = AtAGlanceAlignment.START,
     val clockFontWeight: ClockFontWeightOption = ClockFontWeightOption.REGULAR,
     val aToZTopStripMode: AToZTopStripMode = AToZTopStripMode.RECENTLY_INSTALLED,
+    val aToZRailSize: AToZRailSize = AToZRailSize.STANDARD,
+    val aToZRailSide: AToZRailSide = AToZRailSide.RIGHT,
     val wallpaperScrimAlpha: Float = DEFAULT_WALLPAPER_SCRIM_ALPHA,
     val favoritesDisplayMode: FavoritesDisplayMode = FavoritesDisplayMode.ICONS_WITH_LABELS,
     val favoriteIconSizeDp: Int = DEFAULT_FAVORITE_ICON_SIZE_DP,
     val favoriteColumns: Int = DEFAULT_FAVORITE_COLUMNS,
+    val favoritesRowCount: Int = DEFAULT_FAVORITE_ROWS,
     val showFavoriteLabels: Boolean = true,
     val themedIconsEnabled: Boolean = false,
     val iconPackPackage: String? = null,
     val widgets: List<WidgetSlot> = emptyList(),
+    val widgetStackHeight: WidgetStackHeight = WidgetStackHeight.COMPACT,
 
     // Calendar (opt-in)
     val calendarEnabled: Boolean = false,
@@ -147,6 +176,9 @@ data class UserSettings(
         const val DEFAULT_FAVORITE_COLUMNS = 5
         const val MIN_FAVORITE_COLUMNS = 4
         const val MAX_FAVORITE_COLUMNS = 6
+        const val DEFAULT_FAVORITE_ROWS = 1
+        const val MIN_FAVORITE_ROWS = 1
+        const val MAX_FAVORITE_ROWS = 2
         const val DEFAULT_HIDDEN_APPS_SECRET_PHRASE = "#tajne"
     }
 }

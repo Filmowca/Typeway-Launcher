@@ -34,6 +34,8 @@ import com.typeway.launcher.data.FavoritesConfig
 import com.typeway.launcher.data.FavoritesOps
 import com.typeway.launcher.data.FavoritesRepository
 import com.typeway.launcher.data.FavoritesDisplayMode
+import com.typeway.launcher.data.AToZRailSide
+import com.typeway.launcher.data.AToZRailSize
 import com.typeway.launcher.data.AToZTopStripMode
 import com.typeway.launcher.data.AppThemeMode
 import com.typeway.launcher.data.AtAGlanceAlignment
@@ -44,6 +46,8 @@ import com.typeway.launcher.data.HomeTextColor
 import com.typeway.launcher.data.HomeButtonAction
 import com.typeway.launcher.data.SettingsRepository
 import com.typeway.launcher.data.ShortcutsUiState
+import com.typeway.launcher.data.SupportReminderDecision
+import com.typeway.launcher.data.SupportReminderManager
 import com.typeway.launcher.data.UsageData
 import com.typeway.launcher.data.UsageRepository
 import com.typeway.launcher.data.UserSettings
@@ -86,6 +90,7 @@ import com.typeway.launcher.widget.LauncherWidgetHost
 import com.typeway.launcher.widget.WidgetCatalog
 import com.typeway.launcher.widget.WidgetHeight
 import com.typeway.launcher.widget.WidgetProviderEntry
+import com.typeway.launcher.widget.WidgetStackHeight
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -162,12 +167,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _isLaunching = MutableStateFlow(false)
     val isLaunching: StateFlow<Boolean> = _isLaunching.asStateFlow()
 
-    private val _homeResetTick = MutableStateFlow(0)
-    val homeResetTick: StateFlow<Int> = _homeResetTick.asStateFlow()
+    /** Monotonic event emitted on every system Home press (Home intent / returning Home). */
+    private val _homeResetTick = MutableStateFlow(0L)
+    val homeResetTick: StateFlow<Long> = _homeResetTick.asStateFlow()
 
-    /** Incremented when the system Home button is pressed while Home is already visible. */
-    private val _homeActionTick = MutableStateFlow(0)
-    val homeActionTick: StateFlow<Int> = _homeActionTick.asStateFlow()
+    /** Pending voluntary support reminder to display on the idle Home screen, if any. */
+    private val _supportReminderDecision = MutableStateFlow<SupportReminderDecision?>(null)
+    val supportReminderDecision: StateFlow<SupportReminderDecision?> =
+        _supportReminderDecision.asStateFlow()
 
     /** null while the persisted onboarding gate is loading; true = show first-run guide. */
     private val _onboardingGate = MutableStateFlow<Boolean?>(null)
@@ -425,6 +432,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private var pendingUpdateAssetName: String? = null
 
     init {
+        // Persist the first-use timestamp once so the voluntary support reminder schedule is stable.
+        viewModelScope.launch { settingsRepository.ensureFirstUseTimestamp() }
+
         // Resolve the selected external icon pack whenever the persisted preference changes.
         viewModelScope.launch {
             settingsRepository.settings
@@ -627,6 +637,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun openSettings() {
         _query.value = ""
         _hiddenAppsUnlocked.value = false
+        _supportReminderDecision.value = null
         _screen.value = LauncherScreen.Settings
     }
 
@@ -651,19 +662,52 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     /**
-     * Handles the system Home intent: when another in-launcher screen is open, return to Home.
-     * When Home is already visible, signal HomeScreen to run the configured Home button action
-     * (toggle keyboard / open A–Z drawer / nothing).
+     * Handles the system Home intent: returns to Home from other in-launcher screens and always
+     * emits a fresh monotonic reset event so HomeScreen can clear overlays, reset the query and
+     * run the configured Home-button action (default: reset everything & show keyboard).
      */
     fun handleHomeIntent() {
         if (_onboardingGate.value != false) return
-        if (_screen.value == LauncherScreen.Home) {
-            _homeActionTick.value += 1
-        } else {
+        if (_screen.value != LauncherScreen.Home) {
             _query.value = ""
             _hiddenAppsUnlocked.value = false
             _screen.value = LauncherScreen.Home
-            _homeResetTick.value += 1
+        }
+        _supportReminderDecision.value = null
+        _homeResetTick.value += 1L
+    }
+
+    // --- Voluntary support reminder --------------------------------------------------------
+
+    /** Evaluates the reminder schedule; call only when the idle Home screen is visible. */
+    fun evaluateSupportReminder(nowMs: Long = System.currentTimeMillis()) {
+        viewModelScope.launch {
+            settingsRepository.ensureFirstUseTimestamp(nowMs)
+            if (_onboardingGate.value != false || _screen.value != LauncherScreen.Home) return@launch
+            val current = settingsRepository.settings.first()
+            val decision = SupportReminderManager.evaluateSupportReminder(
+                nowMs = nowMs,
+                firstInstallOrUseTimestampMs = current.firstInstallOrUseTimestampMs,
+                supportReminderStage = current.supportReminderStage,
+                lastSupportReminderShownMs = current.lastSupportReminderShownMs,
+                neverShowAgain = current.supportReminderNeverShowAgain,
+            )
+            if (decision.shouldShow) {
+                _supportReminderDecision.value = decision
+            }
+        }
+    }
+
+    /** Saves the reminder outcome once and dismisses the dialog. */
+    fun completeSupportReminder(neverShowAgain: Boolean) {
+        val decision = _supportReminderDecision.value ?: return
+        _supportReminderDecision.value = null
+        viewModelScope.launch {
+            settingsRepository.recordSupportReminderShown(
+                targetStage = decision.targetStage,
+                shownAtMs = System.currentTimeMillis(),
+                neverShowAgain = neverShowAgain && decision.showNeverShowAgain,
+            )
         }
     }
 
@@ -691,6 +735,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setFavoriteColumns(columns: Int) {
         viewModelScope.launch { settingsRepository.setFavoriteColumns(columns) }
+    }
+
+    fun setFavoritesRowCount(rows: Int) {
+        viewModelScope.launch { settingsRepository.setFavoritesRowCount(rows) }
+    }
+
+    fun setWidgetStackHeight(height: WidgetStackHeight) {
+        viewModelScope.launch { settingsRepository.setWidgetStackHeight(height) }
     }
 
     fun setShowFavoriteLabels(show: Boolean) {
@@ -765,6 +817,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { settingsRepository.setAToZTopStripMode(mode) }
     }
 
+    fun setAToZRailSize(size: AToZRailSize) {
+        viewModelScope.launch { settingsRepository.setAToZRailSize(size) }
+    }
+
+    fun setAToZRailSide(side: AToZRailSide) {
+        viewModelScope.launch { settingsRepository.setAToZRailSide(side) }
+    }
+
+    fun moveWidgetSlot(appWidgetId: Int, delta: Int) {
+        viewModelScope.launch { settingsRepository.moveWidgetSlot(appWidgetId, delta) }
+    }
+
 
     fun setSupportCardCollapsed(collapsed: Boolean) {
         viewModelScope.launch { settingsRepository.setSupportCardCollapsed(collapsed) }
@@ -799,6 +863,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun restartOnboarding() {
         _onboardingGate.value = true
         _screen.value = LauncherScreen.Home
+        _supportReminderDecision.value = null
         viewModelScope.launch { settingsRepository.setOnboardingCompleted(false) }
     }
 
@@ -1627,6 +1692,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             }
             _backupState.value = outcome
             if (outcome == BackupUiState.Imported) {
+                _supportReminderDecision.value = null
+                settingsRepository.ensureFirstUseTimestamp()
                 refreshCalendarOnResume()
                 refreshContacts(force = true)
                 refreshFiles(force = true)
@@ -1727,7 +1794,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         const val AUTO_LAUNCH_DEBOUNCE_MS = 320L
         const val LAUNCH_GUARD_MS = 1_200L
         const val WEATHER_CACHE_TTL_MS = 30L * 60L * 1000L
-        const val FALLBACK_VERSION_NAME = "0.7.0"
+        const val FALLBACK_VERSION_NAME = "0.8.0"
         const val CONTACT_RESULT_LIMIT = 4
         const val FILE_RESULT_LIMIT = 5
         const val TOP_STRIP_LIMIT = 5

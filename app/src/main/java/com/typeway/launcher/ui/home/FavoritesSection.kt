@@ -7,18 +7,21 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
@@ -27,29 +30,32 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.typeway.launcher.R
 import com.typeway.launcher.data.AppEntry
 import com.typeway.launcher.data.FavoriteFolder
 import com.typeway.launcher.data.FavoritesDisplayMode
+import com.typeway.launcher.data.UserSettings
 import com.typeway.launcher.ui.components.AppIcon
 import com.typeway.launcher.ui.components.LocalHapticsEnabled
 import com.typeway.launcher.ui.theme.LocalHomeOverlayPalette
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /** Resolved pinned item ready for display (missing/uninstalled apps are omitted). */
 sealed interface FavoriteDisplayItem {
@@ -68,9 +74,82 @@ sealed interface FavoriteDisplayItem {
 }
 
 /**
+ * Exact layout metrics shared by HomeScreen's height budget and [FavoritesIdleZone].
+ * Every visible row has a fixed, intact height (icon + optional single-line label + padding) so
+ * favorites can never be clipped behind the search bar.
+ */
+data class FavoritesLayoutMetrics(
+    val rows: Int,
+    val visibleColumns: Int,
+    val cellWidth: Dp,
+    val cellHeight: Dp,
+    val horizontalSpacing: Dp,
+    val verticalSpacing: Dp,
+    val gridHeight: Dp,
+    val hasOverflow: Boolean,
+    val indicatorSpace: Dp,
+    val totalHeight: Dp,
+)
+
+fun computeFavoritesLayoutMetrics(
+    displayMode: FavoritesDisplayMode,
+    iconSize: Dp,
+    columns: Int,
+    showLabels: Boolean,
+    rowCount: Int,
+    itemCount: Int,
+    availableWidth: Dp,
+    labelLineHeight: Dp,
+): FavoritesLayoutMetrics {
+    val rows = rowCount.coerceIn(UserSettings.MIN_FAVORITE_ROWS, UserSettings.MAX_FAVORITE_ROWS)
+    val visibleColumns = when (displayMode) {
+        FavoritesDisplayMode.ICONS_WITH_LABELS -> columns.coerceIn(
+            UserSettings.MIN_FAVORITE_COLUMNS,
+            UserSettings.MAX_FAVORITE_COLUMNS,
+        )
+        FavoritesDisplayMode.COMPACT_PILLS -> 2
+    }
+    val horizontalSpacing = when (displayMode) {
+        FavoritesDisplayMode.ICONS_WITH_LABELS -> 2.dp
+        FavoritesDisplayMode.COMPACT_PILLS -> 8.dp
+    }
+    val verticalSpacing = when (displayMode) {
+        FavoritesDisplayMode.ICONS_WITH_LABELS -> 4.dp
+        FavoritesDisplayMode.COMPACT_PILLS -> 8.dp
+    }
+    val cellHeight = when (displayMode) {
+        FavoritesDisplayMode.ICONS_WITH_LABELS -> {
+            // 6 dp top + 6 dp bottom padding + icon (+ 4 dp spacer + label line height).
+            val base = iconSize + 12.dp
+            if (showLabels) base + 4.dp + labelLineHeight else base
+        }
+        FavoritesDisplayMode.COMPACT_PILLS -> 48.dp
+    }
+    val cellWidth = ((availableWidth - horizontalSpacing * (visibleColumns - 1)) / visibleColumns)
+        .coerceAtLeast(44.dp)
+    val gridHeight = cellHeight * rows + verticalSpacing * (rows - 1)
+    val hasOverflow = itemCount > visibleColumns * rows
+    // Indicator = 4 dp top gap + 2 dp track; 4 dp bottom padding is added separately below.
+    val indicatorSpace = if (hasOverflow) 6.dp else 0.dp
+    return FavoritesLayoutMetrics(
+        rows = rows,
+        visibleColumns = visibleColumns,
+        cellWidth = cellWidth,
+        cellHeight = cellHeight,
+        horizontalSpacing = horizontalSpacing,
+        verticalSpacing = verticalSpacing,
+        gridHeight = gridHeight,
+        hasOverflow = hasOverflow,
+        indicatorSpace = indicatorSpace,
+        totalHeight = gridHeight + 4.dp + indicatorSpace,
+    )
+}
+
+/**
  * Idle thumb zone: frameless Favorites & Folders floating directly over the wallpaper above the
  * search bar. Only folders use a subtle translucent badge around their mini icon grid.
- * At most two rows are visible; extra items scroll vertically.
+ * Items scroll horizontally in 1 or 2 fully visible rows; a tiny indicator appears when more
+ * favorites exist than fit on one screen width.
  */
 @Composable
 fun FavoritesIdleZone(
@@ -78,42 +157,76 @@ fun FavoritesIdleZone(
     displayMode: FavoritesDisplayMode,
     iconSize: Dp,
     columns: Int,
+    rowCount: Int,
     showLabels: Boolean,
     onLaunchApp: (AppEntry) -> Unit,
     onOpenFolder: (FavoriteDisplayItem.Folder) -> Unit,
     onLongPressApp: (FavoriteDisplayItem.App) -> Unit,
     onLongPressFolder: (FavoriteDisplayItem.Folder) -> Unit,
     modifier: Modifier = Modifier,
+    resetTick: Long = 0L,
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 12.dp)
-            .padding(bottom = 4.dp),
+    BoxWithConstraints(
+        modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.BottomCenter,
     ) {
         if (items.isEmpty()) {
             EmptyFavoritesHint(modifier = Modifier.align(Alignment.Center))
         } else {
-            when (displayMode) {
-                FavoritesDisplayMode.ICONS_WITH_LABELS -> FavoritesIconGrid(
-                    items = items,
-                    iconSize = iconSize,
-                    columns = columns.coerceIn(4, 6),
-                    showLabels = showLabels,
-                    onLaunchApp = onLaunchApp,
-                    onOpenFolder = onOpenFolder,
-                    onLongPressApp = onLongPressApp,
-                    onLongPressFolder = onLongPressFolder,
-                )
+            val density = LocalDensity.current
+            val metrics = computeFavoritesLayoutMetrics(
+                displayMode = displayMode,
+                iconSize = iconSize,
+                columns = columns,
+                showLabels = showLabels,
+                rowCount = rowCount,
+                itemCount = items.size,
+                availableWidth = (maxWidth - 24.dp).coerceAtLeast(1.dp),
+                labelLineHeight = with(density) { 13.sp.toDp() },
+            )
+            val gridState = rememberLazyGridState()
+            LaunchedEffect(resetTick) {
+                if (resetTick > 0L) {
+                    gridState.scrollToItem(0)
+                }
+            }
 
-                FavoritesDisplayMode.COMPACT_PILLS -> FavoritesPillGrid(
-                    items = items,
-                    onLaunchApp = onLaunchApp,
-                    onOpenFolder = onOpenFolder,
-                    onLongPressApp = onLongPressApp,
-                    onLongPressFolder = onLongPressFolder,
-                )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                when (displayMode) {
+                    FavoritesDisplayMode.ICONS_WITH_LABELS -> FavoritesIconGrid(
+                        items = items,
+                        metrics = metrics,
+                        iconSize = iconSize,
+                        showLabels = showLabels,
+                        gridState = gridState,
+                        onLaunchApp = onLaunchApp,
+                        onOpenFolder = onOpenFolder,
+                        onLongPressApp = onLongPressApp,
+                        onLongPressFolder = onLongPressFolder,
+                    )
+
+                    FavoritesDisplayMode.COMPACT_PILLS -> FavoritesPillGrid(
+                        items = items,
+                        metrics = metrics,
+                        gridState = gridState,
+                        onLaunchApp = onLaunchApp,
+                        onOpenFolder = onOpenFolder,
+                        onLongPressApp = onLongPressApp,
+                        onLongPressFolder = onLongPressFolder,
+                    )
+                }
+
+                if (metrics.hasOverflow) {
+                    FavoritesScrollIndicator(
+                        itemsCount = items.size,
+                        metrics = metrics,
+                        gridState = gridState,
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
             }
         }
     }
@@ -147,38 +260,79 @@ private fun EmptyFavoritesHint(modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun FavoritesScrollIndicator(
+    itemsCount: Int,
+    metrics: FavoritesLayoutMetrics,
+    gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
+) {
+    val palette = LocalHomeOverlayPalette.current
+    val density = LocalDensity.current
+    val totalColumns = ceil(itemsCount / metrics.rows.toFloat()).toInt().coerceAtLeast(1)
+    val visibleColumns = metrics.visibleColumns.coerceAtLeast(1)
+    val cellStepPx = with(density) {
+        (metrics.cellWidth + metrics.horizontalSpacing).coerceAtLeast(1.dp).toPx()
+    }
+    val maxFirstColumn = (totalColumns - visibleColumns).coerceAtLeast(1)
+    val trackWidth = 64.dp
+    val thumbFraction = (visibleColumns.toFloat() / totalColumns).coerceIn(0.18f, 1f)
+    val thumbWidth = trackWidth * thumbFraction
+    val trackWidthPx = with(density) { trackWidth.toPx() }
+    val thumbWidthPx = with(density) { thumbWidth.toPx() }
+    val maxThumbOffsetPx = (trackWidthPx - thumbWidthPx).coerceAtLeast(0f)
+
+    Box(
+        modifier = Modifier
+            .padding(top = 4.dp)
+            .size(width = trackWidth, height = 2.dp)
+            .clip(RoundedCornerShape(50))
+            .background(palette.textColor.copy(alpha = 0.25f)),
+    ) {
+        Box(
+            modifier = Modifier
+                // Scroll position is read in the layout phase so scrolling never recomposes the dock.
+                .offset {
+                    val firstColumn = gridState.firstVisibleItemIndex / metrics.rows
+                    val partial = (gridState.firstVisibleItemScrollOffset / cellStepPx).coerceIn(0f, 1f)
+                    val progress = ((firstColumn + partial) / maxFirstColumn).coerceIn(0f, 1f)
+                    IntOffset((maxThumbOffsetPx * progress).roundToInt(), 0)
+                }
+                .size(width = thumbWidth, height = 2.dp)
+                .clip(RoundedCornerShape(50))
+                .background(palette.textColor.copy(alpha = 0.78f)),
+        )
+    }
+}
+
+@Composable
 private fun FavoritesIconGrid(
     items: List<FavoriteDisplayItem>,
+    metrics: FavoritesLayoutMetrics,
     iconSize: Dp,
-    columns: Int,
     showLabels: Boolean,
+    gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
     onLaunchApp: (AppEntry) -> Unit,
     onOpenFolder: (FavoriteDisplayItem.Folder) -> Unit,
     onLongPressApp: (FavoriteDisplayItem.App) -> Unit,
     onLongPressFolder: (FavoriteDisplayItem.Folder) -> Unit,
 ) {
-    val spacing = 4.dp
-    val cellHeight = if (showLabels) iconSize + 38.dp else iconSize + 16.dp
-    val rows = ceil(items.size / columns.toFloat()).toInt().coerceAtLeast(1)
-    val visibleRows = rows.coerceAtMost(2)
-    val gridHeight = cellHeight * visibleRows.toFloat() + spacing * (visibleRows - 1).toFloat()
-
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(columns),
+    LazyHorizontalGrid(
+        rows = GridCells.Fixed(metrics.rows),
+        state = gridState,
         modifier = Modifier
             .fillMaxWidth()
-            .height(gridHeight),
-        verticalArrangement = Arrangement.spacedBy(spacing),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        userScrollEnabled = rows > 2,
+            .height(metrics.gridHeight)
+            .padding(horizontal = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(metrics.verticalSpacing),
+        horizontalArrangement = Arrangement.spacedBy(metrics.horizontalSpacing),
     ) {
         items(items = items, key = { it.itemId }) { item ->
             when (item) {
                 is FavoriteDisplayItem.App -> FavoriteAppCell(
                     item = item,
                     iconSize = iconSize,
+                    cellWidth = metrics.cellWidth,
+                    cellHeight = metrics.cellHeight,
                     showLabel = showLabels,
-                    cellHeight = cellHeight,
                     onClick = { onLaunchApp(item.app) },
                     onLongClick = { onLongPressApp(item) },
                 )
@@ -186,8 +340,9 @@ private fun FavoritesIconGrid(
                 is FavoriteDisplayItem.Folder -> FavoriteFolderCell(
                     item = item,
                     iconSize = iconSize,
+                    cellWidth = metrics.cellWidth,
+                    cellHeight = metrics.cellHeight,
                     showLabel = showLabels,
-                    cellHeight = cellHeight,
                     onClick = { onOpenFolder(item) },
                     onLongClick = { onLongPressFolder(item) },
                 )
@@ -201,8 +356,9 @@ private fun FavoritesIconGrid(
 private fun FavoriteAppCell(
     item: FavoriteDisplayItem.App,
     iconSize: Dp,
-    showLabel: Boolean,
+    cellWidth: Dp,
     cellHeight: Dp,
+    showLabel: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
@@ -211,7 +367,7 @@ private fun FavoriteAppCell(
     val palette = LocalHomeOverlayPalette.current
     Column(
         modifier = Modifier
-            .fillMaxWidth()
+            .width(cellWidth)
             .height(cellHeight)
             .clip(RoundedCornerShape(18.dp))
             .combinedClickable(
@@ -231,6 +387,8 @@ private fun FavoriteAppCell(
             Text(
                 text = item.app.label,
                 style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 11.sp,
+                    lineHeight = 13.sp,
                     color = palette.textColor,
                     fontWeight = FontWeight.Medium,
                     shadow = palette.shadow,
@@ -248,8 +406,9 @@ private fun FavoriteAppCell(
 private fun FavoriteFolderCell(
     item: FavoriteDisplayItem.Folder,
     iconSize: Dp,
-    showLabel: Boolean,
+    cellWidth: Dp,
     cellHeight: Dp,
+    showLabel: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
@@ -258,7 +417,7 @@ private fun FavoriteFolderCell(
     val palette = LocalHomeOverlayPalette.current
     Column(
         modifier = Modifier
-            .fillMaxWidth()
+            .width(cellWidth)
             .height(cellHeight)
             .clip(RoundedCornerShape(18.dp))
             .combinedClickable(
@@ -278,6 +437,8 @@ private fun FavoriteFolderCell(
             Text(
                 text = item.folder.name,
                 style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 11.sp,
+                    lineHeight = 13.sp,
                     color = palette.textColor,
                     fontWeight = FontWeight.Medium,
                     shadow = palette.shadow,
@@ -292,7 +453,11 @@ private fun FavoriteFolderCell(
 
 /** Subtle translucent badge around a folder's compact mini icon grid. */
 @Composable
-private fun FolderPreview(apps: List<AppEntry>, size: Dp, modifier: Modifier = Modifier) {
+private fun FolderPreview(
+    apps: List<AppEntry>,
+    size: Dp,
+    modifier: Modifier = Modifier,
+) {
     val palette = LocalHomeOverlayPalette.current
     val shape = RoundedCornerShape(percent = 28)
     Box(
@@ -338,30 +503,27 @@ private fun FolderPreview(apps: List<AppEntry>, size: Dp, modifier: Modifier = M
 @Composable
 private fun FavoritesPillGrid(
     items: List<FavoriteDisplayItem>,
+    metrics: FavoritesLayoutMetrics,
+    gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
     onLaunchApp: (AppEntry) -> Unit,
     onOpenFolder: (FavoriteDisplayItem.Folder) -> Unit,
     onLongPressApp: (FavoriteDisplayItem.App) -> Unit,
     onLongPressFolder: (FavoriteDisplayItem.Folder) -> Unit,
 ) {
-    val columns = 2
-    val cellHeight = 48.dp
-    val spacing = 8.dp
-    val rows = ceil(items.size / columns.toFloat()).toInt().coerceAtLeast(1)
-    val visibleRows = rows.coerceAtMost(2)
-    val gridHeight = cellHeight * visibleRows.toFloat() + spacing * (visibleRows - 1).toFloat()
-
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(columns),
+    LazyHorizontalGrid(
+        rows = GridCells.Fixed(metrics.rows),
+        state = gridState,
         modifier = Modifier
             .fillMaxWidth()
-            .height(gridHeight),
-        verticalArrangement = Arrangement.spacedBy(spacing),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        userScrollEnabled = rows > 2,
+            .height(metrics.gridHeight)
+            .padding(horizontal = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(metrics.verticalSpacing),
+        horizontalArrangement = Arrangement.spacedBy(metrics.horizontalSpacing),
     ) {
         items(items = items, key = { it.itemId }) { item ->
             when (item) {
                 is FavoriteDisplayItem.App -> FavoritePill(
+                    modifier = Modifier.width(metrics.cellWidth),
                     label = item.app.label,
                     onClick = { onLaunchApp(item.app) },
                     onLongClick = { onLongPressApp(item) },
@@ -376,6 +538,7 @@ private fun FavoritesPillGrid(
                 )
 
                 is FavoriteDisplayItem.Folder -> FavoritePill(
+                    modifier = Modifier.width(metrics.cellWidth),
                     label = item.folder.name,
                     onClick = { onOpenFolder(item) },
                     onLongClick = { onLongPressFolder(item) },
@@ -408,13 +571,13 @@ private fun FavoritePill(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     leading: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
     val hapticsEnabled = LocalHapticsEnabled.current
     val shape = RoundedCornerShape(50)
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = modifier
             .height(48.dp)
             .clip(shape)
             .combinedClickable(

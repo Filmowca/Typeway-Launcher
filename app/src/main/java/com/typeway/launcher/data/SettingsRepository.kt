@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -18,6 +19,7 @@ import com.typeway.launcher.weather.WeatherPlace
 import com.typeway.launcher.weather.WeatherSnapshot
 import com.typeway.launcher.widget.WidgetHeight
 import com.typeway.launcher.widget.WidgetSlot
+import com.typeway.launcher.widget.WidgetStackHeight
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -171,6 +173,30 @@ class SettingsRepository(context: Context) {
         dataStore.edit { preferences -> preferences[Keys.SUPPORT_CARD_COLLAPSED] = collapsed }
     }
 
+    /** Initializes the first-use timestamp exactly once; never overwrites a stored value. */
+    suspend fun ensureFirstUseTimestamp(nowMs: Long = System.currentTimeMillis()) {
+        dataStore.edit { preferences ->
+            val existing = preferences[Keys.FIRST_INSTALL_OR_USE_TS] ?: 0L
+            if (existing <= 0L) {
+                preferences[Keys.FIRST_INSTALL_OR_USE_TS] = nowMs.coerceAtLeast(1L)
+            }
+        }
+    }
+
+    /** Persists the outcome of a shown voluntary support reminder (stage, timestamp, opt-out). */
+    suspend fun recordSupportReminderShown(
+        targetStage: Int,
+        shownAtMs: Long = System.currentTimeMillis(),
+        neverShowAgain: Boolean = false,
+    ) {
+        dataStore.edit { preferences ->
+            val existingStage = preferences[Keys.SUPPORT_REMINDER_STAGE] ?: 0
+            preferences[Keys.SUPPORT_REMINDER_STAGE] = maxOf(existingStage, targetStage.coerceIn(0, 2))
+            preferences[Keys.LAST_SUPPORT_REMINDER_SHOWN_TS] = shownAtMs
+            if (neverShowAgain) preferences[Keys.SUPPORT_REMINDER_NEVER_SHOW_AGAIN] = true
+        }
+    }
+
     suspend fun setNowPlayingEnabled(enabled: Boolean) {
         dataStore.edit { preferences -> preferences[Keys.NOW_PLAYING_ENABLED] = enabled }
     }
@@ -199,6 +225,14 @@ class SettingsRepository(context: Context) {
         dataStore.edit { preferences -> preferences[Keys.AT_OZ_TOP_STRIP_MODE] = mode.name }
     }
 
+    suspend fun setAToZRailSize(size: AToZRailSize) {
+        dataStore.edit { preferences -> preferences[Keys.AT_OZ_RAIL_SIZE] = size.name }
+    }
+
+    suspend fun setAToZRailSide(side: AToZRailSide) {
+        dataStore.edit { preferences -> preferences[Keys.AT_OZ_RAIL_SIDE] = side.name }
+    }
+
     suspend fun setWallpaperScrimAlpha(alpha: Float) {
         val clamped = alpha.coerceIn(
             UserSettings.MIN_WALLPAPER_SCRIM_ALPHA,
@@ -225,6 +259,14 @@ class SettingsRepository(context: Context) {
             UserSettings.MAX_FAVORITE_COLUMNS,
         )
         dataStore.edit { preferences -> preferences[Keys.FAVORITE_COLUMNS] = clamped }
+    }
+
+    suspend fun setFavoritesRowCount(rows: Int) {
+        val clamped = rows.coerceIn(
+            UserSettings.MIN_FAVORITE_ROWS,
+            UserSettings.MAX_FAVORITE_ROWS,
+        )
+        dataStore.edit { preferences -> preferences[Keys.FAVORITES_ROW_COUNT] = clamped }
     }
 
     suspend fun setShowFavoriteLabels(show: Boolean) {
@@ -276,6 +318,28 @@ class SettingsRepository(context: Context) {
                 )
             }
         }
+    }
+
+    /** Reorders a widget slot inside the swipeable Home stack (delta -1 = earlier, +1 = later). */
+    suspend fun moveWidgetSlot(appWidgetId: Int, delta: Int) {
+        dataStore.edit { preferences ->
+            val current = preferences.decodeWidgets()
+            val index = current.indexOfFirst { it.appWidgetId == appWidgetId }
+            if (index < 0) return@edit
+            val target = (index + delta).coerceIn(0, current.lastIndex)
+            if (target == index) return@edit
+            val updated = current.toMutableList()
+            val moved = updated.removeAt(index)
+            updated.add(target, moved)
+            preferences[Keys.WIDGETS_JSON] = json.encodeToString(
+                ListSerializer(WidgetSlot.serializer()),
+                updated,
+            )
+        }
+    }
+
+    suspend fun setWidgetStackHeight(height: WidgetStackHeight) {
+        dataStore.edit { preferences -> preferences[Keys.WIDGET_STACK_HEIGHT] = height.name }
     }
 
     // --- Calendar (opt-in) -----------------------------------------------------------------
@@ -356,6 +420,25 @@ class SettingsRepository(context: Context) {
             preferences[Keys.HAPTICS_ENABLED] = settings.hapticsEnabled
             preferences[Keys.ONBOARDING_COMPLETED] = settings.onboardingCompleted
             preferences[Keys.SUPPORT_CARD_COLLAPSED] = settings.supportCardCollapsed
+            val existingFirstUse = preferences[Keys.FIRST_INSTALL_OR_USE_TS] ?: 0L
+            val importedFirstUse = settings.firstInstallOrUseTimestampMs
+            preferences[Keys.FIRST_INSTALL_OR_USE_TS] = when {
+                importedFirstUse > 0L -> importedFirstUse
+                existingFirstUse > 0L -> existingFirstUse
+                else -> System.currentTimeMillis()
+            }
+            // Backups created before Milestone 8 have no support-reminder section and decode all
+            // defaults; keep the current schedule/opt-out instead of resetting the user's choice.
+            val importedReminderUntouched = importedFirstUse <= 0L &&
+                settings.supportReminderStage == 0 &&
+                settings.lastSupportReminderShownMs <= 0L &&
+                !settings.supportReminderNeverShowAgain
+            if (!importedReminderUntouched) {
+                preferences[Keys.SUPPORT_REMINDER_STAGE] = settings.supportReminderStage.coerceIn(0, 2)
+                preferences[Keys.LAST_SUPPORT_REMINDER_SHOWN_TS] =
+                    settings.lastSupportReminderShownMs.coerceAtLeast(0L)
+                preferences[Keys.SUPPORT_REMINDER_NEVER_SHOW_AGAIN] = settings.supportReminderNeverShowAgain
+            }
             preferences[Keys.WEB_SEARCH_ENGINE] = settings.webSearchEngine.name
             preferences[Keys.CONTACTS_SEARCH_ENABLED] = settings.contactsSearchEnabled
             preferences[Keys.FILES_SEARCH_MODE] = settings.filesSearchMode.name
@@ -366,6 +449,8 @@ class SettingsRepository(context: Context) {
             preferences[Keys.AT_A_GLANCE_ALIGNMENT] = settings.atAGlanceAlignment.name
             preferences[Keys.CLOCK_FONT_WEIGHT] = settings.clockFontWeight.name
             preferences[Keys.AT_OZ_TOP_STRIP_MODE] = settings.aToZTopStripMode.name
+            preferences[Keys.AT_OZ_RAIL_SIZE] = settings.aToZRailSize.name
+            preferences[Keys.AT_OZ_RAIL_SIDE] = settings.aToZRailSide.name
             preferences[Keys.WALLPAPER_SCRIM_ALPHA] = settings.wallpaperScrimAlpha.coerceIn(
                 UserSettings.MIN_WALLPAPER_SCRIM_ALPHA,
                 UserSettings.MAX_WALLPAPER_SCRIM_ALPHA,
@@ -378,6 +463,11 @@ class SettingsRepository(context: Context) {
             preferences[Keys.FAVORITE_COLUMNS] = settings.favoriteColumns.takeIf {
                 it in UserSettings.MIN_FAVORITE_COLUMNS..UserSettings.MAX_FAVORITE_COLUMNS
             } ?: UserSettings.DEFAULT_FAVORITE_COLUMNS
+            preferences[Keys.FAVORITES_ROW_COUNT] = settings.favoritesRowCount.coerceIn(
+                UserSettings.MIN_FAVORITE_ROWS,
+                UserSettings.MAX_FAVORITE_ROWS,
+            )
+            preferences[Keys.WIDGET_STACK_HEIGHT] = settings.widgetStackHeight.name
             preferences[Keys.SHOW_FAVORITE_LABELS] = settings.showFavoriteLabels
             preferences[Keys.THEMED_ICONS_ENABLED] = settings.themedIconsEnabled
             preferences.setOrRemove(Keys.ICON_PACK_PACKAGE, settings.iconPackPackage)
@@ -407,7 +497,10 @@ class SettingsRepository(context: Context) {
         allowHidingKeyboard = this[Keys.ALLOW_HIDING_KEYBOARD] ?: true,
         autoLaunchSingleMatch = this[Keys.AUTO_LAUNCH_SINGLE_MATCH] ?: false,
         clearSearchOnAppLaunch = this[Keys.CLEAR_SEARCH_ON_APP_LAUNCH] ?: true,
-        homeButtonAction = enumOrDefault(this[Keys.HOME_BUTTON_ACTION], HomeButtonAction.TOGGLE_KEYBOARD),
+        homeButtonAction = enumOrDefault(
+            this[Keys.HOME_BUTTON_ACTION],
+            HomeButtonAction.RESET_AND_SHOW_KEYBOARD,
+        ),
         hideKeyboardOnAllApps = this[Keys.HIDE_KEYBOARD_ON_ALL_APPS] ?: true,
         hideKeyboardOnScroll = this[Keys.HIDE_KEYBOARD_ON_SCROLL] ?: true,
         enterLaunchesTopResult = this[Keys.ENTER_LAUNCHES_TOP_RESULT] ?: true,
@@ -421,6 +514,10 @@ class SettingsRepository(context: Context) {
         filesFolderUris = this[Keys.FILES_FOLDER_URIS].orEmpty(),
         onboardingCompleted = this[Keys.ONBOARDING_COMPLETED] ?: false,
         supportCardCollapsed = this[Keys.SUPPORT_CARD_COLLAPSED] ?: false,
+        firstInstallOrUseTimestampMs = this[Keys.FIRST_INSTALL_OR_USE_TS] ?: 0L,
+        supportReminderStage = (this[Keys.SUPPORT_REMINDER_STAGE] ?: 0).coerceIn(0, 2),
+        lastSupportReminderShownMs = this[Keys.LAST_SUPPORT_REMINDER_SHOWN_TS] ?: 0L,
+        supportReminderNeverShowAgain = this[Keys.SUPPORT_REMINDER_NEVER_SHOW_AGAIN] ?: false,
         appThemeMode = enumOrDefault(this[Keys.APP_THEME_MODE], AppThemeMode.SYSTEM),
         colorPalette = enumOrDefault(this[Keys.COLOR_PALETTE], ColorPaletteOption.MATERIAL_YOU),
         amoledBlack = this[Keys.AMOLED_BLACK] ?: false,
@@ -431,6 +528,8 @@ class SettingsRepository(context: Context) {
         atAGlanceAlignment = enumOrDefault(this[Keys.AT_A_GLANCE_ALIGNMENT], AtAGlanceAlignment.START),
         clockFontWeight = enumOrDefault(this[Keys.CLOCK_FONT_WEIGHT], ClockFontWeightOption.REGULAR),
         aToZTopStripMode = enumOrDefault(this[Keys.AT_OZ_TOP_STRIP_MODE], AToZTopStripMode.RECENTLY_INSTALLED),
+        aToZRailSize = enumOrDefault(this[Keys.AT_OZ_RAIL_SIZE], AToZRailSize.STANDARD),
+        aToZRailSide = enumOrDefault(this[Keys.AT_OZ_RAIL_SIDE], AToZRailSide.RIGHT),
         wallpaperScrimAlpha = (this[Keys.WALLPAPER_SCRIM_ALPHA] ?: UserSettings.DEFAULT_WALLPAPER_SCRIM_ALPHA)
             .coerceIn(
                 UserSettings.MIN_WALLPAPER_SCRIM_ALPHA,
@@ -448,10 +547,13 @@ class SettingsRepository(context: Context) {
         favoriteColumns = (this[Keys.FAVORITE_COLUMNS] ?: UserSettings.DEFAULT_FAVORITE_COLUMNS)
             .takeIf { it in UserSettings.MIN_FAVORITE_COLUMNS..UserSettings.MAX_FAVORITE_COLUMNS }
             ?: UserSettings.DEFAULT_FAVORITE_COLUMNS,
+        favoritesRowCount = (this[Keys.FAVORITES_ROW_COUNT] ?: UserSettings.DEFAULT_FAVORITE_ROWS)
+            .coerceIn(UserSettings.MIN_FAVORITE_ROWS, UserSettings.MAX_FAVORITE_ROWS),
         showFavoriteLabels = this[Keys.SHOW_FAVORITE_LABELS] ?: true,
         themedIconsEnabled = this[Keys.THEMED_ICONS_ENABLED] ?: false,
         iconPackPackage = this[Keys.ICON_PACK_PACKAGE]?.takeIf { it.isNotBlank() },
         widgets = decodeWidgets(),
+        widgetStackHeight = enumOrDefault(this[Keys.WIDGET_STACK_HEIGHT], WidgetStackHeight.COMPACT),
         calendarEnabled = this[Keys.CALENDAR_ENABLED] ?: false,
         calendarSelectionInitialized = this[Keys.CALENDAR_SELECTION_INITIALIZED] ?: false,
         selectedCalendarIds = this[Keys.CALENDAR_IDS]
@@ -502,6 +604,10 @@ class SettingsRepository(context: Context) {
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val SUPPORT_CARD_COLLAPSED = booleanPreferencesKey("support_card_collapsed")
+        val FIRST_INSTALL_OR_USE_TS = longPreferencesKey("first_install_or_use_timestamp_ms")
+        val SUPPORT_REMINDER_STAGE = intPreferencesKey("support_reminder_stage")
+        val LAST_SUPPORT_REMINDER_SHOWN_TS = longPreferencesKey("last_support_reminder_shown_ms")
+        val SUPPORT_REMINDER_NEVER_SHOW_AGAIN = booleanPreferencesKey("support_reminder_never_show_again")
         val NOW_PLAYING_ENABLED = booleanPreferencesKey("now_playing_enabled")
         val ICON_PACK_PACKAGE = stringPreferencesKey("icon_pack_package")
         val WEB_SEARCH_ENGINE = stringPreferencesKey("web_search_engine")
@@ -513,13 +619,17 @@ class SettingsRepository(context: Context) {
         val AT_A_GLANCE_ALIGNMENT = stringPreferencesKey("at_a_glance_alignment")
         val CLOCK_FONT_WEIGHT = stringPreferencesKey("clock_font_weight")
         val AT_OZ_TOP_STRIP_MODE = stringPreferencesKey("a_to_z_top_strip_mode")
+        val AT_OZ_RAIL_SIZE = stringPreferencesKey("a_to_z_rail_size")
+        val AT_OZ_RAIL_SIDE = stringPreferencesKey("a_to_z_rail_side")
         val WALLPAPER_SCRIM_ALPHA = floatPreferencesKey("wallpaper_scrim_alpha")
         val FAVORITES_DISPLAY_MODE = stringPreferencesKey("favorites_display_mode")
         val FAVORITE_ICON_SIZE_DP = intPreferencesKey("favorite_icon_size_dp")
         val FAVORITE_COLUMNS = intPreferencesKey("favorite_columns")
+        val FAVORITES_ROW_COUNT = intPreferencesKey("favorites_row_count")
         val SHOW_FAVORITE_LABELS = booleanPreferencesKey("show_favorite_labels")
         val THEMED_ICONS_ENABLED = booleanPreferencesKey("themed_icons_enabled")
         val WIDGETS_JSON = stringPreferencesKey("widgets_json")
+        val WIDGET_STACK_HEIGHT = stringPreferencesKey("widget_stack_height")
         val CALENDAR_ENABLED = booleanPreferencesKey("calendar_enabled")
         val CALENDAR_SELECTION_INITIALIZED = booleanPreferencesKey("calendar_selection_initialized")
         val CALENDAR_IDS = stringSetPreferencesKey("calendar_ids")

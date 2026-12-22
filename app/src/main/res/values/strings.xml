@@ -183,18 +183,18 @@
 
     <!-- Widgets -->
     <string name="settings_widgets_title">Widgets</string>
-    <string name="settings_widgets_summary">Host native Android widgets such as mi. Weather or Google Calendar at the top of Home.</string>
+    <string name="settings_widgets_summary">Host native Android widgets such as mi. Weather or Google Calendar in a swipeable stack on Home.</string>
     <string name="settings_widgets_empty">No widgets added yet. Tap Add widget to pick one.</string>
     <string name="settings_add_widget">Add widget</string>
     <string name="widget_unknown_label">Widget #%1$d</string>
     <string name="widget_remove">Remove</string>
-    <string name="widget_height_label">Widget height</string>
-    <string name="widget_height_value">%1$s (%2$d dp)</string>
-    <string name="widget_height_compact">Compact</string>
-    <string name="widget_height_medium">Medium</string>
-    <string name="widget_height_tall">Tall</string>
+    <string name="settings_widget_stack_height_title">Widget stack height</string>
+    <string name="settings_widget_stack_height_summary">Height of the swipeable widget stack on Home. Compact 84 dp, Medium 124 dp, Large 164 dp.</string>
+    <string name="widget_stack_height_compact">Compact</string>
+    <string name="widget_stack_height_medium">Medium</string>
+    <string name="widget_stack_height_large">Large</string>
     <string name="widget_options_title">Widget options</string>
-    <string name="widget_home_hint">Long-press a widget on Home to change its height or remove it.</string>
+    <string name="widget_home_hint">Swipe left or right on Home to switch widgets. Long-press a widget to remove it.</string>
     <string name="widget_picker_title">Add widget</string>
     <string name="widget_picker_refresh">Refresh widget list</string>
     <string name="widget_picker_filter_hint">Filter widgets (e.g. mi. Weather, calendar)</string>
@@ -334,6 +334,10 @@
     <string name="settings_favorite_icon_size_summary">Size of app and folder icons in the Favorites dock (32–56 dp).</string>
     <string name="settings_favorite_columns_title">Favorites per row</string>
     <string name="settings_favorite_columns_summary">Number of columns in the icon dock (4, 5 or 6).</string>
+    <string name="settings_favorites_rows_title">Favorites rows</string>
+    <string name="settings_favorites_rows_summary">Choose 1 row (recommended with the keyboard open) or 2 rows. Favorites scroll horizontally.</string>
+    <string name="favorites_rows_one">1 row</string>
+    <string name="favorites_rows_two">2 rows</string>
     <string name="settings_show_favorite_labels_title">Show favorite labels</string>
     <string name="settings_show_favorite_labels_summary">Show single-line app and folder names under icons. Turn off for an icon-only dock.</string>
     <!-- Milestone 6: standalone settings, onboarding, support card, now playing, icon packs, permissions hub -->
@@ -420,8 +424,8 @@
     <string name="settings_clear_search_on_launch_title">Clear search on app launch</string>
     <string name="settings_clear_search_on_launch_summary">Reset the search field when you open an app from results. Turn off to keep your query when you return.</string>
     <string name="settings_home_button_action_title">Home button action on Home screen</string>
-    <string name="settings_home_button_action_summary">What happens when you press the system Home button while Typeway Home is already open.</string>
-    <string name="home_button_action_toggle_keyboard">Toggle Keyboard</string>
+    <string name="settings_home_button_action_summary">What happens when you press the system Home button while Typeway Home is already open. The default clears the search, closes overlays, and shows the keyboard.</string>
+    <string name="home_button_action_reset_show_keyboard">Reset everything &amp; show keyboard</string>
     <string name="home_button_action_open_drawer">Open A–Z Drawer</string>
     <string name="home_button_action_nothing">Nothing</string>
     <string name="apps_drawer_title">All apps</string>
@@ -521,4 +525,23 @@
     <string name="a_to_z_strip_off">Off</string>
     <string name="apps_drawer_recently_installed">Recently installed</string>
     <string name="apps_drawer_most_used">Most used</string>
+
+    <!-- Milestone 8: layout, A–Z rail, notification shade, voluntary support reminder -->
+    <string name="settings_a_to_z_rail_size_title">A–Z rail touch zone</string>
+    <string name="settings_a_to_z_rail_size_summary">Standard uses a 44 dp hit area. Large makes the letters bigger and widens the touch zone to 58 dp.</string>
+    <string name="a_to_z_rail_size_standard">Standard</string>
+    <string name="a_to_z_rail_size_large">Large</string>
+    <string name="settings_a_to_z_rail_side_title">A–Z rail side</string>
+    <string name="settings_a_to_z_rail_side_summary">Place the alphabet rail on the right (default) or left for left-thumb use and to avoid right-edge Back gestures.</string>
+    <string name="a_to_z_rail_side_right">Right</string>
+    <string name="a_to_z_rail_side_left">Left</string>
+
+    <string name="notification_shade_hint">Enable Accessibility shortcut in Settings to expand notifications</string>
+    <string name="notification_shade_hint_action">Open gesture settings</string>
+
+    <string name="support_reminder_title">Enjoying Typeway?</string>
+    <string name="support_reminder_body" formatted="false">Typeway is 100% free — no ads, no subscriptions, no paywalls. If it makes your day easier, you can voluntarily buy me a coffee to support development. Thank you!</string>
+    <string name="support_reminder_close">Close</string>
+    <string name="support_reminder_close_countdown">Close (%1$ds)</string>
+    <string name="support_reminder_never_show_again">Never show again</string>
 </resources>

@@ -4,6 +4,8 @@ import com.typeway.launcher.data.AppCustomization
 import com.typeway.launcher.data.AppUsage
 import com.typeway.launcher.data.FavoriteApp
 import com.typeway.launcher.data.FavoritesConfig
+import com.typeway.launcher.data.AToZRailSide
+import com.typeway.launcher.data.AToZRailSize
 import com.typeway.launcher.data.AToZTopStripMode
 import com.typeway.launcher.data.AppThemeMode
 import com.typeway.launcher.data.AtAGlanceAlignment
@@ -23,6 +25,7 @@ import com.typeway.launcher.weather.WeatherMode
 import com.typeway.launcher.weather.WeatherPlace
 import com.typeway.launcher.widget.WidgetHeight
 import com.typeway.launcher.widget.WidgetSlot
+import com.typeway.launcher.widget.WidgetStackHeight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -48,6 +51,10 @@ class BackupManagerTest {
         hiddenAppsBiometricEnabled = true,
         onboardingCompleted = true,
         supportCardCollapsed = true,
+        firstInstallOrUseTimestampMs = 1_700_000_000_000L,
+        supportReminderStage = 2,
+        lastSupportReminderShownMs = 1_750_000_000_000L,
+        supportReminderNeverShowAgain = true,
         appThemeMode = AppThemeMode.DARK,
         colorPalette = ColorPaletteOption.LAVENDER,
         amoledBlack = true,
@@ -62,11 +69,15 @@ class BackupManagerTest {
         atAGlanceAlignment = AtAGlanceAlignment.CENTER,
         clockFontWeight = ClockFontWeightOption.BOLD,
         aToZTopStripMode = AToZTopStripMode.MOST_USED,
+        aToZRailSize = AToZRailSize.LARGE,
+        aToZRailSide = AToZRailSide.LEFT,
         wallpaperScrimAlpha = 0.45f,
         favoritesDisplayMode = FavoritesDisplayMode.COMPACT_PILLS,
         favoriteIconSizeDp = 48,
         favoriteColumns = 6,
+        favoritesRowCount = 2,
         showFavoriteLabels = false,
+        widgetStackHeight = WidgetStackHeight.LARGE,
         themedIconsEnabled = true,
         iconPackPackage = "com.example.iconpack",
         widgets = listOf(WidgetSlot(appWidgetId = 77, height = WidgetHeight.TALL)),
@@ -131,7 +142,7 @@ class BackupManagerTest {
         settings: UserSettings = sampleSettings,
         includeUsage: Boolean = true,
     ): TypewayBackup = BackupManager.createBackup(
-        appVersion = "0.7.0",
+        appVersion = "0.8.0",
         exportedAtEpochMs = exportedAt,
         settings = settings,
         favorites = sampleFavorites,
@@ -148,7 +159,7 @@ class BackupManagerTest {
         // Human-readable pretty JSON with required version metadata.
         assertTrue(encoded.contains("\n"))
         assertTrue(encoded.contains("\"schemaVersion\": 1"))
-        assertTrue(encoded.contains("\"appVersion\": \"0.7.0\""))
+        assertTrue(encoded.contains("\"appVersion\": \"0.8.0\""))
         assertTrue(encoded.contains("\"exportedAtEpochMs\": $exportedAt"))
         assertTrue(encoded.contains("\"usage\""))
 
@@ -183,14 +194,22 @@ class BackupManagerTest {
         assertEquals(AtAGlanceAlignment.CENTER, restored.homeAndVisual.atAGlanceAlignment)
         assertEquals(ClockFontWeightOption.BOLD, restored.homeAndVisual.clockFontWeight)
         assertEquals(AToZTopStripMode.MOST_USED, restored.homeAndVisual.aToZTopStripMode)
+        assertEquals(AToZRailSize.LARGE, restored.homeAndVisual.aToZRailSize)
+        assertEquals(AToZRailSide.LEFT, restored.homeAndVisual.aToZRailSide)
         assertEquals(true, restored.homeAndVisual.nowPlayingEnabled)
         assertEquals("com.example.iconpack", restored.homeAndVisual.iconPackPackage)
         assertEquals(0.45f, restored.homeAndVisual.wallpaperScrimAlpha, 0.0001f)
         assertEquals(48, restored.homeAndVisual.favoriteIconSizeDp)
         assertEquals(6, restored.homeAndVisual.favoriteColumns)
+        assertEquals(2, restored.homeAndVisual.favoritesRowCount)
         assertEquals(false, restored.homeAndVisual.showFavoriteLabels)
+        assertEquals(WidgetStackHeight.LARGE, restored.homeAndVisual.widgetStackHeight)
         assertEquals(true, restored.homeAndVisual.themedIconsEnabled)
         assertEquals(FavoritesDisplayMode.COMPACT_PILLS, restored.homeAndVisual.favoritesDisplayMode)
+        assertEquals(1_700_000_000_000L, restored.supportReminder.firstInstallOrUseTimestampMs)
+        assertEquals(2, restored.supportReminder.supportReminderStage)
+        assertEquals(1_750_000_000_000L, restored.supportReminder.lastSupportReminderShownMs)
+        assertEquals(true, restored.supportReminder.supportReminderNeverShowAgain)
         assertEquals(setOf(1L, 5L), restored.providers.selectedCalendarIds)
         assertEquals("com.google.android.calendar", restored.providers.calendarAppPackage)
         assertEquals(WeatherMode.OPEN_METEO, restored.providers.weatherMode)
@@ -251,7 +270,9 @@ class BackupManagerTest {
               "schemaVersion": 1,
               "appVersion": "0.5.0",
               "exportedAtEpochMs": 123456789,
-              "keyboardAndSearch": {},
+              "keyboardAndSearch": {
+                "homeButtonAction": "TOGGLE_KEYBOARD"
+              },
               "homeAndVisual": {},
               "favorites": {
                 "schemaVersion": 1,
@@ -272,7 +293,7 @@ class BackupManagerTest {
         assertTrue(parsed is BackupParseResult.Success)
         val restored = (parsed as BackupParseResult.Success).backup
         assertEquals(true, restored.keyboardAndSearch.clearSearchOnAppLaunch)
-        assertEquals(HomeButtonAction.TOGGLE_KEYBOARD, restored.keyboardAndSearch.homeButtonAction)
+        assertEquals(HomeButtonAction.RESET_AND_SHOW_KEYBOARD, restored.keyboardAndSearch.homeButtonAction)
         assertEquals(true, restored.keyboardAndSearch.hideKeyboardOnAllApps)
         assertEquals(true, restored.keyboardAndSearch.hideKeyboardOnScroll)
         assertEquals(true, restored.keyboardAndSearch.enterLaunchesTopResult)
@@ -292,11 +313,26 @@ class BackupManagerTest {
         assertEquals(AtAGlanceAlignment.START, restored.homeAndVisual.atAGlanceAlignment)
         assertEquals(ClockFontWeightOption.REGULAR, restored.homeAndVisual.clockFontWeight)
         assertEquals(AToZTopStripMode.RECENTLY_INSTALLED, restored.homeAndVisual.aToZTopStripMode)
+        assertEquals(AToZRailSize.STANDARD, restored.homeAndVisual.aToZRailSize)
+        assertEquals(AToZRailSide.RIGHT, restored.homeAndVisual.aToZRailSide)
+        assertEquals(1, restored.homeAndVisual.favoritesRowCount)
+        assertEquals(WidgetStackHeight.COMPACT, restored.homeAndVisual.widgetStackHeight)
+        assertEquals(0L, restored.supportReminder.firstInstallOrUseTimestampMs)
+        assertEquals(0, restored.supportReminder.supportReminderStage)
+        assertEquals(0L, restored.supportReminder.lastSupportReminderShownMs)
+        assertEquals(false, restored.supportReminder.supportReminderNeverShowAgain)
         assertEquals(0L, restored.favorites.items.single().app?.userSerialNumber)
 
         val imported = BackupManager.toImportedSettings(restored)
         assertEquals(true, imported.clearSearchOnAppLaunch)
-        assertEquals(HomeButtonAction.TOGGLE_KEYBOARD, imported.homeButtonAction)
+        assertEquals(HomeButtonAction.RESET_AND_SHOW_KEYBOARD, imported.homeButtonAction)
+        assertEquals(AToZRailSize.STANDARD, imported.aToZRailSize)
+        assertEquals(AToZRailSide.RIGHT, imported.aToZRailSide)
+        assertEquals(1, imported.favoritesRowCount)
+        assertEquals(WidgetStackHeight.COMPACT, imported.widgetStackHeight)
+        assertEquals(0L, imported.firstInstallOrUseTimestampMs)
+        assertEquals(0, imported.supportReminderStage)
+        assertEquals(false, imported.supportReminderNeverShowAgain)
         assertEquals(true, imported.hideKeyboardOnAllApps)
         assertEquals("#tajne", imported.hiddenAppsSecretPhrase)
         assertEquals(AppThemeMode.SYSTEM, imported.appThemeMode)
@@ -326,7 +362,7 @@ class BackupManagerTest {
         val encoded = BackupManager.encode(backup())
         assertEquals(BackupParseResult.Invalid, BackupManager.parse(encoded.take(encoded.length / 2)))
         // Blank appVersion fails validation.
-        val blankVersion = encoded.replace("\"appVersion\": \"0.7.0\"", "\"appVersion\": \"\"")
+        val blankVersion = encoded.replace("\"appVersion\": \"0.8.0\"", "\"appVersion\": \"\"")
         assertEquals(BackupParseResult.Invalid, BackupManager.parse(blankVersion))
     }
 
@@ -352,6 +388,7 @@ class BackupManagerTest {
             .replace("\"wallpaperScrimAlpha\": 0.45", "\"wallpaperScrimAlpha\": 9.0")
             .replace("\"favoriteIconSizeDp\": 48", "\"favoriteIconSizeDp\": 999")
             .replace("\"favoriteColumns\": 6", "\"favoriteColumns\": 42")
+            .replace("\"favoritesRowCount\": 2", "\"favoritesRowCount\": 99")
         val parsed = BackupManager.parse(modified)
         assertTrue(parsed is BackupParseResult.Success)
         val backup = (parsed as BackupParseResult.Success).backup
@@ -360,6 +397,7 @@ class BackupManagerTest {
         assertEquals(UserSettings.MAX_WALLPAPER_SCRIM_ALPHA, imported.wallpaperScrimAlpha, 0.0001f)
         assertEquals(UserSettings.MAX_FAVORITE_ICON_SIZE_DP, imported.favoriteIconSizeDp)
         assertEquals(UserSettings.DEFAULT_FAVORITE_COLUMNS, imported.favoriteColumns)
+        assertEquals(UserSettings.MAX_FAVORITE_ROWS, imported.favoritesRowCount)
         assertTrue(imported.filesFolderUris.isEmpty())
         assertEquals(FilesSearchMode.SELECTED_FOLDERS, imported.filesSearchMode)
     }

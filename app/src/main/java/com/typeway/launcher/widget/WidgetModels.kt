@@ -4,7 +4,7 @@ import android.appwidget.AppWidgetProviderInfo
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.serialization.Serializable
 
-/** Height presets for hosted widgets (compact / medium / tall). */
+/** Legacy per-slot height presets retained for backup/serialization compatibility. */
 @Serializable
 enum class WidgetHeight(val heightDp: Int) {
     COMPACT(120),
@@ -15,6 +15,14 @@ enum class WidgetHeight(val heightDp: Int) {
         fun fromName(name: String?): WidgetHeight =
             entries.firstOrNull { it.name == name } ?: MEDIUM
     }
+}
+
+/** Global height of the swipeable widget stack on Home (compact / medium / large). */
+@Serializable
+enum class WidgetStackHeight(val heightDp: Int) {
+    COMPACT(84),
+    MEDIUM(124),
+    LARGE(164),
 }
 
 /** Persisted binding of an allocated AppWidgetHost ID to a chosen height preset. */

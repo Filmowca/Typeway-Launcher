@@ -434,7 +434,7 @@ fun SettingsScreen(
 }
 
 private fun homeButtonActionTitleRes(action: HomeButtonAction): Int = when (action) {
-    HomeButtonAction.TOGGLE_KEYBOARD -> R.string.home_button_action_toggle_keyboard
+    HomeButtonAction.RESET_AND_SHOW_KEYBOARD -> R.string.home_button_action_reset_show_keyboard
     HomeButtonAction.OPEN_AZ_DRAWER -> R.string.home_button_action_open_drawer
     HomeButtonAction.NOTHING -> R.string.home_button_action_nothing
 }

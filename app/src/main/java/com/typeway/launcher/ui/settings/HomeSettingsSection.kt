@@ -22,14 +22,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Widgets
@@ -38,6 +40,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
@@ -63,12 +66,14 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.typeway.launcher.LauncherViewModel
 import com.typeway.launcher.R
+import com.typeway.launcher.data.AToZRailSide
+import com.typeway.launcher.data.AToZRailSize
 import com.typeway.launcher.data.AToZTopStripMode
 import com.typeway.launcher.data.FavoritesDisplayMode
 import com.typeway.launcher.data.UserSettings
 import com.typeway.launcher.media.NotificationAccess
 import com.typeway.launcher.permissions.DeviceStatus
-import com.typeway.launcher.ui.home.WidgetHeightControl
+import com.typeway.launcher.ui.home.WidgetStackHeightControl
 import com.typeway.launcher.update.UpdateInstallState
 import com.typeway.launcher.update.UpdateState
 import kotlin.math.roundToInt
@@ -345,6 +350,40 @@ fun HomeAndWidgetsSettingsSection(
 
             SettingsDivider()
 
+            Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 2.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_favorites_rows_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.settings_favorites_rows_summary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+                Spacer(modifier = Modifier.size(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SettingsChoiceChip(
+                        label = stringResource(R.string.favorites_rows_one),
+                        selected = settings.favoritesRowCount == 1,
+                        onClick = { viewModel.setFavoritesRowCount(1) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    SettingsChoiceChip(
+                        label = stringResource(R.string.favorites_rows_two),
+                        selected = settings.favoritesRowCount == 2,
+                        onClick = { viewModel.setFavoritesRowCount(2) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            SettingsDivider()
+
             SettingsToggleRow(
                 title = stringResource(R.string.settings_show_favorite_labels_title),
                 description = stringResource(R.string.settings_show_favorite_labels_summary),
@@ -423,6 +462,74 @@ fun HomeAndWidgetsSettingsSection(
 
             SettingsDivider()
 
+            Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 2.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_a_to_z_rail_size_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.settings_a_to_z_rail_size_summary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+                Spacer(modifier = Modifier.size(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SettingsChoiceChip(
+                        label = stringResource(R.string.a_to_z_rail_size_standard),
+                        selected = settings.aToZRailSize == AToZRailSize.STANDARD,
+                        onClick = { viewModel.setAToZRailSize(AToZRailSize.STANDARD) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    SettingsChoiceChip(
+                        label = stringResource(R.string.a_to_z_rail_size_large),
+                        selected = settings.aToZRailSize == AToZRailSize.LARGE,
+                        onClick = { viewModel.setAToZRailSize(AToZRailSize.LARGE) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            SettingsDivider()
+
+            Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 2.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_a_to_z_rail_side_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.settings_a_to_z_rail_side_summary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+                Spacer(modifier = Modifier.size(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SettingsChoiceChip(
+                        label = stringResource(R.string.a_to_z_rail_side_right),
+                        selected = settings.aToZRailSide == AToZRailSide.RIGHT,
+                        onClick = { viewModel.setAToZRailSide(AToZRailSide.RIGHT) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    SettingsChoiceChip(
+                        label = stringResource(R.string.a_to_z_rail_side_left),
+                        selected = settings.aToZRailSide == AToZRailSide.LEFT,
+                        onClick = { viewModel.setAToZRailSide(AToZRailSide.LEFT) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            SettingsDivider()
+
             SettingsActionRow(
                 icon = Icons.Filled.Folder,
                 title = stringResource(R.string.settings_manage_favorites_title),
@@ -459,6 +566,13 @@ fun HomeAndWidgetsSettingsSection(
                     }
                 }
 
+                Spacer(modifier = Modifier.size(10.dp))
+
+                WidgetStackHeightControl(
+                    height = settings.widgetStackHeight,
+                    onHeightChange = viewModel::setWidgetStackHeight,
+                )
+
                 Spacer(modifier = Modifier.size(8.dp))
 
                 if (settings.widgets.isEmpty()) {
@@ -479,36 +593,46 @@ fun HomeAndWidgetsSettingsSection(
                         }?.trim()?.takeIf { it.isNotEmpty() }
                         val fallbackLabel = stringResource(R.string.widget_unknown_label, slot.appWidgetId)
 
-                        Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = resolvedLabel ?: fallbackLabel,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                TextButton(onClick = { viewModel.removeWidgetSlot(slot.appWidgetId) }) {
-                                    Icon(
-                                        imageVector = Icons.Filled.DeleteOutline,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = stringResource(R.string.widget_remove),
-                                        color = MaterialTheme.colorScheme.error,
-                                    )
-                                }
-                            }
-                            WidgetHeightControl(
-                                height = slot.height,
-                                onHeightChange = { height ->
-                                    viewModel.updateWidgetHeight(slot.appWidgetId, height)
-                                },
+                        Row(
+                            modifier = Modifier.padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = resolvedLabel ?: fallbackLabel,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
                             )
+                            IconButton(
+                                onClick = { viewModel.moveWidgetSlot(slot.appWidgetId, -1) },
+                                enabled = index > 0,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                    contentDescription = stringResource(R.string.action_move_left),
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            IconButton(
+                                onClick = { viewModel.moveWidgetSlot(slot.appWidgetId, 1) },
+                                enabled = index < settings.widgets.lastIndex,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = stringResource(R.string.action_move_right),
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            IconButton(onClick = { viewModel.removeWidgetSlot(slot.appWidgetId) }) {
+                                Icon(
+                                    imageVector = Icons.Filled.DeleteOutline,
+                                    contentDescription = stringResource(R.string.widget_remove),
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -619,7 +743,7 @@ fun ClockSettingsSection(
 
 private fun installedVersionName(context: Context): String = runCatching {
     context.packageManager.getPackageInfo(context.packageName, 0).versionName
-}.getOrNull()?.takeIf { it.isNotBlank() } ?: "0.7.0"
+}.getOrNull()?.takeIf { it.isNotBlank() } ?: "0.8.0"
 
 /** Manual GitHub release updater (checks only when the user taps the button). */
 @Composable
