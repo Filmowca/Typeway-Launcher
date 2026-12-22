@@ -18,7 +18,7 @@
 [![Android 8.0+ (minSdk 26)](https://img.shields.io/badge/Android-8.0%2B%20%28minSdk%2026%29-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Filmowca/Typeway-Launcher#faq)
 [![License: Free for Personal Use • All Rights Reserved](https://img.shields.io/badge/License-Free%20for%20Personal%20Use%20%E2%80%A2%20All%20Rights%20Reserved-EBD071?style=for-the-badge&labelColor=3D2E00)](LICENSE)
 
-[⬇️ Download](#download) &nbsp;·&nbsp; [✨ Features](#features) &nbsp;·&nbsp; [🔒 Privacy](#privacy) &nbsp;·&nbsp; [❓ FAQ](#faq) &nbsp;·&nbsp; [☕ Support](#support)
+[🌐 Live Interactive Demo](https://Filmowca.github.io/Typeway-Launcher/) &nbsp;·&nbsp; [⬇️ Download](#download) &nbsp;·&nbsp; [✨ Features](#features) &nbsp;·&nbsp; [🔒 Privacy](#privacy) &nbsp;·&nbsp; [❓ FAQ](#faq) &nbsp;·&nbsp; [☕ Support](#support)
 
 </div>
 
@@ -29,10 +29,16 @@
 ## ⬇️ Download & Updates
 
 <p align="center">
+  <a href="https://Filmowca.github.io/Typeway-Launcher/">
+    <img src="https://img.shields.io/badge/%E2%96%B6%20Live%20Interactive%20Demo%20%26%20Download%20Page-Filmowca.github.io%2FTypeway--Launcher-6D5BD0?style=for-the-badge&logo=githubpages&logoColor=white" alt="Open the live interactive Typeway demo and download page">
+  </a>
+  &nbsp;
   <a href="https://github.com/Filmowca/Typeway-Launcher/releases/latest">
     <img src="https://img.shields.io/badge/Download%20latest%20APK-GitHub%20Releases-4F46E5?style=for-the-badge&logo=github&logoColor=white" alt="Download the latest Typeway APK from GitHub Releases">
   </a>
 </p>
+
+> **🌐 Live Interactive Demo & Download Page:** **[Filmowca.github.io/Typeway-Launcher](https://Filmowca.github.io/Typeway-Launcher/)** — try the playable phone simulator, switch pastel palettes, preview AMOLED and grab the latest signed APK in one place.
 
 Get the signed **`typeway-v<version>-release.apk`** from the [latest GitHub Release](https://github.com/Filmowca/Typeway-Launcher/releases/latest) for your phone.
 
@@ -47,43 +53,40 @@ Get the signed **`typeway-v<version>-release.apk`** from the [latest GitHub Rele
 
 <a id="screenshots"></a>
 
-## 📸 Screenshots
+## 📸 Screenshots & Visual Showcase
 
-<table align="center">
-  <tr>
-    <td align="center" width="25%"><h4>🏠 Home</h4><sub>At a Glance, Now Playing<br>&amp; favorites</sub><br><br><code>01-home.png</code></td>
-    <td align="center" width="25%"><h4>🔎 Search</h4><sub>Bottom-up results, calculator<br>&amp; quick system actions</sub><br><br><code>02-search.png</code></td>
-    <td align="center" width="25%"><h4>🔤 All apps</h4><sub>A–Z drawer, alphabet rail<br>&amp; top strip</sub><br><br><code>03-all-apps.png</code></td>
-    <td align="center" width="25%"><h4>⚙️ Settings</h4><sub>Appearance, palettes<br>&amp; privacy controls</sub><br><br><code>04-settings.png</code></td>
-  </tr>
-</table>
+<p align="center">
+  <a href="https://Filmowca.github.io/Typeway-Launcher/">
+    <img src="https://img.shields.io/badge/Open%20Live%20Interactive%20Demo%20%26%20Download%20Page-Filmowca.github.io%2FTypeway--Launcher-6D5BD0?style=for-the-badge&logo=githubpages&logoColor=white" alt="Open the live interactive Typeway demo and download page">
+  </a>
+</p>
 
-<p align="center"><sub>Real Samsung Galaxy S25 screenshots coming soon — see <a href="docs/screenshots/README.md"><code>docs/screenshots/README.md</code></a> for the exact filenames and how to add them.</sub></p>
-
-<!--
-Ready-to-use 4-column showcase (uncomment this table once the PNGs exist in docs/screenshots/):
+<p align="center">
+  <img src="docs/assets/showcase-strip.svg" alt="Typeway Launcher showcase strip — four phone mockups: Home, spotlight search, A–Z drawer and Settings" width="100%">
+</p>
 
 <table align="center">
   <tr>
     <td align="center" width="25%">
-      <img src="docs/screenshots/01-home.png" alt="Typeway Home screen with At a Glance, Now Playing and favorites" width="100%">
-      <br><sub><b>Home</b> — At a Glance, Now Playing &amp; favorites</sub>
+      <img src="docs/assets/mockups/01-home.svg" alt="Typeway Home mockup with At a Glance, Now Playing, transparent widget stack and horizontal favorites" width="100%">
+      <br><sub><b>🏠 Home</b><br>At a Glance, Now Playing,<br>widget stack &amp; horizontal favorites</sub>
     </td>
     <td align="center" width="25%">
-      <img src="docs/screenshots/02-search.png" alt="Typeway bottom-up search results with calculator and quick actions" width="100%">
-      <br><sub><b>Search</b> — Best match right above the keyboard</sub>
+      <img src="docs/assets/mockups/02-search.svg" alt="Typeway bottom-up search mockup with the #1 Flashlight quick action anchored above the search bar and keyboard" width="100%">
+      <br><sub><b>🔎 Spotlight search</b><br>#1 best match right above the<br>keyboard with ↵ Enter hint</sub>
     </td>
     <td align="center" width="25%">
-      <img src="docs/screenshots/03-all-apps.png" alt="Typeway A–Z all apps drawer with alphabet rail and top strip" width="100%">
-      <br><sub><b>All apps</b> — A–Z drawer &amp; quick-scrub rail</sub>
+      <img src="docs/assets/mockups/03-all-apps.svg" alt="Typeway A–Z drawer mockup with Recently installed strip, Material You themed icons, alphabet rail and floating M bubble" width="100%">
+      <br><sub><b>🔤 All apps</b><br>Recently installed strip, themed<br>icons, wide A–Z rail &amp; letter bubble</sub>
     </td>
     <td align="center" width="25%">
-      <img src="docs/screenshots/04-settings.png" alt="Typeway Settings with appearance palettes and privacy controls" width="100%">
-      <br><sub><b>Settings</b> — Palettes, AMOLED &amp; privacy</sub>
+      <img src="docs/assets/mockups/04-themes.svg" alt="Typeway Settings mockup with warm Support card, pastel palette swatches and AMOLED true black toggle" width="100%">
+      <br><sub><b>🎨 Themes &amp; settings</b><br>Support card, Material You + pastel<br>palettes &amp; AMOLED true black</sub>
     </td>
   </tr>
 </table>
--->
+
+<p align="center"><sub>These crisp vector mockups render out of the box. Real Samsung Galaxy S25 screenshots can replace them anytime — drop PNGs into <code>docs/screenshots/</code> and generate framed, localized visuals with <code>python3 scripts/frame_screenshots.py</code> (see <a href="docs/screenshots/README.md"><code>docs/screenshots/README.md</code></a>).</sub></p>
 
 ---
 
@@ -168,8 +171,8 @@ Network access is used only for features you choose to enable or trigger: weathe
 **Is Typeway really free?**
 Yes — 100% free for personal, non-commercial use with every feature unlocked. There are no ads, trackers, analytics, paywalls or "Pro" tiers. Optional support links are the only monetization-adjacent element.
 
-**Is Typeway open source?**
-No. Typeway is **Source-Available — Free for Personal Use (All Rights Reserved)**. The source code is published publicly strictly for privacy and security transparency and inspection; copying, modifying, redistributing, creating clones/derivatives or commercial use requires prior written permission from Filmowca. See [`LICENSE`](LICENSE).
+**What does Source-Available mean?**
+Typeway is **Source-Available — Free for Personal Use (All Rights Reserved)**. The source code is published publicly strictly for privacy and security transparency and inspection; copying, modifying, redistributing, creating clones/derivatives or commercial use requires prior written permission from Filmowca. See [`LICENSE`](LICENSE).
 
 **Which Android versions are supported?**
 Android 8.0+ (`minSdk 26`) with `compileSdk 35` / `targetSdk 35`. Material You dynamic wallpaper colors require Android 12+; Material You themed icons require Android 13+; the primary target device is Samsung Galaxy S25 / Android 15+.
@@ -218,7 +221,7 @@ Copyright (c) 2026 Filmowca. All rights reserved.
 - ✅ **Free for personal use** — download, install and use the compiled application for personal, non-commercial purposes with every feature unlocked.
 - 👀 **Source for transparency** — the source code is published publicly strictly for privacy and security transparency and inspection.
 - 🚫 **Prior written permission required** — copying, duplicating, modifying, redistributing, republishing, mirroring, creating derivative works/forks/clones or any commercial use of the source code or binaries is prohibited without prior written permission from Filmowca.
-- ⚖️ **Not an open-source license** — Typeway is not licensed under GPL, MIT, Apache, BSD or any similar license. No rights are granted except those expressly stated in [`LICENSE`](LICENSE).
+- ⚖️ **All Rights Reserved** — this is a source-available, proprietary license. No rights are granted except those expressly stated in [`LICENSE`](LICENSE).
 
 The full binding terms are in [`LICENSE`](LICENSE). Third-party libraries (AndroidX, Jetpack Compose, Material 3, Kotlin, kotlinx.serialization) remain under their respective licenses.
 

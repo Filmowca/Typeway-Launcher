@@ -1,0 +1,840 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 540" width="1280" height="540" role="img" aria-labelledby="strip-title strip-desc">
+  <title id="strip-title">Typeway Launcher showcase strip</title>
+  <desc id="strip-desc">Four aligned Typeway phone mockups: Home, bottom-up spotlight search, A–Z all apps drawer and Settings with pastel palettes and AMOLED black.</desc>
+  <defs>
+    <linearGradient id="strip-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#120e22"/>
+      <stop offset="0.48" stop-color="#1c1535"/>
+      <stop offset="1" stop-color="#0e1420"/>
+    </linearGradient>
+    <radialGradient id="strip-glow1" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8d6cff" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#8d6cff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="strip-glow2" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#4ec7c0" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#4ec7c0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="strip-glow3" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffb38a" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ffb38a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="strip-logo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8b7bff"/>
+      <stop offset="1" stop-color="#4f46e5"/>
+    </linearGradient>
+    <linearGradient id="strip-accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E9DDFF"/>
+      <stop offset="0.55" stop-color="#CFBCFF"/>
+      <stop offset="1" stop-color="#93D2F0"/>
+    </linearGradient>
+    <pattern id="strip-dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#ffffff" opacity="0.055"/>
+    </pattern>
+  </defs>
+
+  <g font-family="-apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+    <rect width="1280" height="540" fill="url(#strip-bg)"/>
+    <circle cx="210" cy="110" r="260" fill="url(#strip-glow1)"/>
+    <circle cx="980" cy="470" r="300" fill="url(#strip-glow2)"/>
+    <circle cx="460" cy="520" r="240" fill="url(#strip-glow3)"/>
+    <rect width="1280" height="540" fill="url(#strip-dots)"/>
+    <rect x="0" y="538" width="1280" height="2" fill="#ffffff" opacity="0.06"/>
+
+    <!-- Brand mark + copy -->
+    <g>
+      <rect x="50" y="54" width="40" height="40" rx="13" fill="url(#strip-logo)"/>
+      <path d="M59 65h22v5.5H71.5V84H67V70.5H59z" fill="#ffffff"/>
+      <text x="102" y="72" font-size="20" font-weight="700" letter-spacing="-0.4" fill="#ffffff">Typeway</text>
+      <text x="102" y="89" font-size="10.5" font-weight="600" letter-spacing="1.8" fill="#B9A9F2">LAUNCHER</text>
+
+      <text x="50" y="164" font-size="37" font-weight="800" letter-spacing="-1.4" fill="#ffffff">Fast, private,</text>
+      <text x="50" y="208" font-size="37" font-weight="800" letter-spacing="-1.4" fill="url(#strip-accent)">keyboard-first.</text>
+      <text x="50" y="242" font-size="37" font-weight="800" letter-spacing="-1.4" fill="#ffffff">Android launcher.</text>
+
+      <text x="50" y="278" font-size="14" fill="#C9C2DD">100% free for personal use. No ads, no trackers,</text>
+      <text x="50" y="298" font-size="14" fill="#C9C2DD">no paywalls — everything stays on your device.</text>
+
+      <g font-size="11.5" font-weight="600">
+        <rect x="50" y="324" width="104" height="28" rx="14" fill="#ffffff" fill-opacity="0.09" stroke="#ffffff" stroke-opacity="0.14"/>
+        <circle cx="66" cy="338" r="4" fill="#A5CFA5"/>
+        <text x="76" y="342" fill="#EEEAF8">Material You</text>
+        <rect x="164" y="324" width="102" height="28" rx="14" fill="#ffffff" fill-opacity="0.09" stroke="#ffffff" stroke-opacity="0.14"/>
+        <text x="215" y="342" text-anchor="middle" fill="#EEEAF8">Android 8.0+</text>
+        <rect x="276" y="324" width="82" height="28" rx="14" fill="#CFBCFF" fill-opacity="0.18" stroke="#CFBCFF" stroke-opacity="0.35"/>
+        <text x="317" y="342" text-anchor="middle" fill="#E9DDFF">v0.8.0</text>
+      </g>
+
+      <text x="50" y="400" font-size="12.5" font-weight="600" fill="#F0ECF8">Bottom-up search · Swipeable widgets · A–Z rail</text>
+      <text x="50" y="420" font-size="12.5" fill="#B8B1CB">Pastel palettes · AMOLED black · Local backups</text>
+
+      <rect x="50" y="454" width="12" height="12" rx="3.5" fill="#FFC857"/>
+      <text x="70" y="464" font-size="11.5" font-weight="700" fill="#FFD98A">Source-Available — Free for Personal Use</text>
+      <text x="70" y="482" font-size="11.5" font-weight="700" fill="#FFD98A">(All Rights Reserved) · © 2026 Filmowca</text>
+
+      <text x="50" y="514" font-size="10.5" fill="#8F87A8">Android 8.0+ · v0.8.0 (versionCode 9) · Filmowca/Typeway-Launcher</text>
+    </g>
+
+    <!-- Four aligned phone mockups -->
+  <svg x="382" y="58" width="206" height="435" viewBox="0 0 360 760" overflow="visible" aria-hidden="true">
+<title id="h-title">Typeway Home screen mockup</title>
+  <desc id="h-desc">Calm Home screen with At a Glance clock and weather, Now Playing strip, compact transparent widget stack, horizontal favorite apps, search bar and keyboard hint.</desc>
+  <defs>
+    <filter id="h-shadow" x="-30%" y="-20%" width="160%" height="150%">
+      <feDropShadow dx="0" dy="16" stdDeviation="14" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="h-textShadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity="0.38"/>
+    </filter>
+    <linearGradient id="h-frame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b3b46"/>
+      <stop offset="0.32" stop-color="#0b0b10"/>
+      <stop offset="0.78" stop-color="#191920"/>
+      <stop offset="1" stop-color="#44444f"/>
+    </linearGradient>
+    <linearGradient id="h-wall" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a1633"/>
+      <stop offset="0.42" stop-color="#241c46"/>
+      <stop offset="0.72" stop-color="#152c3a"/>
+      <stop offset="1" stop-color="#0b1220"/>
+    </linearGradient>
+    <radialGradient id="h-blob1" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8d6cff" stop-opacity="0.72"/>
+      <stop offset="0.55" stop-color="#6547d8" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#6547d8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="h-blob2" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#4ec7c0" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#4ec7c0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="h-blob3" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffb38a" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#ffb38a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="h-art" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff8fb1"/>
+      <stop offset="0.55" stop-color="#af6cff"/>
+      <stop offset="1" stop-color="#5865ff"/>
+    </linearGradient>
+    <linearGradient id="h-sun" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#ffe58f"/>
+      <stop offset="1" stop-color="#ffb35c"/>
+    </linearGradient>
+    <linearGradient id="h-phone" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#51d98a"/>
+      <stop offset="1" stop-color="#1b9a58"/>
+    </linearGradient>
+    <linearGradient id="h-msg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6cb6ff"/>
+      <stop offset="1" stop-color="#2a63ea"/>
+    </linearGradient>
+    <linearGradient id="h-web" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8a7cff"/>
+      <stop offset="1" stop-color="#4338ca"/>
+    </linearGradient>
+    <linearGradient id="h-cam" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#77758a"/>
+      <stop offset="1" stop-color="#2d2b3a"/>
+    </linearGradient>
+    <linearGradient id="h-notes" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffdb7a"/>
+      <stop offset="1" stop-color="#f2a124"/>
+    </linearGradient>
+    <clipPath id="h-screen">
+      <rect x="40" y="28" width="280" height="704" rx="32"/>
+    </clipPath>
+  </defs>
+
+  <g font-family="-apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+    <ellipse cx="180" cy="738" rx="120" ry="10" fill="#000000" opacity="0.22"/>
+
+    <!-- Samsung Galaxy S25-style frame -->
+    <g filter="url(#h-shadow)">
+      <rect x="31" y="18" width="298" height="724" rx="40" fill="url(#h-frame)" stroke="#2b2b35" stroke-width="1"/>
+      <rect x="33.5" y="20.5" width="293" height="719" rx="38" fill="none" stroke="#ffffff" stroke-opacity="0.13" stroke-width="1"/>
+    </g>
+    <rect x="328" y="152" width="4" height="54" rx="2" fill="#2a2a33"/>
+    <rect x="328" y="228" width="4" height="34" rx="2" fill="#2a2a33"/>
+
+    <g clip-path="url(#h-screen)">
+      <!-- Moodle wallpaper gradient + soft blobs + 30% scrim -->
+      <rect x="40" y="28" width="280" height="704" fill="url(#h-wall)"/>
+      <circle cx="92" cy="116" r="138" fill="url(#h-blob1)"/>
+      <circle cx="286" cy="356" r="132" fill="url(#h-blob2)"/>
+      <circle cx="96" cy="560" r="130" fill="url(#h-blob3)"/>
+      <rect x="40" y="28" width="280" height="704" fill="#000000" opacity="0.30"/>
+
+      <!-- Status bar -->
+      <text x="58" y="53" font-size="8" font-weight="600" fill="#ffffff" opacity="0.78">22:02</text>
+      <g fill="#ffffff" opacity="0.78">
+        <rect x="270" y="47" width="2.4" height="4" rx="1"/>
+        <rect x="274" y="45" width="2.4" height="6" rx="1"/>
+        <rect x="278" y="43" width="2.4" height="8" rx="1"/>
+        <path d="M286 47.2c2-1.7 4.8-1.7 6.8 0" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/>
+        <circle cx="289.4" cy="49.7" r="1"/>
+        <rect x="297" y="43.5" width="11" height="7" rx="2" fill="none" stroke="#ffffff" stroke-width="1"/>
+        <rect x="299" y="45.5" width="7" height="3" rx="1" fill="#ffffff"/>
+        <rect x="308.4" y="45.8" width="1.4" height="2.4" rx="0.7" fill="#ffffff"/>
+      </g>
+
+      <!-- At a Glance -->
+      <text x="59" y="121" font-size="45" font-weight="700" letter-spacing="-2.2" fill="#ffffff" filter="url(#h-textShadow)">22:02</text>
+      <text x="61" y="142" font-size="10.8" font-weight="600" fill="#ffffff" opacity="0.96" filter="url(#h-textShadow)">Fri, 22 Dec</text>
+      <circle cx="136" cy="138.4" r="1.7" fill="#ffffff" opacity="0.8"/>
+      <circle cx="151" cy="137" r="5.2" fill="#ffd36e"/>
+      <path d="M148.4 140.5c0-2 1.6-3.5 3.7-3.5 1.8 0 3.2 1 3.6 2.5 1.5.1 2.6 1.1 2.6 2.4H148c-.7 0-1.2-.5-1.2-1.2 0-.6.5-1.1 1.1-1.2l.5-.1z" fill="#ffffff" opacity="0.88"/>
+      <text x="166" y="142" font-size="10.8" font-weight="600" fill="#ffffff" opacity="0.96" filter="url(#h-textShadow)">5°C</text>
+
+      <!-- Now Playing strip -->
+      <rect x="60" y="158" width="240" height="38" rx="14" fill="#ffffff" fill-opacity="0.105" stroke="#ffffff" stroke-opacity="0.13"/>
+      <rect x="68" y="164" width="26" height="26" rx="8" fill="url(#h-art)"/>
+      <path d="M78 172.8v7.2l5.8-3.6z" fill="#ffffff" opacity="0.9"/>
+      <text x="102" y="175" font-size="9.6" font-weight="600" fill="#ffffff">Midnight City</text>
+      <text x="102" y="185.6" font-size="8" fill="#ffffff" opacity="0.64">M83</text>
+      <g fill="#ffffff" opacity="0.88">
+        <path d="M238.5 173.5v7l-5.5-3.5z" opacity="0.68"/>
+        <rect x="243.2" y="173.4" width="2" height="7.2" rx="0.9"/>
+        <rect x="247" y="173.4" width="2" height="7.2" rx="0.9"/>
+        <path d="M255.5 173.5v7l-5.5-3.5z" opacity="0.68"/>
+      </g>
+
+      <!-- Compact transparent swipeable widget stack: Weather -->
+      <g filter="url(#h-textShadow)">
+        <g opacity="0.88">
+          <path d="M64 219c0-2.1 1.7-3.8 3.8-3.8 1.5 0 2.8.8 3.4 2.1h.9c1.4 0 2.5 1.1 2.5 2.5 0 .8-.4 1.5-1 1.9H64.7c-.4-.7-.7-1.6-.7-2.7z" fill="none"/>
+        </g>
+        <text x="64" y="226" font-size="10" font-weight="600" fill="#ffffff" opacity="0.94">Warszawa</text>
+        <circle cx="61.4" cy="222.5" r="2.2" fill="#ffd36e" opacity="0.95"/>
+        <text x="63" y="266" font-size="38" font-weight="600" letter-spacing="-1.4" fill="#ffffff">5°</text>
+        <text x="64" y="284" font-size="9.4" fill="#ffffff" opacity="0.82">Partly cloudy</text>
+        <text x="64" y="301" font-size="8.6" fill="#ffffff" opacity="0.66">H 7°   L 1°</text>
+      </g>
+      <!-- Weather illustration, frameless over wallpaper -->
+      <circle cx="264" cy="240" r="26" fill="#ffd36e" opacity="0.12"/>
+      <circle cx="264" cy="240" r="17" fill="url(#h-sun)"/>
+      <g fill="#ffffff" opacity="0.93">
+        <circle cx="244" cy="262" r="12"/>
+        <circle cx="258" cy="254" r="15"/>
+        <circle cx="272" cy="262" r="11"/>
+        <rect x="236" y="262" width="48" height="12" rx="6"/>
+      </g>
+      <path d="M252 239c2.4-5.2 8.8-6.4 12.8-2.7 3-1.8 7-.3 8 3.1" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round"/>
+      <!-- Pager dots -->
+      <rect x="166" y="321" width="16" height="4" rx="2" fill="#ffffff" opacity="0.92"/>
+      <circle cx="189" cy="323" r="2" fill="#ffffff" opacity="0.42"/>
+      <circle cx="198" cy="323" r="2" fill="#ffffff" opacity="0.42"/>
+
+      <!-- One crisp horizontal row of favorite apps, fully intact above search bar -->
+      <g>
+        <!-- Phone -->
+        <rect x="64" y="478" width="42" height="42" rx="13" fill="url(#h-phone)"/>
+        <path d="M77.5 491.5l1.6 4.1c1.4 3.5 4.1 6.2 7.6 7.6l4.1 1.6c.8.3 1.7-.1 2-.9l.8-2.7c.2-.7-.2-1.4-.9-1.6l-2.6-.8c-.6-.2-1.2 0-1.6.5l-.9 1.1c-1.5-.8-2.7-2-3.5-3.5l1.1-.9c.4-.4.6-1 .4-1.6l-.8-2.6c-.2-.7-.9-1.1-1.6-.9l-2.7.8c-.8.3-1.2 1.1-.9 1.9z" fill="#ffffff"/>
+        <text x="85" y="534" text-anchor="middle" font-size="8.2" font-weight="500" fill="#ffffff" opacity="0.94" filter="url(#h-textShadow)">Phone</text>
+        <!-- Messages -->
+        <rect x="114" y="478" width="42" height="42" rx="13" fill="url(#h-msg)"/>
+        <path d="M126.5 491.5h17c1.7 0 3 1.3 3 3v8.4c0 1.7-1.3 3-3 3h-8.3l-5 3.6v-3.6h-3.7c-1.7 0-3-1.3-3-3v-8.4c0-1.7 1.3-3 3-3z" fill="#ffffff"/>
+        <circle cx="131" cy="498.7" r="1.4" fill="#3a75ed"/>
+        <circle cx="135" cy="498.7" r="1.4" fill="#3a75ed"/>
+        <circle cx="139" cy="498.7" r="1.4" fill="#3a75ed"/>
+        <circle cx="152" cy="483" r="4.2" fill="#ff6b6b" stroke="#1c1b26" stroke-width="1.6"/>
+        <text x="135" y="534" text-anchor="middle" font-size="8.2" font-weight="500" fill="#ffffff" opacity="0.94" filter="url(#h-textShadow)">Messages</text>
+        <!-- Browser -->
+        <rect x="164" y="478" width="42" height="42" rx="13" fill="url(#h-web)"/>
+        <circle cx="185" cy="499" r="10.5" fill="none" stroke="#ffffff" stroke-width="1.8"/>
+        <ellipse cx="185" cy="499" rx="4.6" ry="10.5" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+        <path d="M174.5 499h21M176.2 493.5h17.6M176.2 504.5h17.6" fill="none" stroke="#ffffff" stroke-width="1.4"/>
+        <text x="185" y="534" text-anchor="middle" font-size="8.2" font-weight="500" fill="#ffffff" opacity="0.94" filter="url(#h-textShadow)">Browser</text>
+        <!-- Camera -->
+        <rect x="214" y="478" width="42" height="42" rx="13" fill="url(#h-cam)"/>
+        <rect x="224" y="491" width="22" height="16" rx="4.5" fill="#ffffff"/>
+        <rect x="227" y="488.5" width="8" height="4" rx="1.6" fill="#ffffff"/>
+        <circle cx="235" cy="499" r="5" fill="#333142"/>
+        <circle cx="235" cy="499" r="2.6" fill="#6c6a82"/>
+        <circle cx="242.5" cy="494.5" r="1.2" fill="#ffd36e"/>
+        <text x="235" y="534" text-anchor="middle" font-size="8.2" font-weight="500" fill="#ffffff" opacity="0.94" filter="url(#h-textShadow)">Camera</text>
+        <!-- Notes -->
+        <rect x="264" y="478" width="42" height="42" rx="13" fill="url(#h-notes)"/>
+        <rect x="274" y="488" width="22" height="22" rx="5" fill="#ffffff"/>
+        <path d="M279 495h12M279 499.5h12M279 504h8" stroke="#f2a124" stroke-width="1.8" stroke-linecap="round"/>
+        <text x="285" y="534" text-anchor="middle" font-size="8.2" font-weight="500" fill="#ffffff" opacity="0.94" filter="url(#h-textShadow)">Notes</text>
+      </g>
+
+      <!-- Search bar -->
+      <rect x="56" y="574" width="248" height="44" rx="22" fill="#201d2b" fill-opacity="0.94" stroke="#ffffff" stroke-opacity="0.12"/>
+      <circle cx="75.5" cy="594.5" r="5.4" fill="none" stroke="#ffffff" stroke-width="1.7" opacity="0.64"/>
+      <path d="M79.6 598.6l3.2 3.2" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.64"/>
+      <text x="90" y="599" font-size="10.6" fill="#ffffff" opacity="0.58">Search apps</text>
+      <g stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="0.72">
+        <rect x="263" y="588" width="4.6" height="4.6" rx="1.2"/>
+        <rect x="270.2" y="588" width="4.6" height="4.6" rx="1.2"/>
+        <rect x="263" y="595.2" width="4.6" height="4.6" rx="1.2"/>
+        <rect x="270.2" y="595.2" width="4.6" height="4.6" rx="1.2"/>
+        <circle cx="291" cy="594" r="2.7" fill="none"/>
+        <path d="M291 588.4v1.5M291 598.1v1.5M285.4 594h1.5M295.1 594h1.5M287.1 590.1l1 1M293.9 596.9l1 1M294.9 590.1l-1 1M288.1 596.9l-1 1"/>
+      </g>
+
+      <!-- Clean simulated keyboard hint -->
+      <rect x="46" y="632" width="268" height="90" rx="18" fill="#15131d" fill-opacity="0.72" stroke="#ffffff" stroke-opacity="0.08"/>
+      <g fill="#ffffff" opacity="0.085">
+        <rect x="58" y="644" width="21" height="18" rx="5"/><rect x="82" y="644" width="21" height="18" rx="5"/><rect x="106" y="644" width="21" height="18" rx="5"/><rect x="130" y="644" width="21" height="18" rx="5"/><rect x="154" y="644" width="21" height="18" rx="5"/><rect x="178" y="644" width="21" height="18" rx="5"/><rect x="202" y="644" width="21" height="18" rx="5"/><rect x="226" y="644" width="21" height="18" rx="5"/><rect x="250" y="644" width="21" height="18" rx="5"/><rect x="274" y="644" width="21" height="18" rx="5"/>
+        <rect x="69" y="666" width="21" height="18" rx="5"/><rect x="93" y="666" width="21" height="18" rx="5"/><rect x="117" y="666" width="21" height="18" rx="5"/><rect x="141" y="666" width="21" height="18" rx="5"/><rect x="165" y="666" width="21" height="18" rx="5"/><rect x="189" y="666" width="21" height="18" rx="5"/><rect x="213" y="666" width="21" height="18" rx="5"/><rect x="237" y="666" width="21" height="18" rx="5"/><rect x="261" y="666" width="21" height="18" rx="5"/>
+        <rect x="58" y="688" width="30" height="18" rx="5"/><rect x="91" y="688" width="21" height="18" rx="5"/><rect x="115" y="688" width="21" height="18" rx="5"/><rect x="139" y="688" width="21" height="18" rx="5"/><rect x="163" y="688" width="21" height="18" rx="5"/><rect x="187" y="688" width="21" height="18" rx="5"/><rect x="211" y="688" width="21" height="18" rx="5"/><rect x="235" y="688" width="21" height="18" rx="5"/><rect x="259" y="688" width="36" height="18" rx="5"/>
+      </g>
+      <g font-size="6.4" fill="#ffffff" opacity="0.3" text-anchor="middle">
+        <text x="68.5" y="656">q</text><text x="92.5" y="656">w</text><text x="116.5" y="656">e</text><text x="140.5" y="656">r</text><text x="164.5" y="656">t</text><text x="188.5" y="656">y</text><text x="212.5" y="656">u</text><text x="236.5" y="656">i</text><text x="260.5" y="656">o</text><text x="284.5" y="656">p</text>
+        <text x="79.5" y="678">a</text><text x="103.5" y="678">s</text><text x="127.5" y="678">d</text><text x="151.5" y="678">f</text><text x="175.5" y="678">g</text><text x="199.5" y="678">h</text><text x="223.5" y="678">j</text><text x="247.5" y="678">k</text><text x="271.5" y="678">l</text>
+        <text x="171" y="700" opacity="0.75">space</text>
+      </g>
+    </g>
+
+    <!-- Dynamic island / punch-hole camera + screen edge + gesture pill -->
+    <rect x="40" y="28" width="280" height="704" rx="32" fill="none" stroke="#000000" stroke-opacity="0.55" stroke-width="1.5"/>
+    <circle cx="180" cy="38" r="4.3" fill="#050507"/>
+    <circle cx="179" cy="37" r="1.1" fill="#2d3c59" opacity="0.8"/>
+    <rect x="142" y="722" width="76" height="4" rx="2" fill="#ffffff" opacity="0.72"/>
+  </g>
+  </svg>
+  <svg x="598" y="46" width="206" height="435" viewBox="0 0 360 760" overflow="visible" aria-hidden="true">
+<title id="s-title">Typeway bottom-up spotlight search mockup</title>
+  <desc id="s-desc">Search query lat with the best matching Flashlight quick action anchored directly above the search bar and keyboard, tonal Material 3 highlight, Enter indicator, remaining results stacked upward.</desc>
+  <defs>
+    <filter id="s-shadow" x="-30%" y="-20%" width="160%" height="150%">
+      <feDropShadow dx="0" dy="16" stdDeviation="14" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="s-cardShadow" x="-15%" y="-20%" width="130%" height="150%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+    <linearGradient id="s-frame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b3b46"/>
+      <stop offset="0.32" stop-color="#0b0b10"/>
+      <stop offset="0.78" stop-color="#191920"/>
+      <stop offset="1" stop-color="#44444f"/>
+    </linearGradient>
+    <linearGradient id="s-wall" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#181632"/>
+      <stop offset="0.45" stop-color="#241c46"/>
+      <stop offset="0.76" stop-color="#142b39"/>
+      <stop offset="1" stop-color="#0a111e"/>
+    </linearGradient>
+    <radialGradient id="s-blob1" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8d6cff" stop-opacity="0.68"/>
+      <stop offset="0.55" stop-color="#6547d8" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#6547d8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="s-blob2" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#4ec7c0" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#4ec7c0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="s-blob3" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffb38a" stop-opacity="0.36"/>
+      <stop offset="1" stop-color="#ffb38a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="s-lat-icon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8a7cff"/>
+      <stop offset="1" stop-color="#3e35b8"/>
+    </linearGradient>
+    <clipPath id="s-screen">
+      <rect x="40" y="28" width="280" height="704" rx="32"/>
+    </clipPath>
+  </defs>
+
+  <g font-family="-apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+    <ellipse cx="180" cy="738" rx="120" ry="10" fill="#000000" opacity="0.22"/>
+
+    <g filter="url(#s-shadow)">
+      <rect x="31" y="18" width="298" height="724" rx="40" fill="url(#s-frame)" stroke="#2b2b35" stroke-width="1"/>
+      <rect x="33.5" y="20.5" width="293" height="719" rx="38" fill="none" stroke="#ffffff" stroke-opacity="0.13" stroke-width="1"/>
+    </g>
+    <rect x="328" y="152" width="4" height="54" rx="2" fill="#2a2a33"/>
+    <rect x="328" y="228" width="4" height="34" rx="2" fill="#2a2a33"/>
+
+    <g clip-path="url(#s-screen)">
+      <rect x="40" y="28" width="280" height="704" fill="url(#s-wall)"/>
+      <circle cx="96" cy="120" r="140" fill="url(#s-blob1)"/>
+      <circle cx="292" cy="354" r="136" fill="url(#s-blob2)"/>
+      <circle cx="94" cy="576" r="132" fill="url(#s-blob3)"/>
+      <rect x="40" y="28" width="280" height="704" fill="#000000" opacity="0.34"/>
+
+      <!-- Status bar -->
+      <text x="58" y="53" font-size="8" font-weight="600" fill="#ffffff" opacity="0.78">22:02</text>
+      <g fill="#ffffff" opacity="0.78">
+        <rect x="270" y="47" width="2.4" height="4" rx="1"/>
+        <rect x="274" y="45" width="2.4" height="6" rx="1"/>
+        <rect x="278" y="43" width="2.4" height="8" rx="1"/>
+        <path d="M286 47.2c2-1.7 4.8-1.7 6.8 0" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/>
+        <circle cx="289.4" cy="49.7" r="1"/>
+        <rect x="297" y="43.5" width="11" height="7" rx="2" fill="none" stroke="#ffffff" stroke-width="1"/>
+        <rect x="299" y="45.5" width="7" height="3" rx="1" fill="#ffffff"/>
+        <rect x="308.4" y="45.8" width="1.4" height="2.4" rx="0.7" fill="#ffffff"/>
+      </g>
+
+      <!-- Web fallback pills at the top edge of search mode -->
+      <g font-size="8" font-weight="600" fill="#ffffff" opacity="0.9">
+        <rect x="52" y="64" width="76" height="22" rx="11" fill="#ffffff" fill-opacity="0.13" stroke="#ffffff" stroke-opacity="0.15"/>
+        <circle cx="64.5" cy="74" r="3.4" fill="none" stroke="#ffffff" stroke-width="1.4"/>
+        <path d="M67 76.6l2.2 2.2" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round"/>
+        <text x="73" y="77.4">Search web</text>
+        <rect x="136" y="64" width="48" height="22" rx="11" fill="#ffffff" fill-opacity="0.13" stroke="#ffffff" stroke-opacity="0.15"/>
+        <path d="M148 69.5c2.2 0 4 1.8 4 4 0 2.8-4 6-4 6s-4-3.2-4-6c0-2.2 1.8-4 4-4z" fill="none" stroke="#ffffff" stroke-width="1.3"/>
+        <circle cx="148" cy="73.4" r="1.2" fill="#ffffff"/>
+        <text x="155" y="77.4">Maps</text>
+        <rect x="192" y="64" width="72" height="22" rx="11" fill="#ffffff" fill-opacity="0.13" stroke="#ffffff" stroke-opacity="0.15"/>
+        <path d="M203 69.4l5.8-2.4v8.6l-5.8 2.4z" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linejoin="round"/>
+        <path d="M203 69.4l-4.2-2.1v8.6l4.2 2.1M208.8 67l4.2-2.1v8.6l-4.2 2.4" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linejoin="round"/>
+        <text x="218" y="77.4">Play Store</text>
+      </g>
+
+      <!-- Web fallback result (lowest priority, visually at top of stack) -->
+      <g filter="url(#s-cardShadow)">
+        <rect x="48" y="380" width="264" height="52" rx="17" fill="#211e2b" fill-opacity="0.94" stroke="#ffffff" stroke-opacity="0.08"/>
+      </g>
+      <circle cx="72" cy="406" r="12" fill="#373148"/>
+      <circle cx="72" cy="404.5" r="4.4" fill="none" stroke="#d8d1ec" stroke-width="1.5"/>
+      <path d="M75.4 407.9l2.9 2.9" stroke="#d8d1ec" stroke-width="1.6" stroke-linecap="round"/>
+      <text x="92" y="404" font-size="9.8" font-weight="600" fill="#f1edf8">Search the web for “lat”</text>
+      <text x="92" y="417" font-size="8" fill="#f1edf8" opacity="0.55">Web search fallback</text>
+
+      <!-- Group label above app result -->
+      <text x="58" y="447" font-size="7.8" font-weight="700" letter-spacing="0.7" fill="#ffffff" opacity="0.55">APPS</text>
+
+      <!-- Second result: Latitude app -->
+      <g filter="url(#s-cardShadow)">
+        <rect x="48" y="456" width="264" height="52" rx="17" fill="#211e2b" fill-opacity="0.94" stroke="#ffffff" stroke-opacity="0.08"/>
+      </g>
+      <rect x="60" y="467" width="30" height="30" rx="10" fill="url(#s-lat-icon)"/>
+      <path d="M75 475c4 0 7 3 7 6.8 0 4.3-7 9.7-7 9.7s-7-5.4-7-9.7c0-3.8 3-6.8 7-6.8z" fill="#ffffff" opacity="0.94"/>
+      <circle cx="75" cy="482" r="2.5" fill="#4a3ec9"/>
+      <text x="100" y="481" font-size="10.6" font-weight="600" fill="#f1edf8">Latitude</text>
+      <text x="100" y="494.5" font-size="8" fill="#f1edf8" opacity="0.55">Navigation app</text>
+
+      <!-- #1 best match anchored directly above search bar + keyboard -->
+      <g filter="url(#s-cardShadow)">
+        <rect x="48" y="518" width="264" height="56" rx="18" fill="#E9DDFF" stroke="#ffffff" stroke-opacity="0.38"/>
+      </g>
+      <rect x="59" y="528" width="36" height="36" rx="12" fill="#4D3D75"/>
+      <g transform="translate(67 536)">
+        <rect x="6" y="1.8" width="8" height="4.2" rx="1.5" fill="#E9DDFF"/>
+        <path d="M7 6h6l-1.1 2.4v8.2c0 .9-.7 1.6-1.6 1.6h-.6c-.9 0-1.6-.7-1.6-1.6V8.4z" fill="#E9DDFF"/>
+        <rect x="8.4" y="12.2" width="3.2" height="1.2" rx="0.6" fill="#4D3D75"/>
+        <circle cx="10" cy="3.9" r="1.1" fill="#FFD36E"/>
+      </g>
+      <text x="105" y="542.5" font-size="11.2" font-weight="700" fill="#20123F">Flashlight</text>
+      <rect x="163" y="532.5" width="25" height="12" rx="6" fill="#20123F" fill-opacity="0.11"/>
+      <text x="175.5" y="541.2" text-anchor="middle" font-size="6.8" font-weight="700" fill="#20123F" opacity="0.72">OFF</text>
+      <text x="105" y="556.5" font-size="8.2" fill="#20123F" opacity="0.72">Flashlight is OFF — tap to turn it on</text>
+      <rect x="281" y="536" width="21" height="20" rx="7" fill="#20123F" fill-opacity="0.11"/>
+      <text x="291.5" y="550.6" text-anchor="middle" font-size="11.5" font-weight="700" fill="#20123F">↵</text>
+
+      <!-- Search bar -->
+      <rect x="48" y="586" width="264" height="46" rx="23" fill="#201d2b" fill-opacity="0.96" stroke="#ffffff" stroke-opacity="0.13"/>
+      <circle cx="66.5" cy="607.5" r="5.6" fill="none" stroke="#ffffff" stroke-width="1.7" opacity="0.72"/>
+      <path d="M70.8 611.8l3.3 3.3" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.72"/>
+      <text x="82" y="614" font-size="12.6" font-weight="500" fill="#ffffff">lat</text>
+      <rect x="99.5" y="602" width="1.4" height="17" rx="0.7" fill="#CFBCFF"/>
+      <g stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="0.72">
+        <path d="M251 604l7 7M258 604l-7 7"/>
+        <rect x="270.5" y="602.5" width="4.2" height="4.2" rx="1.1"/>
+        <rect x="277.4" y="602.5" width="4.2" height="4.2" rx="1.1"/>
+        <rect x="270.5" y="609.4" width="4.2" height="4.2" rx="1.1"/>
+        <rect x="277.4" y="609.4" width="4.2" height="4.2" rx="1.1"/>
+        <circle cx="296" cy="606.5" r="2.6" fill="none"/>
+        <path d="M296 601.4v1.4M296 610.2v1.4M290.9 606.5h1.4M299.7 606.5h1.4M292.4 602.9l1 1M298.6 609.1l1 1M299.6 602.9l-1 1M293.4 609.1l-1 1"/>
+      </g>
+
+      <!-- Simulated keyboard -->
+      <rect x="46" y="638" width="268" height="82" rx="17" fill="#15131d" fill-opacity="0.76" stroke="#ffffff" stroke-opacity="0.08"/>
+      <g fill="#ffffff" opacity="0.085">
+        <rect x="58" y="646" width="21" height="17" rx="5"/><rect x="82" y="646" width="21" height="17" rx="5"/><rect x="106" y="646" width="21" height="17" rx="5"/><rect x="130" y="646" width="21" height="17" rx="5"/><rect x="154" y="646" width="21" height="17" rx="5"/><rect x="178" y="646" width="21" height="17" rx="5"/><rect x="202" y="646" width="21" height="17" rx="5"/><rect x="226" y="646" width="21" height="17" rx="5"/><rect x="250" y="646" width="21" height="17" rx="5"/><rect x="274" y="646" width="21" height="17" rx="5"/>
+        <rect x="69" y="666" width="21" height="17" rx="5"/><rect x="93" y="666" width="21" height="17" rx="5"/><rect x="117" y="666" width="21" height="17" rx="5"/><rect x="141" y="666" width="21" height="17" rx="5"/><rect x="165" y="666" width="21" height="17" rx="5"/><rect x="189" y="666" width="21" height="17" rx="5"/><rect x="213" y="666" width="21" height="17" rx="5"/><rect x="237" y="666" width="21" height="17" rx="5"/><rect x="261" y="666" width="21" height="17" rx="5"/>
+        <rect x="58" y="686" width="30" height="17" rx="5"/><rect x="91" y="686" width="21" height="17" rx="5"/><rect x="115" y="686" width="21" height="17" rx="5"/><rect x="139" y="686" width="21" height="17" rx="5"/><rect x="163" y="686" width="21" height="17" rx="5"/><rect x="187" y="686" width="21" height="17" rx="5"/><rect x="211" y="686" width="21" height="17" rx="5"/><rect x="235" y="686" width="21" height="17" rx="5"/><rect x="259" y="686" width="36" height="17" rx="5" fill="#CFBCFF" fill-opacity="0.28"/>
+      </g>
+      <g font-size="6.3" fill="#ffffff" opacity="0.3" text-anchor="middle">
+        <text x="68.5" y="657.6">q</text><text x="92.5" y="657.6">w</text><text x="116.5" y="657.6">e</text><text x="140.5" y="657.6">r</text><text x="164.5" y="657.6">t</text><text x="188.5" y="657.6">y</text><text x="212.5" y="657.6">u</text><text x="236.5" y="657.6">i</text><text x="260.5" y="657.6">o</text><text x="284.5" y="657.6">p</text>
+        <text x="79.5" y="677.6">a</text><text x="103.5" y="677.6">s</text><text x="127.5" y="677.6">d</text><text x="151.5" y="677.6">f</text><text x="175.5" y="677.6">g</text><text x="199.5" y="677.6">h</text><text x="223.5" y="677.6">j</text><text x="247.5" y="677.6">k</text><text x="271.5" y="677.6">l</text>
+        <text x="171" y="697.6" opacity="0.75">space</text>
+        <text x="277" y="697.6" fill="#E9DDFF" opacity="0.9" font-size="8">↵</text>
+      </g>
+    </g>
+
+    <rect x="40" y="28" width="280" height="704" rx="32" fill="none" stroke="#000000" stroke-opacity="0.55" stroke-width="1.5"/>
+    <circle cx="180" cy="38" r="4.3" fill="#050507"/>
+    <circle cx="179" cy="37" r="1.1" fill="#2d3c59" opacity="0.8"/>
+    <rect x="142" y="722" width="76" height="4" rx="2" fill="#ffffff" opacity="0.72"/>
+  </g>
+  </svg>
+  <svg x="814" y="46" width="206" height="435" viewBox="0 0 360 760" overflow="visible" aria-hidden="true">
+<title id="a-title">Typeway All apps A–Z drawer mockup</title>
+  <desc id="a-desc">Fast A–Z app drawer with Recently installed top strip, Material You themed app icons, wide right-hand alphabet scrub rail and a floating M letter preview bubble.</desc>
+  <defs>
+    <filter id="a-shadow" x="-30%" y="-20%" width="160%" height="150%">
+      <feDropShadow dx="0" dy="16" stdDeviation="14" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="a-bubbleShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <linearGradient id="a-frame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b3b46"/>
+      <stop offset="0.32" stop-color="#0b0b10"/>
+      <stop offset="0.78" stop-color="#191920"/>
+      <stop offset="1" stop-color="#44444f"/>
+    </linearGradient>
+    <linearGradient id="a-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#17151f"/>
+      <stop offset="0.55" stop-color="#141218"/>
+      <stop offset="1" stop-color="#0f0e14"/>
+    </linearGradient>
+    <clipPath id="a-screen">
+      <rect x="40" y="28" width="280" height="704" rx="32"/>
+    </clipPath>
+  </defs>
+
+  <g font-family="-apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+    <ellipse cx="180" cy="738" rx="120" ry="10" fill="#000000" opacity="0.22"/>
+
+    <g filter="url(#a-shadow)">
+      <rect x="31" y="18" width="298" height="724" rx="40" fill="url(#a-frame)" stroke="#2b2b35" stroke-width="1"/>
+      <rect x="33.5" y="20.5" width="293" height="719" rx="38" fill="none" stroke="#ffffff" stroke-opacity="0.13" stroke-width="1"/>
+    </g>
+    <rect x="328" y="152" width="4" height="54" rx="2" fill="#2a2a33"/>
+    <rect x="328" y="228" width="4" height="34" rx="2" fill="#2a2a33"/>
+
+    <g clip-path="url(#a-screen)">
+      <rect x="40" y="28" width="280" height="704" fill="url(#a-bg)"/>
+
+      <!-- Status bar -->
+      <text x="58" y="53" font-size="8" font-weight="600" fill="#ffffff" opacity="0.78">22:02</text>
+      <g fill="#ffffff" opacity="0.78">
+        <rect x="270" y="47" width="2.4" height="4" rx="1"/>
+        <rect x="274" y="45" width="2.4" height="6" rx="1"/>
+        <rect x="278" y="43" width="2.4" height="8" rx="1"/>
+        <path d="M286 47.2c2-1.7 4.8-1.7 6.8 0" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/>
+        <circle cx="289.4" cy="49.7" r="1"/>
+        <rect x="297" y="43.5" width="11" height="7" rx="2" fill="none" stroke="#ffffff" stroke-width="1"/>
+        <rect x="299" y="45.5" width="7" height="3" rx="1" fill="#ffffff"/>
+        <rect x="308.4" y="45.8" width="1.4" height="2.4" rx="0.7" fill="#ffffff"/>
+      </g>
+
+      <!-- Header -->
+      <text x="54" y="84" font-size="19" font-weight="700" letter-spacing="-0.4" fill="#F0ECF6">All apps</text>
+      <g stroke="#D9D3E5" stroke-width="1.7" stroke-linecap="round" opacity="0.82">
+        <path d="M289 72l8 8M297 72l-8 8"/>
+      </g>
+
+      <!-- Recently installed top strip -->
+      <text x="54" y="104" font-size="8.4" font-weight="700" letter-spacing="0.2" fill="#CFBCFF">Recently installed</text>
+      <g>
+        <!-- Camera -->
+        <rect x="54" y="114" width="32" height="32" rx="10" fill="#4D3D75"/>
+        <rect x="61" y="124" width="18" height="13" rx="3.6" fill="#E9DDFF"/>
+        <rect x="63.5" y="122" width="6.5" height="3.2" rx="1.3" fill="#E9DDFF"/>
+        <circle cx="70" cy="130.5" r="4.2" fill="#4D3D75"/>
+        <circle cx="70" cy="130.5" r="2" fill="#C9BCF5"/>
+        <circle cx="76.6" cy="126.7" r="1" fill="#FFD36E"/>
+        <text x="70" y="159" text-anchor="middle" font-size="7" fill="#E6E1EC" opacity="0.68">Camera</text>
+        <!-- Music -->
+        <rect x="108" y="114" width="32" height="32" rx="10" fill="#633B48"/>
+        <path d="M127 121v10.2a3.6 3.6 0 1 1-2.2-3.3v-6.9l8-1.7v7.9a3.6 3.6 0 1 1-2.2-3.3V123z" fill="#FFD8E4"/>
+        <text x="124" y="159" text-anchor="middle" font-size="7" fill="#E6E1EC" opacity="0.68">Music</text>
+        <!-- Weather -->
+        <rect x="162" y="114" width="32" height="32" rx="10" fill="#4A4458"/>
+        <circle cx="175" cy="125" r="4.4" fill="#FFD36E"/>
+        <g fill="#E8DEF8">
+          <circle cx="177" cy="130.5" r="4" fill="#4A4458"/>
+          <circle cx="183" cy="129" r="5" fill="#4A4458"/>
+          <circle cx="187" cy="131.5" r="3.6" fill="#4A4458"/>
+          <circle cx="177" cy="130.5" r="4"/>
+          <circle cx="183" cy="129.5" r="5"/>
+          <circle cx="187" cy="132" r="3.4"/>
+          <rect x="173" y="131" width="18" height="5" rx="2.5"/>
+        </g>
+        <text x="178" y="159" text-anchor="middle" font-size="7" fill="#E6E1EC" opacity="0.68">Weather</text>
+        <!-- Notes -->
+        <rect x="216" y="114" width="32" height="32" rx="10" fill="#4D3D75"/>
+        <rect x="224" y="121" width="16" height="18" rx="3.4" fill="#E9DDFF"/>
+        <path d="M228 127h8M228 131h8M228 135h5" stroke="#4D3D75" stroke-width="1.6" stroke-linecap="round"/>
+        <text x="232" y="159" text-anchor="middle" font-size="7" fill="#E6E1EC" opacity="0.68">Notes</text>
+        <!-- Maps -->
+        <rect x="270" y="114" width="32" height="32" rx="10" fill="#633B48"/>
+        <path d="M286 121c3.8 0 6.8 2.9 6.8 6.6 0 4.2-6.8 9.4-6.8 9.4s-6.8-5.2-6.8-9.4c0-3.7 3-6.6 6.8-6.6z" fill="#FFD8E4"/>
+        <circle cx="286" cy="127.6" r="2.4" fill="#633B48"/>
+        <text x="286" y="159" text-anchor="middle" font-size="7" fill="#E6E1EC" opacity="0.68">Maps</text>
+      </g>
+      <line x1="54" y1="172" x2="306" y2="172" stroke="#ffffff" stroke-opacity="0.08"/>
+
+      <!-- Section F -->
+      <text x="54" y="194" font-size="9.4" font-weight="700" fill="#CFBCFF">F</text>
+      <rect x="54" y="200" width="32" height="32" rx="10" fill="#4D3D75"/>
+      <path d="M62 211h7l2 2.2h9c1.1 0 2 .9 2 2v8.6c0 1.1-.9 2-2 2H62c-1.1 0-2-.9-2-2v-10.8c0-1.1.9-2 2-2z" fill="#E9DDFF"/>
+      <text x="96" y="221" font-size="11.2" font-weight="500" fill="#EDEAF3">Files</text>
+
+      <!-- Section G -->
+      <text x="54" y="254" font-size="9.4" font-weight="700" fill="#CFBCFF">G</text>
+      <rect x="54" y="260" width="32" height="32" rx="10" fill="#633B48"/>
+      <rect x="61" y="267" width="18" height="18" rx="4" fill="#FFD8E4"/>
+      <circle cx="67" cy="273" r="2" fill="#633B48"/>
+      <path d="M63 282l5.5-5.8 3.4 3.4 2.2-2.2 4.9 4.6z" fill="#633B48"/>
+      <text x="96" y="281" font-size="11.2" font-weight="500" fill="#EDEAF3">Gallery</text>
+
+      <!-- Section M -->
+      <text id="a-m-header" x="54" y="314" font-size="9.4" font-weight="700" fill="#CFBCFF">M</text>
+      <rect x="54" y="320" width="32" height="32" rx="10" fill="#4D3D75"/>
+      <path d="M70 327c3.8 0 6.8 2.9 6.8 6.6 0 4.2-6.8 9.4-6.8 9.4s-6.8-5.2-6.8-9.4c0-3.7 3-6.6 6.8-6.6z" fill="#E9DDFF"/>
+      <circle cx="70" cy="333.6" r="2.4" fill="#4D3D75"/>
+      <text x="96" y="341" font-size="11.2" font-weight="500" fill="#EDEAF3">Maps</text>
+
+      <rect x="54" y="362" width="32" height="32" rx="10" fill="#4A4458"/>
+      <path d="M62.5 370h15c1.4 0 2.5 1.1 2.5 2.5v7.4c0 1.4-1.1 2.5-2.5 2.5h-6.8l-4.4 3.2v-3.2h-3.8c-1.4 0-2.5-1.1-2.5-2.5v-7.4c0-1.4 1.1-2.5 2.5-2.5z" fill="#E8DEF8"/>
+      <circle cx="66.2" cy="376.2" r="1.25" fill="#4A4458"/>
+      <circle cx="70" cy="376.2" r="1.25" fill="#4A4458"/>
+      <circle cx="73.8" cy="376.2" r="1.25" fill="#4A4458"/>
+      <text x="96" y="383" font-size="11.2" font-weight="500" fill="#EDEAF3">Messages</text>
+
+      <rect x="54" y="404" width="32" height="32" rx="10" fill="#633B48"/>
+      <path d="M73 411v10.2a3.6 3.6 0 1 1-2.2-3.3v-6.9l8-1.7v7.9a3.6 3.6 0 1 1-2.2-3.3V413z" fill="#FFD8E4"/>
+      <text x="96" y="425" font-size="11.2" font-weight="500" fill="#EDEAF3">Music</text>
+
+      <!-- Section N -->
+      <text x="54" y="460" font-size="9.4" font-weight="700" fill="#CFBCFF">N</text>
+      <rect x="54" y="466" width="32" height="32" rx="10" fill="#4D3D75"/>
+      <rect x="62" y="473" width="16" height="18" rx="3.4" fill="#E9DDFF"/>
+      <path d="M66 479h8M66 483h8M66 487h5" stroke="#4D3D75" stroke-width="1.6" stroke-linecap="round"/>
+      <text x="96" y="487" font-size="11.2" font-weight="500" fill="#EDEAF3">Notes</text>
+
+      <!-- Section P -->
+      <text x="54" y="522" font-size="9.4" font-weight="700" fill="#CFBCFF">P</text>
+      <rect x="54" y="528" width="32" height="32" rx="10" fill="#4A4458"/>
+      <path d="M65.5 537.3l2 3.3c1.2 2 2.8 3.6 4.8 4.8l3.3 2c.7.4 1.5.2 1.9-.4l1.2-1.8c.4-.6.3-1.4-.3-1.8l-2.1-1.4c-.5-.3-1.1-.3-1.6 0l-1.1.7c-1.1-.8-2-1.7-2.8-2.8l.7-1.1c.3-.5.3-1.1 0-1.6l-1.4-2.1c-.4-.6-1.2-.7-1.8-.3l-1.8 1.2c-.6.4-.8 1.2-.4 1.9z" fill="#E8DEF8"/>
+      <text x="96" y="549" font-size="11.2" font-weight="500" fill="#EDEAF3">Phone</text>
+
+      <!-- Section S -->
+      <text x="54" y="584" font-size="9.4" font-weight="700" fill="#CFBCFF">S</text>
+      <rect x="54" y="590" width="32" height="32" rx="10" fill="#633B48"/>
+      <circle cx="70" cy="606" r="4.4" fill="none" stroke="#FFD8E4" stroke-width="2"/>
+      <g stroke="#FFD8E4" stroke-width="2" stroke-linecap="round">
+        <path d="M70 597.5v2.4M70 612.1v2.4M61.5 606h2.4M76.1 606h2.4M64 600l1.7 1.7M74.3 610.3l1.7 1.7M76 600l-1.7 1.7M65.7 610.3L64 612"/>
+      </g>
+      <text x="96" y="611" font-size="11.2" font-weight="500" fill="#EDEAF3">Settings</text>
+
+      <!-- Section W -->
+      <text x="54" y="646" font-size="9.4" font-weight="700" fill="#CFBCFF">W</text>
+      <rect x="54" y="652" width="32" height="32" rx="10" fill="#4D3D75"/>
+      <circle cx="67" cy="663" r="4.4" fill="#FFD36E"/>
+      <g fill="#E9DDFF">
+        <circle cx="69" cy="671" r="4" fill="#4D3D75"/>
+        <circle cx="75" cy="669.5" r="5" fill="#4D3D75"/>
+        <circle cx="79" cy="672" r="3.4" fill="#4D3D75"/>
+        <circle cx="69" cy="671" r="4"/>
+        <circle cx="75" cy="670" r="5"/>
+        <circle cx="79" cy="672.4" r="3.3"/>
+        <rect x="65" y="671.5" width="18" height="5" rx="2.5"/>
+      </g>
+      <text x="96" y="673" font-size="11.2" font-weight="500" fill="#EDEAF3">Weather</text>
+
+      <!-- Wide right-hand A–Z quick-scrub rail -->
+      <rect x="293" y="190" width="26" height="526" rx="13" fill="#ffffff" fill-opacity="0.035"/>
+      <g font-size="6.7" font-weight="700" text-anchor="middle">
+        <text x="306" y="203.8" fill="#B8B1C7" opacity="0.72">A</text>
+        <text x="306" y="223.5" fill="#B8B1C7" opacity="0.72">B</text>
+        <text x="306" y="243.3" fill="#B8B1C7" opacity="0.72">C</text>
+        <text x="306" y="263.1" fill="#B8B1C7" opacity="0.72">D</text>
+        <text x="306" y="282.9" fill="#B8B1C7" opacity="0.72">E</text>
+        <text x="306" y="302.6" fill="#CFBCFF" opacity="0.95">F</text>
+        <text x="306" y="322.4" fill="#CFBCFF" opacity="0.95">G</text>
+        <text x="306" y="342.2" fill="#B8B1C7" opacity="0.72">H</text>
+        <text x="306" y="362.0" fill="#B8B1C7" opacity="0.55">I</text>
+        <text x="306" y="381.7" fill="#B8B1C7" opacity="0.55">J</text>
+        <text x="306" y="401.5" fill="#B8B1C7" opacity="0.55">K</text>
+        <text x="306" y="421.3" fill="#B8B1C7" opacity="0.55">L</text>
+        <text x="306" y="441.1" fill="#B8B1C7" opacity="0.72">M</text>
+        <text x="306" y="460.8" fill="#CFBCFF" opacity="0.95">N</text>
+        <text x="306" y="480.6" fill="#B8B1C7" opacity="0.72">O</text>
+        <text x="306" y="500.4" fill="#CFBCFF" opacity="0.95">P</text>
+        <text x="306" y="520.2" fill="#B8B1C7" opacity="0.72">Q</text>
+        <text x="306" y="540.0" fill="#B8B1C7" opacity="0.55">R</text>
+        <text x="306" y="559.7" fill="#CFBCFF" opacity="0.95">S</text>
+        <text x="306" y="579.5" fill="#B8B1C7" opacity="0.72">T</text>
+        <text x="306" y="599.3" fill="#B8B1C7" opacity="0.55">U</text>
+        <text x="306" y="619.1" fill="#B8B1C7" opacity="0.55">V</text>
+        <text x="306" y="638.8" fill="#CFBCFF" opacity="0.95">W</text>
+        <text x="306" y="658.6" fill="#B8B1C7" opacity="0.55">X</text>
+        <text x="306" y="678.4" fill="#B8B1C7" opacity="0.55">Y</text>
+        <text x="306" y="698.2" fill="#B8B1C7" opacity="0.55">Z</text>
+      </g>
+      <!-- Active M indicator on rail -->
+      <rect x="296" y="432" width="20" height="16" rx="8" fill="#CFBCFF"/>
+      <text x="306" y="443.4" text-anchor="middle" font-size="7.6" font-weight="800" fill="#36265D">M</text>
+
+      <!-- Floating letter preview bubble (M) -->
+      <g filter="url(#a-bubbleShadow)">
+        <circle cx="254" cy="440" r="21" fill="#4D3D75" stroke="#E9DDFF" stroke-opacity="0.32" stroke-width="1"/>
+      </g>
+      <text x="254" y="449" text-anchor="middle" font-size="21" font-weight="800" fill="#E9DDFF">M</text>
+    </g>
+
+    <rect x="40" y="28" width="280" height="704" rx="32" fill="none" stroke="#000000" stroke-opacity="0.55" stroke-width="1.5"/>
+    <circle cx="180" cy="38" r="4.3" fill="#050507"/>
+    <circle cx="179" cy="37" r="1.1" fill="#2d3c59" opacity="0.8"/>
+    <rect x="142" y="722" width="76" height="4" rx="2" fill="#ffffff" opacity="0.72"/>
+  </g>
+  </svg>
+  <svg x="1030" y="58" width="206" height="435" viewBox="0 0 360 760" overflow="visible" aria-hidden="true">
+<title id="t-title">Typeway Settings, pastel palettes and AMOLED black mockup</title>
+  <desc id="t-desc">Settings screen with the warm pastel-yellow voluntary support card, Material You and six pastel palette swatches, Monochrome, and AMOLED true black enabled.</desc>
+  <defs>
+    <filter id="t-shadow" x="-30%" y="-20%" width="160%" height="150%">
+      <feDropShadow dx="0" dy="16" stdDeviation="14" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <linearGradient id="t-frame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b3b46"/>
+      <stop offset="0.32" stop-color="#0b0b10"/>
+      <stop offset="0.78" stop-color="#191920"/>
+      <stop offset="1" stop-color="#44444f"/>
+    </linearGradient>
+    <linearGradient id="t-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111017"/>
+      <stop offset="0.65" stop-color="#0c0b10"/>
+      <stop offset="1" stop-color="#09090c"/>
+    </linearGradient>
+    <linearGradient id="t-rainbow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFD36E"/>
+      <stop offset="0.3" stop-color="#FF9A8A"/>
+      <stop offset="0.58" stop-color="#B38CFF"/>
+      <stop offset="0.82" stop-color="#7DC8FF"/>
+      <stop offset="1" stop-color="#7FE0C0"/>
+    </linearGradient>
+    <linearGradient id="t-mono" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F2F2F2"/>
+      <stop offset="0.5" stop-color="#BDBDBD"/>
+      <stop offset="1" stop-color="#6E6E76"/>
+    </linearGradient>
+    <clipPath id="t-screen">
+      <rect x="40" y="28" width="280" height="704" rx="32"/>
+    </clipPath>
+  </defs>
+
+  <g font-family="-apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+    <ellipse cx="180" cy="738" rx="120" ry="10" fill="#000000" opacity="0.22"/>
+
+    <g filter="url(#t-shadow)">
+      <rect x="31" y="18" width="298" height="724" rx="40" fill="url(#t-frame)" stroke="#2b2b35" stroke-width="1"/>
+      <rect x="33.5" y="20.5" width="293" height="719" rx="38" fill="none" stroke="#ffffff" stroke-opacity="0.13" stroke-width="1"/>
+    </g>
+    <rect x="328" y="152" width="4" height="54" rx="2" fill="#2a2a33"/>
+    <rect x="328" y="228" width="4" height="34" rx="2" fill="#2a2a33"/>
+
+    <g clip-path="url(#t-screen)">
+      <rect x="40" y="28" width="280" height="704" fill="url(#t-bg)"/>
+
+      <!-- Status bar -->
+      <text x="58" y="53" font-size="8" font-weight="600" fill="#ffffff" opacity="0.78">22:02</text>
+      <g fill="#ffffff" opacity="0.78">
+        <rect x="270" y="47" width="2.4" height="4" rx="1"/>
+        <rect x="274" y="45" width="2.4" height="6" rx="1"/>
+        <rect x="278" y="43" width="2.4" height="8" rx="1"/>
+        <path d="M286 47.2c2-1.7 4.8-1.7 6.8 0" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/>
+        <circle cx="289.4" cy="49.7" r="1"/>
+        <rect x="297" y="43.5" width="11" height="7" rx="2" fill="none" stroke="#ffffff" stroke-width="1"/>
+        <rect x="299" y="45.5" width="7" height="3" rx="1" fill="#ffffff"/>
+        <rect x="308.4" y="45.8" width="1.4" height="2.4" rx="0.7" fill="#ffffff"/>
+      </g>
+
+      <!-- Settings header -->
+      <path d="M64 74l-6 6 6 6" fill="none" stroke="#D9D3E5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="76" y="84" font-size="18" font-weight="700" letter-spacing="-0.3" fill="#F0ECF6">Settings</text>
+
+      <!-- Warm pastel-yellow voluntary Support card -->
+      <rect x="50" y="94" width="260" height="90" rx="20" fill="#342B12" stroke="#66541F"/>
+      <text x="62" y="114" font-size="8.2" fill="#FCEEB5">Typeway is 100% free with zero ads or</text>
+      <text x="62" y="126" font-size="8.2" fill="#FCEEB5">paywalls. If it makes your day easier,</text>
+      <text x="62" y="138" font-size="8.2" fill="#FCEEB5">you can buy me a coffee — thank you!</text>
+      <path d="M286 107l4 4 4-4" fill="none" stroke="#FCEEB5" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
+      <rect x="62" y="148" width="112" height="24" rx="12" fill="#4A3D1A"/>
+      <text x="118" y="163.5" text-anchor="middle" font-size="8.3" font-weight="600" fill="#FCEEB5">Suppi.pl (PL)</text>
+      <rect x="180" y="148" width="112" height="24" rx="12" fill="#4A3D1A"/>
+      <text x="236" y="163.5" text-anchor="middle" font-size="8.3" font-weight="600" fill="#FCEEB5">Ko-fi (Global)</text>
+
+      <!-- Appearance label -->
+      <text x="54" y="208" font-size="8.8" font-weight="700" letter-spacing="0.5" fill="#CFBCFF">APPEARANCE</text>
+
+      <!-- App theme + AMOLED card -->
+      <rect x="50" y="218" width="260" height="88" rx="18" fill="#1B1922" stroke="#ffffff" stroke-opacity="0.06"/>
+      <text x="64" y="242" font-size="11" font-weight="600" fill="#F0ECF6">App theme</text>
+      <text x="64" y="255" font-size="8" fill="#B8B0C7" opacity="0.85">System, Light, or Dark</text>
+      <rect x="240" y="229" width="58" height="22" rx="11" fill="#4D3D75"/>
+      <text x="269" y="243.4" text-anchor="middle" font-size="8.4" font-weight="600" fill="#E9DDFF">Dark</text>
+      <line x1="62" y1="266" x2="298" y2="266" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="64" y="286" font-size="11" font-weight="600" fill="#F0ECF6">AMOLED true black</text>
+      <text x="64" y="299" font-size="7.8" fill="#B8B0C7" opacity="0.85">Pure black backgrounds for OLED</text>
+      <!-- Toggle ON -->
+      <rect x="258" y="279" width="36" height="20" rx="10" fill="#CFBCFF"/>
+      <circle cx="284" cy="289" r="7" fill="#36265D"/>
+
+      <!-- Color palette label -->
+      <text x="54" y="332" font-size="8.8" font-weight="700" letter-spacing="0.5" fill="#CFBCFF">COLOR PALETTE</text>
+      <text x="54" y="344" font-size="7.8" fill="#B8B0C7" opacity="0.78">Material You, six pastels, or crisp monochrome</text>
+
+      <!-- Palette swatches card -->
+      <rect x="50" y="354" width="260" height="128" rx="20" fill="#1B1922" stroke="#ffffff" stroke-opacity="0.06"/>
+
+      <!-- Row 1: Material You, Sage, Lavender (selected), Peach -->
+      <circle cx="82.5" cy="382" r="14" fill="url(#t-rainbow)"/>
+      <circle cx="82.5" cy="382" r="14" fill="none" stroke="#ffffff" stroke-opacity="0.22"/>
+      <circle cx="82.5" cy="382" r="5" fill="#1B1922" opacity="0.22"/>
+      <path d="M82.5 374.5l1.4 2.8 3.1.4-2.2 2.2.5 3.1-2.8-1.5-2.8 1.5.5-3.1-2.2-2.2 3.1-.4z" fill="#ffffff" opacity="0.92"/>
+      <text x="82.5" y="405" text-anchor="middle" font-size="7.2" fill="#F0ECF6" opacity="0.84">Material You</text>
+
+      <circle cx="147.5" cy="382" r="14" fill="#A5CFA5"/>
+      <circle cx="147.5" cy="382" r="14" fill="none" stroke="#ffffff" stroke-opacity="0.18"/>
+      <text x="147.5" y="405" text-anchor="middle" font-size="7.2" fill="#F0ECF6" opacity="0.84">Sage</text>
+
+      <circle cx="212.5" cy="382" r="18" fill="none" stroke="#CFBCFF" stroke-width="2"/>
+      <circle cx="212.5" cy="382" r="14" fill="#E9DDFF"/>
+      <path d="M206.8 382.2l3.8 3.8 7.2-7.6" fill="none" stroke="#36265D" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="212.5" y="405" text-anchor="middle" font-size="7.2" font-weight="700" fill="#CFBCFF">Lavender</text>
+
+      <circle cx="277.5" cy="382" r="14" fill="#FFB59A"/>
+      <circle cx="277.5" cy="382" r="14" fill="none" stroke="#ffffff" stroke-opacity="0.18"/>
+      <text x="277.5" y="405" text-anchor="middle" font-size="7.2" fill="#F0ECF6" opacity="0.84">Peach</text>
+
+      <!-- Row 2: Sky, Sand, Blush, Monochrome -->
+      <circle cx="82.5" cy="433" r="14" fill="#93D2F0"/>
+      <circle cx="82.5" cy="433" r="14" fill="none" stroke="#ffffff" stroke-opacity="0.18"/>
+      <text x="82.5" y="456" text-anchor="middle" font-size="7.2" fill="#F0ECF6" opacity="0.84">Sky</text>
+
+      <circle cx="147.5" cy="433" r="14" fill="#E0C77E"/>
+      <circle cx="147.5" cy="433" r="14" fill="none" stroke="#ffffff" stroke-opacity="0.18"/>
+      <text x="147.5" y="456" text-anchor="middle" font-size="7.2" fill="#F0ECF6" opacity="0.84">Sand</text>
+
+      <circle cx="212.5" cy="433" r="14" fill="#FFB1C2"/>
+      <circle cx="212.5" cy="433" r="14" fill="none" stroke="#ffffff" stroke-opacity="0.18"/>
+      <text x="212.5" y="456" text-anchor="middle" font-size="7.2" fill="#F0ECF6" opacity="0.84">Blush</text>
+
+      <circle cx="277.5" cy="433" r="14" fill="url(#t-mono)"/>
+      <circle cx="277.5" cy="433" r="14" fill="none" stroke="#ffffff" stroke-opacity="0.2"/>
+      <text x="277.5" y="456" text-anchor="middle" font-size="7.2" fill="#F0ECF6" opacity="0.84">Monochrome</text>
+
+      <!-- Tactile feedback toggle card -->
+      <rect x="50" y="496" width="260" height="72" rx="18" fill="#1B1922" stroke="#ffffff" stroke-opacity="0.06"/>
+      <text x="64" y="521" font-size="11" font-weight="600" fill="#F0ECF6">Tactile haptic feedback</text>
+      <text x="64" y="534" font-size="7.8" fill="#B8B0C7" opacity="0.85">Subtle vibrations for A–Z ticks and menus</text>
+      <rect x="258" y="510" width="36" height="20" rx="10" fill="#CFBCFF"/>
+      <circle cx="284" cy="520" r="7" fill="#36265D"/>
+
+      <!-- Wallpaper dim slider card -->
+      <rect x="50" y="580" width="260" height="66" rx="18" fill="#1B1922" stroke="#ffffff" stroke-opacity="0.06"/>
+      <text x="64" y="604" font-size="11" font-weight="600" fill="#F0ECF6">Wallpaper dim</text>
+      <text x="298" y="604" text-anchor="end" font-size="8.4" font-weight="600" fill="#CFBCFF">30%</text>
+      <text x="64" y="616" font-size="7.8" fill="#B8B0C7" opacity="0.85">Darkens the wallpaper behind Home</text>
+      <rect x="64" y="629" width="218" height="4" rx="2" fill="#3A3546"/>
+      <rect x="64" y="629" width="65" height="4" rx="2" fill="#CFBCFF"/>
+      <circle cx="129" cy="631" r="6" fill="#CFBCFF"/>
+    </g>
+
+    <rect x="40" y="28" width="280" height="704" rx="32" fill="none" stroke="#000000" stroke-opacity="0.55" stroke-width="1.5"/>
+    <circle cx="180" cy="38" r="4.3" fill="#050507"/>
+    <circle cx="179" cy="37" r="1.1" fill="#2d3c59" opacity="0.8"/>
+    <rect x="142" y="722" width="76" height="4" rx="2" fill="#ffffff" opacity="0.72"/>
+  </g>
+  </svg>
+  </g>
+</svg>

@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-palette="lavender">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Typeway Launcher — Fast, private, keyboard-first Android launcher</title>
+  <meta name="description" content="Typeway Launcher is a fast, private, keyboard-first Android launcher. 100% free for personal use, no ads, no trackers, local-only data. Source-Available — Free for Personal Use (All Rights Reserved).">
+  <meta name="theme-color" content="#141218">
+  <meta property="og:title" content="Typeway Launcher">
+  <meta property="og:description" content="Fast, private, keyboard-first Android launcher. Free for personal use — All Rights Reserved.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/showcase-strip.svg">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%235B4BC4'/%3E%3Cpath d='M14 20h36v9H37v22h-10V29H14z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body data-repo="Filmowca/Typeway-Launcher" data-owner="Filmowca" data-repo-name="Typeway-Launcher" data-fallback-version="0.8.0">
+  <a class="skip-link" href="#demo" data-i18n="a11y.skip">Skip to live demo</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="Typeway Launcher">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="22" height="22"><path d="M5 7h22v5H16.5v13h-5V12H5z" fill="currentColor"/></svg>
+        </span>
+        <span class="brand-text"><strong>Typeway</strong><small data-i18n="brand.subtitle">Launcher</small></span>
+      </a>
+
+      <nav class="site-nav" data-i18n-aria="nav.aria" aria-label="Main navigation">
+        <a href="#demo" data-i18n="nav.demo">Live demo</a>
+        <a href="#features" data-i18n="nav.features">Features</a>
+        <a href="#showcase" data-i18n="nav.showcase">Screenshots</a>
+        <a href="#install" data-i18n="nav.install">Install</a>
+        <a href="#privacy" data-i18n="nav.privacy">Privacy</a>
+        <a href="#support" data-i18n="nav.support">Support</a>
+      </nav>
+
+      <div class="header-controls">
+        <div class="segmented lang-switch" role="group" data-i18n-aria="controls.language" aria-label="Language">
+          <button type="button" data-lang="pl" aria-pressed="false">PL</button>
+          <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        </div>
+        <div class="segmented theme-switch" role="group" data-i18n-aria="controls.theme" aria-label="Theme">
+          <button type="button" data-theme-choice="light" data-i18n-aria="theme.light" data-i18n-title="theme.light" aria-label="Light theme" title="Light" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></g></svg>
+            <span data-i18n="theme.lightShort">Light</span>
+          </button>
+          <button type="button" data-theme-choice="dark" data-i18n-aria="theme.dark" data-i18n-title="theme.dark" aria-label="Dark theme" title="Dark" aria-pressed="true">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4 8.3 8.3 0 1 0 20 14.5z" fill="currentColor"/></svg>
+            <span data-i18n="theme.darkShort">Dark</span>
+          </button>
+          <button type="button" data-theme-choice="amoled" data-i18n-aria="theme.amoled" data-i18n-title="theme.amoled" aria-label="AMOLED black theme" title="AMOLED black" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7a5 5 0 0 0 0 10z" fill="currentColor"/></svg>
+            <span data-i18n="theme.amoledShort">AMOLED</span>
+          </button>
+        </div>
+        <div class="palette-switch" id="paletteSwitch" role="group" data-i18n-aria="controls.palette" aria-label="Color palette">
+          <button type="button" class="palette-dot" data-palette-choice="sage" data-i18n-aria="palette.sage" data-i18n-title="palette.sage" aria-label="Sage palette" title="Sage" aria-pressed="false"><span style="--dot:#A5CFA5"></span></button>
+          <button type="button" class="palette-dot" data-palette-choice="lavender" data-i18n-aria="palette.lavender" data-i18n-title="palette.lavender" aria-label="Lavender palette" title="Lavender" aria-pressed="true"><span style="--dot:#E9DDFF"></span></button>
+          <button type="button" class="palette-dot" data-palette-choice="peach" data-i18n-aria="palette.peach" data-i18n-title="palette.peach" aria-label="Peach palette" title="Peach" aria-pressed="false"><span style="--dot:#FFB59A"></span></button>
+          <button type="button" class="palette-dot" data-palette-choice="sky" data-i18n-aria="palette.sky" data-i18n-title="palette.sky" aria-label="Sky palette" title="Sky" aria-pressed="false"><span style="--dot:#93D2F0"></span></button>
+          <button type="button" class="palette-dot" data-palette-choice="sand" data-i18n-aria="palette.sand" data-i18n-title="palette.sand" aria-label="Sand palette" title="Sand" aria-pressed="false"><span style="--dot:#E0C77E"></span></button>
+          <button type="button" class="palette-dot" data-palette-choice="blush" data-i18n-aria="palette.blush" data-i18n-title="palette.blush" aria-label="Blush palette" title="Blush" aria-pressed="false"><span style="--dot:#FFB1C2"></span></button>
+          <button type="button" class="palette-dot" data-palette-choice="monochrome" data-i18n-aria="palette.monochrome" data-i18n-title="palette.monochrome" aria-label="Monochrome palette" title="Monochrome" aria-pressed="false"><span style="--dot:linear-gradient(135deg,#f2f2f2,#73737a)"></span></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero" id="demo">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <span class="eyebrow">
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 2.5l7.5 3.2v5.6c0 4.6-3.1 8.6-7.5 10.2-4.4-1.6-7.5-5.6-7.5-10.2V5.7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 12l2.4 2.4 4.6-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-i18n="hero.eyebrow">Source-Available — Free for Personal Use (All Rights Reserved)</span>
+          </span>
+          <h1>
+            <span class="hero-name">Typeway</span>
+            <span class="hero-tagline" data-i18n="hero.tagline">Fast, private, keyboard-first Android launcher</span>
+          </h1>
+          <p class="lead" data-i18n="hero.lead">Everything one thumb away: bottom-up spotlight search, an offline calculator, zero-permission quick actions, a transparent swipeable widget stack, horizontal favorites, an instant A–Z rail and handcrafted Material You palettes. No ads, no trackers, no paywalls — your data stays on your device.</p>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" id="downloadBtn" href="https://github.com/Filmowca/Typeway-Launcher/releases/latest" rel="noopener">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v11m0 0l-4.2-4.2M12 14l4.2-4.2M4.5 17.5v1.8c0 .9.7 1.7 1.7 1.7h11.6c1 0 1.7-.8 1.7-1.7v-1.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span data-i18n="hero.download">Download Latest APK</span>
+            </a>
+            <a class="btn btn-tonal" href="https://github.com/ImranR98/Obtainium" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span data-i18n="hero.obtainium">Add to Obtainium</span>
+            </a>
+            <a class="btn btn-ghost" href="https://github.com/Filmowca/Typeway-Launcher" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.6a9.4 9.4 0 0 0-3 18.3c.5.1.7-.2.7-.5v-1.9c-2.6.6-3.2-1.1-3.2-1.1-.4-1.1-1.1-1.4-1.1-1.4-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.8.8.1-.6.3-1.1.6-1.3-2.1-.2-4.3-1-4.3-4.6 0-1 .4-1.9 1-2.5-.1-.3-.4-1.3.1-2.6 0 0 .8-.3 2.6 1a9 9 0 0 1 4.8 0c1.8-1.3 2.6-1 2.6-1 .5 1.3.2 2.3.1 2.6.6.6 1 1.5 1 2.5 0 3.6-2.2 4.4-4.3 4.6.3.3.6.9.6 1.8v2.7c0 .3.2.6.7.5A9.4 9.4 0 0 0 12 2.6z" fill="currentColor"/></svg>
+              <span data-i18n="hero.github">View on GitHub</span>
+            </a>
+          </div>
+          <p class="release-meta" id="releaseMeta" aria-live="polite">
+            <span class="meta-dot" aria-hidden="true"></span>
+            <span id="releaseMetaText" data-i18n="hero.releaseFallback">Checking latest GitHub Release…</span>
+          </p>
+
+          <ul class="hero-badges">
+            <li><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hero.badgeFree">100% Free</span></li>
+            <li><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hero.badgeAds">Zero Ads</span></li>
+            <li><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hero.badgeLocal">Local-Only</span></li>
+            <li><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hero.badgeSigned">Signed Releases</span></li>
+          </ul>
+          <p class="hero-version">
+            <span data-i18n="hero.versionLine">Source version 0.8.0 (versionCode 9) · Android 8.0+</span>
+            <span aria-hidden="true">·</span>
+            <a href="https://github.com/Filmowca/Typeway-Launcher/releases" target="_blank" rel="noopener" data-i18n="hero.allReleases">All releases</a>
+          </p>
+        </div>
+
+        <div class="hero-sim">
+          <div class="sim-stage">
+            <div class="phone-shell">
+              <div class="phone-screen" id="phoneScreen">
+                <div class="torch-glow" aria-hidden="true"></div>
+                <div class="phone-status" aria-hidden="true">
+                  <span id="phoneStatusTime">22:02</span>
+                  <span class="punch-hole"></span>
+                  <span class="status-icons">
+                    <svg viewBox="0 0 42 14" width="42" height="14"><g fill="currentColor"><rect x="0" y="6" width="2" height="5" rx="0.8"/><rect x="4" y="4.5" width="2" height="6.5" rx="0.8"/><rect x="8" y="3" width="2" height="8" rx="0.8"/><path d="M17 5.2c2.2-1.9 5.4-1.9 7.6 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="20.8" cy="8" r="1.2"/><rect x="29" y="2.6" width="11" height="8" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="31" y="4.6" width="6.6" height="4" rx="1" /><rect x="40.8" y="5" width="1.4" height="3.2" rx="0.7"/></g></svg>
+                  </span>
+                </div>
+
+                <div class="phone-body">
+                  <section class="idle-layer" id="idleLayer" data-i18n-aria="sim.homeAria" aria-label="Typeway Home preview">
+                    <div class="at-a-glance">
+                      <div class="clock" id="homeClock">22:02</div>
+                      <div class="glance-meta">
+                        <span id="homeDate" data-i18n="sim.date">Fri, 22 Dec</span>
+                        <span class="glance-dot" aria-hidden="true">•</span>
+                        <span class="glance-weather">
+                          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="9.5" cy="9" r="4" fill="#FFD36E"/><path d="M6.5 17.2c0-2 1.6-3.6 3.6-3.6 1.5 0 2.8.9 3.3 2.2h.7c1.4 0 2.5 1.1 2.5 2.5H6.2c-.2-.4-.3-.8-.3-1.1z" fill="#fff" opacity="0.92"/></svg>
+                          <span>5°C</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="now-playing">
+                      <span class="np-art" aria-hidden="true"></span>
+                      <span class="np-info"><strong>Midnight City</strong><small>M83</small></span>
+                      <span class="np-controls">
+                        <button type="button" class="np-btn" id="npPrev" data-i18n-aria="sim.prevTrack" aria-label="Previous track"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 6v12M18 6l-8 6 8 6z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
+                        <button type="button" class="np-btn" id="npToggle" data-i18n-aria="sim.playPause" aria-label="Play or pause"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path class="np-icon-pause" d="M8 6h3v12H8zM13 6h3v12h-3z" fill="currentColor"/><path class="np-icon-play" d="M9 6l10 6-10 6z" fill="currentColor"/></svg></button>
+                        <button type="button" class="np-btn" id="npNext" data-i18n-aria="sim.nextTrack" aria-label="Next track"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M17 6v12M6 6l8 6-8 6z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
+                      </span>
+                    </div>
+
+                    <div class="widget-stack-wrap">
+                      <div class="widget-stack" id="widgetStack" aria-live="polite">
+                        <div class="widget-slide active" data-slide="0">
+                          <div class="widget-weather" data-i18n-aria="sim.widgetWeather" aria-label="Weather widget">
+                            <div class="ww-loc">Warszawa</div>
+                            <div class="ww-main">
+                              <span class="ww-temp">5°</span>
+                              <span class="ww-art" aria-hidden="true">
+                                <svg viewBox="0 0 96 72" width="78" height="58"><circle cx="64" cy="25" r="16" fill="#FFD36E"/><circle cx="42" cy="47" r="12" fill="#fff" opacity="0.94"/><circle cx="57" cy="40" r="15" fill="#fff" opacity="0.96"/><circle cx="72" cy="48" r="11" fill="#fff" opacity="0.9"/><rect x="32" y="47" width="50" height="13" rx="6.5" fill="#fff" opacity="0.94"/></svg>
+                              </span>
+                            </div>
+                            <div class="ww-sub" data-i18n="sim.weatherSub">Partly cloudy · H 7° L 1°</div>
+                          </div>
+                        </div>
+                        <div class="widget-slide" data-slide="1">
+                          <div class="widget-cal">
+                            <div class="wc-head"><span data-i18n="sim.today">Today</span><span data-i18n="sim.dateShort">Fri, 22 Dec</span></div>
+                            <div class="wc-row"><time>10:00</time><span data-i18n="sim.event1">Design review</span></div>
+                            <div class="wc-row"><time>14:30</time><span data-i18n="sim.event2">Coffee with Ola</span></div>
+                            <div class="wc-row"><time>18:00</time><span data-i18n="sim.event3">Evening gym</span></div>
+                          </div>
+                        </div>
+                        <div class="widget-slide" data-slide="2">
+                          <div class="widget-music">
+                            <span class="wm-art" aria-hidden="true"></span>
+                            <div class="wm-info">
+                              <strong>Midnight City</strong>
+                              <span>M83 · Hurry Up, We're Dreaming</span>
+                              <div class="wm-progress"><span></span></div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="widget-dots" id="widgetDots" role="group" data-i18n-aria="sim.widgetDots" aria-label="Widget stack pages">
+                        <button type="button" class="widget-dot active" data-widget-page="0" data-i18n-aria="sim.widgetWeather" aria-label="Weather widget" aria-pressed="true"></button>
+                        <button type="button" class="widget-dot" data-widget-page="1" data-i18n-aria="sim.widgetCalendar" aria-label="Calendar widget" aria-pressed="false"></button>
+                        <button type="button" class="widget-dot" data-widget-page="2" data-i18n-aria="sim.widgetMusic" aria-label="Music widget" aria-pressed="false"></button>
+                      </div>
+                    </div>
+
+                    <div class="fav-row" id="favRow" data-i18n-aria="sim.favorites" aria-label="Favorite apps"></div>
+                  </section>
+
+                  <section class="search-layer" id="searchLayer" data-i18n-aria="sim.searchResultsAria" aria-label="Typeway search results preview">
+                    <div class="web-pills" id="webPills">
+                      <button type="button" class="web-pill" data-web="search">
+                        <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                        <span data-i18n="sim.webSearch">Search web</span>
+                      </button>
+                      <button type="button" class="web-pill" data-web="maps">
+                        <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 1 1 13 0c0 5-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="10" r="2" fill="currentColor"/></svg>
+                        <span data-i18n="sim.webMaps">Maps</span>
+                      </button>
+                      <button type="button" class="web-pill" data-web="store">
+                        <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M4 8.5l8-4 8 4-8 4zM4 8.5v7l8 4 8-4v-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                        <span data-i18n="sim.webStore">Play Store</span>
+                      </button>
+                    </div>
+                    <div class="results-list" id="resultsList" aria-live="polite"></div>
+                  </section>
+                </div>
+
+                <div class="search-bar" id="searchBar">
+                  <svg class="search-icon" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  <input id="searchInput" type="text" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search apps" data-i18n-placeholder="sim.searchPlaceholder" data-i18n-aria="sim.searchAria" aria-label="Search apps">
+                  <button type="button" class="sb-btn" id="clearSearch" hidden data-i18n-aria="sim.clear" aria-label="Clear search">
+                    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>
+                  </button>
+                  <button type="button" class="sb-btn" id="azButton" data-i18n-aria="sim.openApps" aria-label="Open all apps drawer">
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="5.5" height="5.5" rx="1.4"/><rect x="14.5" y="4" width="5.5" height="5.5" rx="1.4"/><rect x="4" y="14.5" width="5.5" height="5.5" rx="1.4"/><rect x="14.5" y="14.5" width="5.5" height="5.5" rx="1.4"/></g></svg>
+                  </button>
+                  <button type="button" class="sb-btn" id="settingsButton" data-i18n-aria="sim.openSettings" aria-label="Settings demo">
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.1M12 18.7v2.1M3.2 12h2.1M18.7 12h2.1M5.8 5.8l1.5 1.5M16.7 16.7l1.5 1.5M18.2 5.8l-1.5 1.5M7.3 16.7l-1.5 1.5"/></g></svg>
+                  </button>
+                </div>
+
+                <div class="sim-keyboard" id="simKeyboard" data-i18n-aria="sim.keyboardAria" aria-label="On-screen keyboard demo"></div>
+
+                <section class="drawer-layer" id="drawerLayer" aria-hidden="true" data-i18n-aria="sim.drawerAria" aria-label="All apps drawer preview">
+                  <div class="drawer-header">
+                    <h3 data-i18n="sim.allApps">All apps</h3>
+                    <button type="button" class="drawer-close" id="drawerClose" data-i18n-aria="sim.closeDrawer" aria-label="Close app drawer">
+                      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>
+                    </button>
+                  </div>
+                  <div class="drawer-strip">
+                    <span class="strip-label" data-i18n="sim.recent">Recently installed</span>
+                    <div class="strip-row" id="recentStrip"></div>
+                  </div>
+                  <div class="drawer-list-wrap">
+                    <div class="drawer-list" id="drawerList"></div>
+                    <div class="az-rail" id="azRail" data-i18n-aria="sim.railAria" aria-label="A–Z quick-scrub alphabet rail"></div>
+                    <div class="letter-bubble" id="letterBubble" aria-hidden="true">M</div>
+                  </div>
+                </section>
+
+                <div class="phone-toast" id="phoneToast" role="status" aria-live="polite"></div>
+                <button type="button" class="home-gesture" id="homeGesture" data-i18n-aria="sim.homeGesture" aria-label="Home gesture — reset search, close overlays and show keyboard"><span class="pill"></span></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="demo-controls">
+            <span class="chips-label" data-i18n="sim.tryLabel">Try a query:</span>
+            <div class="demo-chips" id="demoChips">
+              <button type="button" class="chip" data-query="latarka">latarka</button>
+              <button type="button" class="chip" data-query="250*1.23">250*1.23</button>
+              <button type="button" class="chip" data-query="mapa">mapa</button>
+              <button type="button" class="chip" data-query="ustawienia">ustawienia</button>
+              <button type="button" class="chip" data-query="#tajne">#tajne</button>
+            </div>
+            <p class="sim-hint" data-i18n="sim.hint">Type with your keyboard or tap the phone keys, press ↵ to launch the top match, swipe the widget stack or favorites, and tap the Home bar to reset everything.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="wrap">
+        <header class="section-head">
+          <span class="section-kicker" data-i18n="features.kicker">Built for thumbs, tuned for privacy</span>
+          <h2 data-i18n="features.title">Everything you need on Home — nothing you don't</h2>
+          <p data-i18n="features.lead">A keyboard-first launcher that stays fast, quiet and completely local. Every feature is unlocked free for personal use.</p>
+        </header>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <span class="feature-icon tone-0" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="10.5" cy="10.5" r="5.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.2 15.2L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+            <h3 data-i18n="features.search.title">Bottom-up spotlight search</h3>
+            <p data-i18n="features.search.desc">The #1 match sits right above the keyboard — highlighted with an Enter hint — while results stack upward. Polish diacritics, acronyms, typo tolerance, aliases and local frecency included.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon tone-1" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="5" y="3.5" width="14" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8.5 8h7M8.5 12h3M14.5 12h1M8.5 16h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+            <h3 data-i18n="features.calc.title">Offline calculator &amp; quick actions</h3>
+            <p data-i18n="features.calc.desc">Evaluate math and unit conversions offline, or toggle the flashlight with zero camera permission. Wi-Fi, Bluetooth, battery, sound and display actions are one search away.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon tone-2" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="3.5" y="5" width="13" height="9" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="18" y="8.5" width="3" height="5" rx="1" fill="currentColor"/><path d="M7 18h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+            <h3 data-i18n="features.home.title">Zero-clipping calm Home</h3>
+            <p data-i18n="features.home.desc">A height-aware layout keeps the search bar and horizontal favorites (1 or 2 rows) fully intact while a transparent swipeable widget stack clamps smoothly to the space left.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon tone-0" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 5v14M12 5v14M18 5v14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity="0.55"/><rect x="3.2" y="8" width="5.6" height="5.4" rx="2" fill="currentColor"/><rect x="15.2" y="11" width="5.6" height="5.4" rx="2" fill="currentColor"/></svg></span>
+            <h3 data-i18n="features.aToZ.title">Instant A–Z rail &amp; drawer</h3>
+            <p data-i18n="features.aToZ.desc">Touch any letter and jump instantly — no drag delay. A wider touch zone, nearest-section snapping, floating letter bubble, right/left placement and a Recently installed strip keep every app close.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon tone-1" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="8" cy="9" r="3.4" fill="currentColor"/><circle cx="15.5" cy="8" r="3.4" fill="currentColor" opacity="0.55"/><circle cx="12" cy="15.5" r="3.4" fill="currentColor" opacity="0.78"/></svg></span>
+            <h3 data-i18n="features.themes.title">Material You, pastels &amp; AMOLED</h3>
+            <p data-i18n="features.themes.desc">Follow wallpaper colors on Android 12+, pick one of six handcrafted pastel palettes or Monochrome, choose Light / Dark / System and switch on AMOLED true black for OLED displays.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon tone-2" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3l7.5 3v5.4c0 4.6-3.1 8.6-7.5 10.1-4.4-1.5-7.5-5.5-7.5-10.1V6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 12l2.1 2.1 4-4.3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <h3 data-i18n="features.privacy.title">Private, local-first by design</h3>
+            <p data-i18n="features.privacy.desc">No ads, trackers, analytics, telemetry or cloud account. Settings, usage and backups stay in local DataStore/JSON; contacts and file indexes live in memory only. Sensitive permissions are strictly opt-in.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="showcase">
+      <div class="wrap">
+        <header class="section-head">
+          <span class="section-kicker" data-i18n="showcase.kicker">A quick look</span>
+          <h2 data-i18n="showcase.title">Designed to feel calm, built to stay out of the way</h2>
+          <p data-i18n="showcase.lead">Crisp vector previews of Typeway v0.8.0. Prefer real device captures? Drop Samsung Galaxy S25 PNGs into <code>docs/screenshots/</code> and generate framed visuals in one command with <code>scripts/frame_screenshots.py</code>.</p>
+        </header>
+        <figure class="showcase-strip">
+          <img src="assets/showcase-strip.svg" alt="Typeway Launcher showcase strip with four phone mockups: Home, search, all apps and settings" loading="lazy" width="1280" height="540">
+        </figure>
+        <div class="shot-grid">
+          <figure class="shot-card">
+            <img src="assets/mockups/01-home.svg" alt="Typeway Home screen with At a Glance, Now Playing, widget stack and horizontal favorites" loading="lazy" width="360" height="760">
+            <figcaption><strong data-i18n="shots.home.title">Home</strong><span data-i18n="shots.home.desc">At a Glance, Now Playing, swipeable widget stack &amp; horizontal favorites</span></figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img src="assets/mockups/02-search.svg" alt="Typeway bottom-up search with the best match anchored above the search bar and keyboard" loading="lazy" width="360" height="760">
+            <figcaption><strong data-i18n="shots.search.title">Spotlight search</strong><span data-i18n="shots.search.desc">#1 best match right above the keyboard, calculator &amp; quick actions</span></figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img src="assets/mockups/03-all-apps.svg" alt="Typeway A–Z all apps drawer with Recently installed strip, alphabet rail and floating M bubble" loading="lazy" width="360" height="760">
+            <figcaption><strong data-i18n="shots.apps.title">All apps</strong><span data-i18n="shots.apps.desc">Recently installed strip, themed icons, instant A–Z rail &amp; letter bubble</span></figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img src="assets/mockups/04-themes.svg" alt="Typeway Settings with pastel support card, color palette swatches and AMOLED true black toggle" loading="lazy" width="360" height="760">
+            <figcaption><strong data-i18n="shots.themes.title">Themes &amp; settings</strong><span data-i18n="shots.themes.desc">Warm Support card, Material You + pastel palettes and AMOLED black</span></figcaption>
+          </figure>
+        </div>
+        <p class="showcase-note">
+          <span data-i18n="showcase.replaceNote">These mockups always render out of the box. Real Samsung Galaxy S25 screenshots can replace them at any time — see</span>
+          <a href="https://github.com/Filmowca/Typeway-Launcher/blob/main/docs/screenshots/README.md" target="_blank" rel="noopener"><code>docs/screenshots/README.md</code></a>.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="install">
+      <div class="wrap">
+        <header class="section-head">
+          <span class="section-kicker" data-i18n="install.kicker">Easy setup</span>
+          <h2 data-i18n="install.title">Install Typeway in three steps</h2>
+          <p data-i18n="install.lead">Android 8.0+ (API 26) · targetSdk 35 · signed release APKs published automatically by GitHub Actions.</p>
+        </header>
+        <div class="steps">
+          <article class="step-card">
+            <span class="step-num">1</span>
+            <h3 data-i18n="install.step1.title">Download the signed APK</h3>
+            <p data-i18n="install.step1.desc">Grab the latest signed <code>typeway-v&lt;version&gt;-release.apk</code> from GitHub Releases right here or via the button above. Signed release builds install cleanly over previous versions.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">2</span>
+            <h3 data-i18n="install.step2.title">Allow install &amp; set Typeway Home</h3>
+            <p data-i18n="install.step2.desc">Open the APK, allow “Install unknown apps” for your file manager or browser, install, then pick Typeway as your default Home app. You can switch back anytime in Android settings.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">3</span>
+            <h3 data-i18n="install.step3.title">Stay updated</h3>
+            <p data-i18n="install.step3.desc">Use <strong>Settings → Updates → Check for updates → Download &amp; install</strong> for the built-in updater, or paste <code>https://github.com/Filmowca/Typeway-Launcher</code> into Obtainium to follow releases automatically.</p>
+          </article>
+        </div>
+        <div class="callout">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3l9 16H3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9v4.5M12 16.6v.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <p data-i18n="install.blocker">Using Samsung Auto Blocker? It may block sideloaded APKs. Temporarily turn off Auto Blocker (or allow the installer), install the signed Typeway release, then re-enable it. The built-in updater only downloads signed release assets and never installs anything without your confirmation.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="privacy">
+      <div class="wrap">
+        <header class="section-head">
+          <span class="section-kicker" data-i18n="privacy.kicker">Privacy first</span>
+          <h2 data-i18n="privacy.title">Your phone, your data — nothing leaves the device</h2>
+          <p data-i18n="privacy.lead">Typeway has no ads, trackers, analytics, telemetry, cloud sync, remote config, advertising IDs or paywalls. Network access is used only for weather you enable and manual GitHub update checks/downloads.</p>
+        </header>
+        <div class="privacy-grid">
+          <article class="privacy-card">
+            <h3 data-i18n="privacy.local.title">Local by default</h3>
+            <p data-i18n="privacy.local.desc">Settings, favorites, usage/frecency, aliases, widget slots and weather cache live in local DataStore/JSON. Contacts and file indexes are memory-only, cloud backup is disabled, and backups use Android's Storage Access Framework.</p>
+          </article>
+          <article class="privacy-card">
+            <h3 data-i18n="privacy.optin.title">Opt-in sensitive permissions</h3>
+            <p data-i18n="privacy.optin.desc">Calendar, Contacts, coarse Location, Files, Notification Access and the optional Accessibility service are requested only after you enable the matching feature in Settings — never at startup. Typeway declares no camera permission for its flashlight.</p>
+          </article>
+          <article class="privacy-card">
+            <h3 data-i18n="privacy.license.title">Source-Available &amp; transparent</h3>
+            <p data-i18n="privacy.license.desc">The source is published publicly for privacy and security inspection. It is Source-Available — Free for Personal Use (All Rights Reserved); copying, modifying, redistributing or commercial use requires prior written permission from Filmowca.</p>
+            <a class="text-link" href="https://github.com/Filmowca/Typeway-Launcher/blob/main/LICENSE" target="_blank" rel="noopener" data-i18n="privacy.license.link">Read the LICENSE</a>
+          </article>
+        </div>
+        <p class="privacy-note">
+          <span data-i18n="privacy.readmeNote">Full permission-by-permission details are in the README:</span>
+          <a href="https://github.com/Filmowca/Typeway-Launcher#privacy" target="_blank" rel="noopener" data-i18n="privacy.readmeLink">Privacy &amp; permissions table</a>
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="support">
+      <div class="wrap">
+        <div class="support-card">
+          <div class="support-copy">
+            <span class="support-kicker" data-i18n="support.kicker">100% free · voluntary support</span>
+            <h2 data-i18n="support.title">Enjoying Typeway?</h2>
+            <p data-i18n="support.body">Typeway is 100% free — no ads, no subscriptions, no paywalls. If it makes your day easier, you can voluntarily buy me a coffee to support development. Thank you!</p>
+            <p class="support-small" data-i18n="support.note">Support unlocks nothing — every feature is already free for personal use.</p>
+          </div>
+          <div class="support-actions">
+            <a class="support-btn" href="https://suppi.pl/filmowca" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 20s-7-4.4-7-10.1A4.1 4.1 0 0 1 12 7.4a4.1 4.1 0 0 1 7 2.5C19 15.6 12 20 12 20z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+              <span>Suppi.pl (PL)</span>
+            </a>
+            <a class="support-btn" href="https://ko-fi.com/filmowca" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 8h12v6.5A4.5 4.5 0 0 1 11.5 19h-3A4.5 4.5 0 0 1 4 14.5zM16 9h2a3 3 0 0 1 0 6h-2M8 3.5v2M12 3.5v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Ko-fi (Global)</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="#top" aria-label="Typeway Launcher">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="20" height="20"><path d="M5 7h22v5H16.5v13h-5V12H5z" fill="currentColor"/></svg>
+          </span>
+          <span class="brand-text"><strong>Typeway</strong><small>Launcher</small></span>
+        </a>
+        <p data-i18n="footer.desc">Fast, private, keyboard-first Android launcher. Free for personal use, with no ads, trackers or paywalls.</p>
+      </div>
+      <div class="footer-col">
+        <h4 data-i18n="footer.linksTitle">Project</h4>
+        <a href="https://github.com/Filmowca/Typeway-Launcher" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/Filmowca/Typeway-Launcher/releases" target="_blank" rel="noopener" data-i18n="footer.releases">Releases</a>
+        <a href="https://github.com/ImranR98/Obtainium" target="_blank" rel="noopener">Obtainium</a>
+        <a href="https://github.com/Filmowca/Typeway-Launcher/blob/main/LICENSE" target="_blank" rel="noopener">LICENSE</a>
+      </div>
+      <div class="footer-col footer-license">
+        <h4 data-i18n="footer.licenseTitle">License</h4>
+        <p class="license-notice">Source-Available — Free for Personal Use (All Rights Reserved)</p>
+        <p data-i18n="footer.licenseText">Free for Personal Use — All Rights Reserved © 2026 Filmowca. Source code is published for transparency and security inspection only; copying, modification, redistribution and commercial use require prior written permission.</p>
+      </div>
+    </div>
+    <div class="wrap footer-bottom">
+      <span data-i18n="footer.built">Built with Kotlin &amp; Material 3 · Android 8.0+ · v0.8.0</span>
+      <span data-i18n="footer.noTrackers">No cookies · No analytics · No trackers</span>
+    </div>
+  </footer>
+</body>
+</html>
