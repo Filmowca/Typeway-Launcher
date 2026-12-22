@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-labelledby="title desc">
+  <title id="title">Typeway Launcher — Fast, private, keyboard-first Android launcher</title>
+  <desc id="desc">Geometric Typeway T icon in an indigo-violet rounded square with muted pastel accents on a dark GitHub-friendly background.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#15131F"/>
+      <stop offset="1" stop-color="#0E1522"/>
+    </linearGradient>
+    <linearGradient id="icon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6366F1"/>
+      <stop offset="1" stop-color="#8B5CF6"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="360" fill="url(#bg)"/>
+
+  <!-- Muted Material You ambient accents for dark surfaces -->
+  <circle cx="1060" cy="26" r="190" fill="#B9A6FF" opacity="0.20"/>
+  <circle cx="1152" cy="348" r="150" fill="#8FD3A0" opacity="0.16"/>
+  <circle cx="864" cy="332" r="120" fill="#FFB59A" opacity="0.15"/>
+  <circle cx="762" cy="16" r="72" fill="#93D2F0" opacity="0.14"/>
+  <g fill="#FFFFFF" opacity="0.07">
+    <circle cx="1112" cy="112" r="4"/><circle cx="1140" cy="112" r="4"/><circle cx="1168" cy="112" r="4"/>
+    <circle cx="1112" cy="140" r="4"/><circle cx="1140" cy="140" r="4"/><circle cx="1168" cy="140" r="4"/>
+    <circle cx="1112" cy="168" r="4"/><circle cx="1140" cy="168" r="4"/><circle cx="1168" cy="168" r="4"/>
+  </g>
+
+  <!-- Typeway app icon motif -->
+  <g>
+    <rect x="84" y="92" width="176" height="176" rx="48" fill="url(#icon)"/>
+    <circle cx="216" cy="122" r="34" fill="#FFFFFF" opacity="0.12"/>
+    <circle cx="126" cy="236" r="27" fill="#000000" opacity="0.18"/>
+    <g transform="translate(84 92) scale(1.6296)">
+      <path d="M37,34h34a4,4 0 0,1 0,8h-13v29a4,4 0 0,1 -8,0v-29h-13a4,4 0 0,1 0,-8z" fill="#FFFFFF"/>
+      <circle cx="67" cy="67" r="4.5" fill="#FFC857"/>
+    </g>
+  </g>
+
+  <text x="300" y="168" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="60" font-weight="800" fill="#F7F5FF" letter-spacing="-1">Typeway Launcher</text>
+  <text x="302" y="216" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="24" font-weight="500" fill="#C7C3DD">Fast, private, keyboard-first Android launcher</text>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="700">
+    <rect x="302" y="252" width="152" height="38" rx="19" fill="#2A2344"/>
+    <text x="378" y="276" text-anchor="middle" fill="#E9DDFF">Keyboard-first</text>
+    <rect x="464" y="252" width="190" height="38" rx="19" fill="#173326"/>
+    <text x="559" y="276" text-anchor="middle" fill="#C9EACB">100% local &amp; private</text>
+    <rect x="664" y="252" width="132" height="38" rx="19" fill="#3D2118"/>
+    <text x="730" y="276" text-anchor="middle" fill="#FFDBCF">Material You</text>
+    <rect x="806" y="252" width="200" height="38" rx="19" fill="#3A300F"/>
+    <text x="906" y="276" text-anchor="middle" fill="#F6E7BA">Free for personal use</text>
+  </g>
+
+  <text x="1116" y="334" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="500" fill="#8F8AA8">github.com/Filmowca/Typeway-Launcher</text>
+</svg>

@@ -1,203 +1,254 @@
+<div align="center">
+
+**🇬🇧 English** &nbsp;|&nbsp; [🇵🇱 Polski](README.pl.md)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-light.svg">
+  <img src="docs/assets/banner-light.svg" alt="Typeway Launcher — Fast, private, keyboard-first Android launcher" width="100%">
+</picture>
+
 # Typeway Launcher
 
-**Typeway** is a fast, lightweight, privacy-first, search-first Android home launcher built for
-modern devices (primary target: Samsung Galaxy S25 / Android 15+). The keyboard is the primary
-interface: your apps, contacts, local files, calculations, shortcuts and web search are always one
-gesture away.
+**Fast, private, keyboard-first Android launcher** — 100% free for personal use, with no ads, trackers or paywalls.
 
-**100% Free & Source-Available (All Rights Reserved)** — every feature is unlocked free for
-personal, non-commercial use. There are no ads, no trackers, no analytics, no telemetry and no
-paywalls. The source code is published only for privacy and security transparency and inspection;
-copying, modifying, redistributing or commercial use without written permission is prohibited. See
-[`LICENSE`](LICENSE).
+[![Latest release](https://img.shields.io/github/v/release/Filmowca/Typeway-Launcher?style=for-the-badge&label=Release&color=6D5BD0&logo=github&logoColor=white)](https://github.com/Filmowca/Typeway-Launcher/releases/latest)
+[![Total downloads](https://img.shields.io/github/downloads/Filmowca/Typeway-Launcher/total?style=for-the-badge&label=Downloads&color=4F46E5)](https://github.com/Filmowca/Typeway-Launcher/releases)
+[![Android CI](https://img.shields.io/github/actions/workflow/status/Filmowca/Typeway-Launcher/build.yml?branch=main&style=for-the-badge&label=Android%20CI&logo=githubactions&logoColor=white)](https://github.com/Filmowca/Typeway-Launcher/actions/workflows/build.yml)
+[![Android 8.0+ (minSdk 26)](https://img.shields.io/badge/Android-8.0%2B%20%28minSdk%2026%29-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Filmowca/Typeway-Launcher#faq)
+[![License: Free for Personal Use • All Rights Reserved](https://img.shields.io/badge/License-Free%20for%20Personal%20Use%20%E2%80%A2%20All%20Rights%20Reserved-EBD071?style=for-the-badge&labelColor=3D2E00)](LICENSE)
 
----
+[⬇️ Download](#download) &nbsp;·&nbsp; [✨ Features](#features) &nbsp;·&nbsp; [🔒 Privacy](#privacy) &nbsp;·&nbsp; [❓ FAQ](#faq) &nbsp;·&nbsp; [☕ Support](#support)
 
-## Features
-
-### Home screen
-- **True wallpaper-first design** with a configurable wallpaper dim scrim (0–70%, default 30%);
-  Settings, pickers and bottom sheets remain crisp, opaque Material 3 surfaces.
-- **Seamless inline At a Glance**: large clock, localized date and weather icon + temperature on
-  one line — each independently tappable — plus lightweight next calendar events.
-- **Favorites & Folders** dock floating frameless above the search bar: 40 dp icons, 5 columns by
-  default, configurable icon size (32–56 dp), columns (4/5/6), labels on/off, or compact pills.
-  Folders open a Material 3 bottom sheet with quick launch and inline editing.
-- **Native Android widgets** via `AppWidgetHost` (`HOST_ID = 1024`) below or instead of At a
-  Glance, with compact/medium/tall height presets and removal from Home long-press or Settings.
-- **Material You dynamic color**, Polish + English localization, edge-to-edge rendering and
-  Android 13+ **Material You themed icons** (monochrome adaptive-icon layer tinted with wallpaper
-  colors, standard icon fallback).
-- **Standalone “Typeway Settings” app icon** (`SettingsActivity`) visible in every Android app
-  drawer, the APK installer's Open button, Typeway search (try `settings` / `ustawienia`) and the
-  in-launcher **A–Z drawer**.
-- **Gentle first-run 3-step onboarding** (skippable): welcome + live default-launcher status,
-  searchable starter-favorites picker, optional Open-Meteo city setup — replayable from
-  Settings → About.
-- **External Android icon packs** (`appfilter.xml` via ADW/Nova/Go/LauncherPro/TeslaUnread theme
-  intents, `res/xml` or `assets/`) with cached icons across favorites, folders, search and drawer,
-  automatic fallback and uninstall handling.
-- **Multi-profile support**: personal and work profiles / Samsung Dual Messenger apps appear
-  together with work-profile badging, exact-profile launching/shortcuts/favorites, and backward
-  compatible `#user:<serial>` keys.
-- **Now Playing** controls under At a Glance using existing Notification Access (no new Android
-  permission): previous / play-pause / next and tap-to-open-player, toggleable in Settings → Home.
-- **Permissions & Status hub** with live ON/OFF chips and one-tap deep links for default launcher,
-  APK update installs, Calendar, Contacts, Local Files, Notification Access and Accessibility Service.
-- **True bottom-up search results**: the #1 match, calculator result or web search fallback is
-  anchored directly above the search bar & keyboard, with tonal highlight + `↵` Enter hint, quick
-  system actions (flashlight, Wi-Fi, Bluetooth, battery, sound, display, apps, settings), and group
-  headers above contacts/files in reverse layout.
-- **Keyboard ergonomics**: hide keyboard on opening All Apps and while scrolling results, Enter opens
-  the top result — all configurable in Settings → Keyboard & Search.
-- **Appearance**: Material You + six pastel palettes (Sage, Lavender, Peach, Sky, Sand, Blush),
-  Monochrome, System/Light/Dark theme, AMOLED true black, Home text color (Auto/Light/Dark),
-  At a Glance alignment, clock font weight and tactile haptics.
-- **Hidden apps quick access**: customizable secret search phrase (`#tajne` by default) with optional
-  framework BiometricPrompt / device-credential protection before revealing hidden apps.
-- **A–Z drawer top strip** (Recently installed / Most used / Off), A–Z alphabet rail with tactile
-  ticks, and swipe-up-to-drawer gesture.
-
-### At a Glance
-- **Local calendar events** via `CalendarContract` — strictly opt-in: enable in Settings, choose
-  which calendars to show and which calendar app opens on tap (ongoing + next 48 hours, refreshed
-  on resume).
-- **Weather** via selectable sources:
-  - **Open-Meteo** (current conditions + manual city search via Open-Meteo geocoding),
-  - **MET Norway** Locationforecast 2.0 compact (compliant `User-Agent`),
-  - **mi. Weather widget-only** mode (hides the built-in pill and guides you to add the native
-    widget),
-  - or **Off** (zero network calls).
-  Optional automatic coarse location, local cached last snapshot with a 30-minute refresh TTL and
-  offline fallback. Tapping the weather opens **mi. Weather** automatically when installed, or a
-  user-selected weather app.
-- Tapping the clock opens your chosen clock app (system alarms fallback).
-
-### Smart universal search
-- **Normalization**: Polish/Latin diacritics (`zabka` → `Żabka`, `lodz` → `Łódź`), case folding,
-  word/acronym matching (`yt` → YouTube, `gm` → Gmail, `mb` → mBank).
-- **Typo tolerance** using Damerau-Levenshtein edit distance + ordered subsequence scoring
-  (`yutube`, `spotfy`, `watsap`, `kalendaz`).
-- **Local frecency ranking**: time-decayed launch frequency + recent query picks in local DataStore.
-- **Custom aliases/tags** (e.g. `bank, przelew`) and **hidden apps**, editable from app long-press
-  or Settings → Search & privacy.
-- **Offline calculator & unit converter**: safe recursive-descent math (`+ - * × / ÷ ^ %`,
-  parentheses, comma decimals) and length/mass/temperature conversions (`50 km to mi`,
-  `25 c na f`, `80 kg to lb`). Tap the result card to copy it.
-- **Native App Shortcuts**: up to 4 static/dynamic shortcuts at the top of app long-press sheets
-  (only queried when Typeway is the default Home app).
-- **Opt-in Contacts**: fuzzy name + phone digit matching with inline Call (`ACTION_DIAL`), SMS
-  (`ACTION_SENDTO`) and WhatsApp (when installed) actions, plus tap to open the contact card.
-- **Opt-in Local Files**: Off (default), Selected folders via SAF (zero broad permission) or All
-  local files (full storage, direct GitHub APK build). Indexed strictly in memory on-device
-  (max 4 levels / 3,000 files), with file-type icons, parent folder, size and `FileProvider` /
-  SAF opening.
-- **Web fallback pills** (Search web / Maps / Play Store) with a choice of DuckDuckGo, Google,
-  Startpage, Brave Search or Off.
-
-### Backup, privacy & extras
-- **Versioned JSON Backup & Restore** (`"schemaVersion": 1`, pretty-printed) through Android's
-  Storage Access Framework — no storage permission needed. Covers keyboard/search, visual/home,
-  favorites & folders, aliases & hidden apps, provider/app selections and optional usage/frecency
-  stats.
-- **Default launcher banner**, manual GitHub release update check with **in-app APK install**
-  (prefers the signed `-release.apk` asset, ignores `-unsigned.apk`, falls back to `-debug.apk`
-  only when a release has no signed build; opens the system "Install unknown apps" screen when
-  needed and hands the APK to the package installer via `FileProvider`), a warm collapsible
-  **Support card** at the top of Settings, and **Permissions & Status** hub.
-- **Home/search ergonomics**: clear search on app launch toggle, configurable system Home-button
-  action (toggle keyboard / open A–Z drawer / nothing), and a searchable A–Z app drawer.
-- **Strictly local storage**: Preferences DataStore + `kotlinx.serialization` JSON for settings,
-  favorites, usage, aliases/hidden apps, widget slots and weather cache. No cloud sync, no Google
-  Play Services, no Firebase, no ads or tracking SDKs.
-- **Opt-in permissions only**: Calendar, Contacts, coarse Location and storage are requested at
-  runtime only when the matching feature is enabled in Settings — never on startup.
+</div>
 
 ---
 
-## Installation
+<a id="download"></a>
 
-1. Open the [GitHub Releases](https://github.com/Filmowca/Typeway-Launcher/releases) page.
-2. Download the latest APK asset:
-   - `typeway-v<version>-release.apk` — signed with the release keystore (recommended; every
-     release from the same keystore installs cleanly over the previous one, including in-app
-     updates), or
-   - `typeway-v<version>-debug.apk` — fallback published only when signing secrets are absent
-     (signed with the Android debug key; not interchangeable with release-signed installs).
-3. Allow installation from your file manager/browser if prompted, install Typeway, then press Home
-   and choose **Typeway** as your default Home app.
+## ⬇️ Download & Updates
 
-You can also update from inside the app: **Settings → Updates → Check for updates → Download &
-install update**. Typeway verifies the GitHub release APK, asks Android for "Install unknown
-apps" permission if needed, and opens the system package installer.
+<p align="center">
+  <a href="https://github.com/Filmowca/Typeway-Launcher/releases/latest">
+    <img src="https://img.shields.io/badge/Download%20latest%20APK-GitHub%20Releases-4F46E5?style=for-the-badge&logo=github&logoColor=white" alt="Download the latest Typeway APK from GitHub Releases">
+  </a>
+</p>
 
-Releases are created automatically by GitHub Actions on every push to `main` (and on `v*` tags or
-manual `workflow_dispatch` runs). The workflow extracts `versionName` from
-`app/build.gradle.kts` (currently `v0.7.0`), decodes the release keystore from `KEYSTORE_BASE64`,
-builds and signature-verifies `app-release.apk` with `apksigner` (failing fast if it is missing,
-unsigned or debug-signed), publishes `typeway-v<version>-release.apk`, and cleans up the decoded
-keystore with `if: always()`. Without signing secrets it validates an unsigned release build and
-publishes the debug fallback.
+Get the signed **`typeway-v<version>-release.apk`** from the [latest GitHub Release](https://github.com/Filmowca/Typeway-Launcher/releases/latest) for your phone.
+
+- **Direct APK install** — download the signed release APK, allow installation from your file manager or browser, open it and choose **Typeway** as your default Home app. You can switch your default launcher at any time in Android settings.
+- **Built-in In-App Updater** — open **Typeway Settings → Updates → Check for updates → Download & install update**. Typeway selects the signed `-release.apk` asset (ignoring `-unsigned.apk` and preferring release over debug), verifies the download, opens Android's package installer and guides you through the "Install unknown apps" permission if needed.
+- **Obtainium support** — paste `https://github.com/Filmowca/Typeway-Launcher` into [Obtainium](https://github.com/ImranR98/Obtainium) to track GitHub Releases automatically.
+- **Fallback builds** — if a release is built without signing secrets, a `-debug.apk` fallback is published instead. Signed release builds are recommended so each update installs cleanly over the previous one.
+
+> **Current source version:** `0.7.0` (`versionCode = 8`) · Android 8.0+ (`minSdk 26`) · `targetSdk 35`
 
 ---
 
-## Build & test
+<a id="screenshots"></a>
 
-Requirements: JDK 17, Android SDK Platform 35 + Build-Tools, Gradle 8.11.1 (or Android Studio).
+## 📸 Screenshots
+
+<table align="center">
+  <tr>
+    <td align="center" width="25%"><h4>🏠 Home</h4><sub>At a Glance, Now Playing<br>&amp; favorites</sub><br><br><code>01-home.png</code></td>
+    <td align="center" width="25%"><h4>🔎 Search</h4><sub>Bottom-up results, calculator<br>&amp; quick system actions</sub><br><br><code>02-search.png</code></td>
+    <td align="center" width="25%"><h4>🔤 All apps</h4><sub>A–Z drawer, alphabet rail<br>&amp; top strip</sub><br><br><code>03-all-apps.png</code></td>
+    <td align="center" width="25%"><h4>⚙️ Settings</h4><sub>Appearance, palettes<br>&amp; privacy controls</sub><br><br><code>04-settings.png</code></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Real Samsung Galaxy S25 screenshots coming soon — see <a href="docs/screenshots/README.md"><code>docs/screenshots/README.md</code></a> for the exact filenames and how to add them.</sub></p>
+
+<!--
+Ready-to-use 4-column showcase (uncomment this table once the PNGs exist in docs/screenshots/):
+
+<table align="center">
+  <tr>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/01-home.png" alt="Typeway Home screen with At a Glance, Now Playing and favorites" width="100%">
+      <br><sub><b>Home</b> — At a Glance, Now Playing &amp; favorites</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/02-search.png" alt="Typeway bottom-up search results with calculator and quick actions" width="100%">
+      <br><sub><b>Search</b> — Best match right above the keyboard</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/03-all-apps.png" alt="Typeway A–Z all apps drawer with alphabet rail and top strip" width="100%">
+      <br><sub><b>All apps</b> — A–Z drawer &amp; quick-scrub rail</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/04-settings.png" alt="Typeway Settings with appearance palettes and privacy controls" width="100%">
+      <br><sub><b>Settings</b> — Palettes, AMOLED &amp; privacy</sub>
+    </td>
+  </tr>
+</table>
+-->
+
+---
+
+<a id="features"></a>
+
+## ✨ Features
+
+### ⌨️ Keyboard-First Bottom-Up Search
+
+- **Best match right above the keyboard** — the bottom-up results list keeps the #1 app, exact quick action, calculator result or web search fallback at thumb height, highlighted with a discreet `↵` Enter hint. Enter/Search launches the top result.
+- **Smart local matching** — Polish and common Latin diacritics (`zabka` → `Żabka`, `lodz` → `Łódź`), prefix and word-prefix matches, acronyms (`yt`, `gm`), Damerau-Levenshtein typo tolerance, ordered-subsequence matching and deterministic ranking.
+- **Local frecency ranking** — time-decayed launch frequency plus recent search picks, stored only on-device.
+- **Custom aliases & hidden apps** — add comma-separated aliases/tags (e.g. `bank, przelew`) and hide apps from search. Reveal hidden apps with a custom secret phrase (default `#tajne`, clearable to disable) and optional biometric/device-credential lock.
+- **Offline calculator & unit converter** — safe math expressions (`12*(3+4)`, `^`, `%`, comma decimals) and length/mass/temperature conversions (`50 km to mi`, `25 c na f`). Tap or press Enter to copy with toast and haptic feedback.
+- **Spotlight quick system actions** — flashlight (zero-permission `CameraManager.setTorchMode` toggle with live ON/OFF badge), Wi-Fi, Bluetooth, battery, sound & volume, display & brightness, apps and phone system settings, matched in Polish and English.
+- **Opt-in universal sources** — **Contacts** (fuzzy name + phone-digit search, up to 4 results with inline Call / SMS / WhatsApp, memory-only cache) and **Local Files** (SAF selected folders or all-files mode, max 4 levels / 3,000 files, file-type icons, parent folder, size, opened via SAF or `FileProvider`).
+- **Web fallback** — DuckDuckGo, Google, Startpage, Brave Search or Off; a web search row sits above local results or at index `0` when nothing matches locally.
+
+### 🏡 Calm Home Screen & At a Glance
+
+- **True wallpaper-first Home** — transparent window over your wallpaper with a single configurable black scrim (0–70%, default 30%); Settings, pickers and bottom sheets stay crisp, opaque Material 3 surfaces.
+- **Seamless inline At a Glance** — large clock, localized date, weather icon and temperature on one line with independently tappable segments, plus the next 1–2 local calendar events in the next 48 hours.
+- **Typography & alignment** — Home text color (Auto with wallpaper luminance adaptation / Light / Dark), left or centered At a Glance alignment, and four clock font weights (Light, Regular, Medium, Bold).
+- **Weather your way** — built-in **Open-Meteo** with manual city search (no location permission needed), **MET Norway** Locationforecast 2.0 compact, or **mi. Weather** widget-only mode; optional coarse location; local cache with 30-minute refresh TTL and offline fallback.
+- **Native Android widgets** — dedicated `AppWidgetHost` (`HOST_ID = 1024`) below or alongside At a Glance, with compact / medium / tall height presets and long-press options.
+- **Subtle "Now Playing" media bar** — compact previous / play-pause / next controls under the clock using existing Notification Access and `MediaSessionManager`; tap to open the playing app. Hides smoothly when no session is active or while typing.
+- **Favorites & folders** — frameless dock anchored above the search bar: configurable icon size (32–56 dp), 4/5/6 columns, labels on/off, or compact pills. Folders open a Material 3 sheet with quick launch and inline editing; long-press menus surface native App Shortcuts first.
+- **Gentle first-run onboarding** — skippable 3-step guide (welcome + default launcher, starter favorites picker, optional Open-Meteo city), replayable from Settings → About.
+- **Standalone "Typeway Settings" app icon** — open Settings from any Android app drawer, the APK installer's Open button, Typeway search (`settings` / `ustawienia`) or the A–Z drawer.
+
+### 🎨 Material You, Pastels & Customization
+
+- **Material You + handcrafted palettes** — Android 12+ dynamic wallpaper colors by default, plus 6 pastel palettes (**Sage, Lavender, Peach, Sky, Sand, Blush**) and a crisp **Monochrome** scheme, each with WCAG-friendly light and dark variants.
+- **Appearance controls** — App theme (System / Light / Dark), **AMOLED True Black** mode with pure black backgrounds and deepened containers, localized circular palette swatches with active checkmarks.
+- **External Android icon packs** — supports standard `appfilter.xml` packs discovered through ADW, Nova, Go, LauncherPro and TeslaUnread theme intents, parsed from `res/xml` or `assets/`, with LRU-cached icons, package fallbacks and automatic reversion when a pack is uninstalled.
+- **Material You themed icons** — on Android 13+, apps with a monochrome adaptive-icon layer are tinted with the active palette's `primaryContainer` / `onPrimaryContainer`; other apps keep their normal icon.
+- **Multi-profile & Samsung Dual Messenger** — enumerates all `UserManager` profiles, applies work-profile / cloned-app badges, stores profile-aware keys (`#user:<serial>`), and launches apps, shortcuts and favorites on the exact profile — while existing favorites, aliases and backups remain backward compatible.
+
+### 🖐️ One-Handed Ergonomics & Data Ownership
+
+- **Fast A–Z drawer** — quick-scrub alphabet rail with crisp haptic ticks, optional top strip of **Recently installed** (default) or **Most used** apps (or Off), swipe-up-to-open gesture and swipe-down-to-hide keyboard.
+- **Keyboard ergonomics** — auto-focus keyboard on resume, configurable hide/show behavior, hide keyboard when opening All Apps, hide while scrolling results, clear-search-on-app-launch toggle, Enter-launches-top-result toggle and configurable system Home-button action (Toggle Keyboard / Open A–Z Drawer / Nothing).
+- **Tactile haptic feedback** — subtle `CLOCK_TICK` / `CONTEXT_CLICK` / `CONFIRM` haptics for A–Z rail letters, folder open/close, calculator copy, flashlight toggle and long-press menus, with a global toggle.
+- **100% local JSON Backup & Restore** — pretty-printed versioned JSON (`"schemaVersion": 1`) via Android's Storage Access Framework (`CreateDocument` / `OpenDocument`); covers keyboard/search, appearance/home, favorites & folders, aliases/hidden apps, providers and optional usage/frecency stats. No storage permission required; device-bound widget IDs are never transferred.
+- **Bilingual & private** — full English and Polish UI, zero ads, zero trackers, zero analytics, zero telemetry, zero paywalls and no cloud account.
+
+---
+
+<a id="privacy"></a>
+
+## 🔒 Privacy & Permissions Transparency
+
+Typeway is **local-first by design**. There are no ads, trackers, analytics, telemetry, cloud sync, remote config, advertising IDs or paywalls. Settings, favorites, usage/frecency, aliases, widget slots and weather cache live in local Jetpack Preferences DataStore (+ `kotlinx.serialization` JSON); contacts and file indexes are memory-only; Android cloud backup is disabled (`allowBackup="false"`).
+
+Network access is used only for features you choose to enable or trigger: weather (Open-Meteo / MET Norway), manual city search, and manual GitHub update checks/downloads. Sensitive runtime permissions are requested **only** when you enable the matching feature in Settings — never at startup.
+
+| Permission | Required / Opt-In | Exact on-device purpose |
+| --- | --- | --- |
+| `QUERY_ALL_PACKAGES` | **Required** | Lists installed launchable apps, labels, icons, shortcuts and external icon packs across user profiles so they appear in search, favorites and the A–Z drawer. Never uploaded. |
+| `INTERNET` | **Required** (online features only) | Fetches Open-Meteo / MET Norway weather and city search results when weather is enabled, and checks/downloads GitHub release updates when you tap **Check for updates**. No ads or analytics endpoints. |
+| `REQUEST_INSTALL_PACKAGES` | **Opt-In** | Hands a user-downloaded update APK to Android's package installer. Android separately asks you to allow "Install unknown apps" for Typeway. |
+| `READ_CALENDAR` | **Opt-In** | Reads local calendar events for the next 48 hours to show the next 1–2 events in At a Glance. Requested only when **Show Calendar Events** is enabled; events are never uploaded or persisted by Typeway. |
+| `ACCESS_COARSE_LOCATION` | **Opt-In** | Reads coarse device location for automatic weather only when **My location** is selected; sent only as coordinates to the chosen weather provider. Manual city search needs no location permission. |
+| `READ_CONTACTS` | **Opt-In** | Searches local contacts by fuzzy name and phone digits with inline Call / SMS / WhatsApp actions. Requested only when **Search Contacts** is enabled; contacts are cached in memory only. |
+| `USE_BIOMETRIC` | **Required** (normal install-time; no runtime prompt) | Enables Android's framework `BiometricPrompt` for the optional hidden-apps biometric/device-credential lock. Authentication and biometric data stay inside Android's system prompt; the protection is off by default. |
+| `MANAGE_EXTERNAL_STORAGE` | **Opt-In** | Powers the **All local files** search mode (direct GitHub APK build) only after you select it and grant access in system settings. Indexes up to 4 directory levels / 3,000 files in memory, skipping hidden dot-folders and `Android/`. SAF **Selected folders** mode requires no broad storage permission. |
+| `READ_EXTERNAL_STORAGE` (`maxSdkVersion="32"`) | **Opt-In** | Legacy storage permission for **All local files** mode on Android 8–12 (API 26–32). Not requested on Android 13+. |
+| `BIND_NOTIFICATION_LISTENER_SERVICE` | **Opt-In** (system Notification Access) | Guards `TypewayNotificationListenerService`; you must grant Notification Access in system settings. Used for the optional **Now Playing** media controls (`MediaSessionManager` active sessions) and permission status. Notification content is never stored or uploaded. |
+| `BIND_ACCESSIBILITY_SERVICE` | **Opt-In** (system Accessibility settings) | Guards `TypewayAccessibilityService` for optional lock-screen / notification-shade gestures. Declared with `canRetrieveWindowContent="false"` — Typeway never reads screen content. |
+
+> **No `CAMERA` permission is declared:** the flashlight quick action toggles the rear torch with `CameraManager.setTorchMode()` (zero camera permission on Android 6+). Backup & Restore uses SAF, so no storage permission is needed for backups.
+
+---
+
+<a id="faq"></a>
+
+## ❓ FAQ
+
+**Is Typeway really free?**
+Yes — 100% free for personal, non-commercial use with every feature unlocked. There are no ads, trackers, analytics, paywalls or "Pro" tiers. Optional support links are the only monetization-adjacent element.
+
+**Is Typeway open source?**
+No. Typeway is **Source-Available — Free for Personal Use (All Rights Reserved)**. The source code is published publicly strictly for privacy and security transparency and inspection; copying, modifying, redistributing, creating clones/derivatives or commercial use requires prior written permission from Filmowca. See [`LICENSE`](LICENSE).
+
+**Which Android versions are supported?**
+Android 8.0+ (`minSdk 26`) with `compileSdk 35` / `targetSdk 35`. Material You dynamic wallpaper colors require Android 12+; Material You themed icons require Android 13+; the primary target device is Samsung Galaxy S25 / Android 15+.
+
+**Does Typeway collect any data?**
+No. There is no telemetry, analytics, crash reporting, advertising ID or cloud account. All app data stays in local DataStore/JSON; network requests happen only for weather (when enabled) and manual update checks/downloads.
+
+**How do updates work?**
+GitHub Actions runs unit tests, builds the APK and publishes releases automatically. When signing secrets are configured, a signed `typeway-v<version>-release.apk` is published; otherwise a debug fallback is uploaded. The in-app updater in **Settings → Updates** downloads the signed release asset (ignoring unsigned APKs) and hands it to Android's package installer. [Obtainium](https://github.com/ImranR98/Obtainium) is supported too.
+
+**Why does Typeway ask for permissions?**
+Only features that need a permission ask for it, at the moment you enable them. Calendar, Contacts, coarse Location, Files and Notification/Accessibility services are opt-in; see the table above for the exact on-device purpose of every permission.
+
+**Does it work with Work Profile and Samsung Dual Messenger?**
+Yes. Apps from all available user profiles are listed with work/cloned badges, launch and shortcuts target the exact profile, and favorites/aliases/hidden-app keys remain backward compatible with older local data and backups.
+
+**What is the current version?**
+Source version **`0.7.0`** (`versionCode = 8`). The Latest Release badge at the top always reflects the newest published GitHub Release.
+
+---
+
+<a id="support"></a>
+
+## ☕ Support the Project
+
+Typeway is 100% free with zero ads or paywalls. If it makes your day easier, you can buy me a coffee — thank you!
+
+<p align="center">
+  <a href="https://suppi.pl/filmowca">
+    <img src="https://img.shields.io/badge/Suppi.pl%20%28PL%29-Wspieraj%20projekt-EBD071?style=for-the-badge&labelColor=3D2E00" alt="Suppi.pl (PL) — support Typeway">
+  </a>
+  <a href="https://ko-fi.com/filmowca">
+    <img src="https://img.shields.io/badge/Ko--fi%20%28Global%29-Buy%20me%20a%20coffee-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white" alt="Ko-fi (Global) — buy me a coffee">
+  </a>
+</p>
+
+---
+
+<a id="license"></a>
+
+## 📄 License & Transparency
+
+**Typeway Launcher — Source-Available — Free for Personal Use (All Rights Reserved).**
+Copyright (c) 2026 Filmowca. All rights reserved.
+
+- ✅ **Free for personal use** — download, install and use the compiled application for personal, non-commercial purposes with every feature unlocked.
+- 👀 **Source for transparency** — the source code is published publicly strictly for privacy and security transparency and inspection.
+- 🚫 **Prior written permission required** — copying, duplicating, modifying, redistributing, republishing, mirroring, creating derivative works/forks/clones or any commercial use of the source code or binaries is prohibited without prior written permission from Filmowca.
+- ⚖️ **Not an open-source license** — Typeway is not licensed under GPL, MIT, Apache, BSD or any similar license. No rights are granted except those expressly stated in [`LICENSE`](LICENSE).
+
+The full binding terms are in [`LICENSE`](LICENSE). Third-party libraries (AndroidX, Jetpack Compose, Material 3, Kotlin, kotlinx.serialization) remain under their respective licenses.
+
+---
+
+## 🙏 Credits & Acknowledgements
+
+- **[Kotlin](https://kotlinlang.org/)** — modern, concise JVM/Android language.
+- **[Jetpack Compose](https://developer.android.com/jetpack/compose)** & **[Material 3](https://m3.material.io/)** — declarative UI and Material You design system.
+- **[Open-Meteo](https://open-meteo.com/)** — free, privacy-friendly weather forecast and geocoding APIs (no API key).
+- **[MET Norway](https://www.met.no/)** — Locationforecast 2.0 compact weather API.
+- **[mi. Weather](https://github.com/mi-app-hub/mi-weather)** — inspiration and integration target for weather/At a Glance; huge thanks to the mi. Weather project.
+- **[AndroidX](https://developer.android.com/jetpack/androidx)**, **Preferences DataStore** and **[kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization)** — local storage, lifecycle and JSON persistence.
+
+---
+
+## 🛠️ Build & Tech
+
+- **Language / UI:** Kotlin, Jetpack Compose, Material 3 (single Activity UI + standalone Settings activity).
+- **State & storage:** Coroutines + `StateFlow`, Preferences DataStore, `kotlinx.serialization` JSON; no Room/KSP, no DI framework, no navigation library.
+- **SDK:** `compileSdk 35`, `minSdk 26` (Android 8.0+), `targetSdk 35`; Java/Kotlin target 17.
+- **Release build:** R8 minification + resource shrinking (`isMinifyEnabled = true`, `isShrinkResources = true`); signed via `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` or Gradle properties.
+- **Tests:** JVM unit tests under `app/src/test/java/...` covering search/fuzzy matching, calculator, contacts/files, appearance/theme resolution, search ordering, quick actions, backup round-trip and legacy compatibility.
 
 ```bash
 ./gradlew testDebugUnitTest assembleDebug
 ./gradlew assembleRelease
 ```
 
-Release signing is optional and driven by environment variables or Gradle properties
-(`KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`); without an existing keystore
-and non-empty credentials, `assembleRelease` produces an unsigned APK (`app-release-unsigned.apk`)
-so local builds keep working.
+Requires JDK 17 and Android SDK Platform 35 + Build-Tools; CI uses Gradle 8.11.1 via `gradle/actions/setup-gradle@v4` and the checked-in wrapper (`./gradlew`).
 
-For CI, add four GitHub repository secrets:
-`KEYSTORE_BASE64` (base64-encoded `.jks` keystore, e.g. `base64 -i release.jks | tr -d '\n'`),
-`KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. CI uses `gradle/actions/setup-gradle@v4`
-with Gradle 8.11.1 and runs `./gradlew`.
+<div align="center">
 
----
+**Made with ❤️ for a calmer, faster, more private phone.**
 
-## Credits
-
-- **[mi. Weather](https://github.com/mi-app-hub/mi-weather)** — the weather app Typeway integrates
-  with (weather pill tap target auto-detection, widget-only mode and shared Open-Meteo / MET
-  Norway backends). Huge thanks to the mi. Weather project.
-- **[Open-Meteo](https://open-meteo.com/)** — free weather forecast and geocoding APIs, no API key.
-- **[MET Norway](https://www.met.no/)** — Locationforecast 2.0 compact API (data licensed under
-  CC BY 4.0 / NLOD; requests identify Typeway with a compliant `User-Agent`).
-- **[Material Design 3 / Jetpack Compose](https://developer.android.com/jetpack/compose)** —
-  AndroidX libraries used under their respective licenses.
-
----
-
-## Support
-
-Typeway is 100% free with zero ads or paywalls. If it makes your day easier, you can support its
-development through:
-
-- **[Suppi.pl (PL)](https://suppi.pl/filmowca)**
-- **[Ko-fi (Global)](https://ko-fi.com/filmowca)**
-
-Thank you!
-
----
-
-## License
-
-**Free & Source-Available — All Rights Reserved. Copyright (c) 2026 Filmowca.**
-
-- You may download, install and use the compiled application **free of charge for personal,
-  non-commercial purposes**, with all features unlocked.
-- The source code is published publicly **strictly for privacy and security transparency and
-  inspection**.
-- Copying, duplicating, modifying, redistributing, republishing, creating derivative works/clones
-  or any commercial use of the source code or binaries **without prior written permission from the
-  copyright holder is prohibited**.
-- This is **not** an open-source license (not GPL, MIT, Apache or similar).
-
-Read the full terms in [`LICENSE`](LICENSE).
+</div>

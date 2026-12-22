@@ -1,0 +1,93 @@
+name: 🐞 Bug report
+description: Report a reproducible problem with Typeway Launcher.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve Typeway! Please **redact personal data** (contacts, phone numbers, calendar events, file paths, notification contents, keystore files or passwords) before posting. Security vulnerabilities must be reported privately via [Security Advisories](https://github.com/Filmowca/Typeway-Launcher/security/advisories/new), never in a public issue.
+  - type: input
+    id: app-version
+    attributes:
+      label: Typeway version
+      description: Found in Settings → About (for example 0.7.0 / versionCode 8).
+      placeholder: "0.7.0 (versionCode 8)"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device model
+      placeholder: "Samsung Galaxy S25"
+    validations:
+      required: true
+  - type: input
+    id: android-version
+    attributes:
+      label: Android version / skin
+      placeholder: "Android 15 / One UI 7"
+    validations:
+      required: true
+  - type: dropdown
+    id: default-launcher
+    attributes:
+      label: Is Typeway your default Home app?
+      options:
+        - "Yes"
+        - "No"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Search / keyboard / results
+        - Home screen / At a Glance / weather
+        - Favorites / folders / A–Z drawer
+        - Settings / Appearance / palettes / AMOLED
+        - Icon packs / themed icons
+        - Contacts / Local Files / permissions
+        - Hidden apps / biometric lock
+        - Now Playing / media controls
+        - In-app updater / GitHub Releases
+        - Backup & Restore
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Be as specific as possible. Include the exact search query, app alias or setting toggled if relevant.
+      placeholder: |
+        1. Open Typeway
+        2. Type "..."
+        3. Tap ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: additional
+    attributes:
+      label: Screenshots / additional context
+      description: Optional. Remove personal data first. Mention selected palette/icon pack/theme or logcat excerpts if relevant.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy confirmation
+      options:
+        - label: I have removed personal data and am not reporting a security vulnerability publicly.
+          required: true

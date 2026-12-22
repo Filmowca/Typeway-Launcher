@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-labelledby="title desc">
+  <!-- Export this 1280x640 card to PNG and upload it in GitHub Settings -> Social preview. -->
+  <title id="title">Typeway Launcher — GitHub social preview</title>
+  <desc id="desc">Dark indigo-violet card with the Typeway geometric T icon, the title Typeway Launcher, subtitle Fast, private, keyboard-first Android launcher, and feature pills.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#18132E"/>
+      <stop offset="0.55" stop-color="#1F1842"/>
+      <stop offset="1" stop-color="#2A1E5C"/>
+    </linearGradient>
+    <linearGradient id="icon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4F46E5"/>
+      <stop offset="1" stop-color="#8B5CF6"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="640" fill="url(#bg)"/>
+
+  <!-- Soft pastel Material You shapes -->
+  <circle cx="1136" cy="88" r="240" fill="#B9A6FF" opacity="0.20"/>
+  <circle cx="1208" cy="612" r="190" fill="#8FD3A0" opacity="0.15"/>
+  <circle cx="930" cy="590" r="160" fill="#FFB59A" opacity="0.15"/>
+  <circle cx="770" cy="44" r="110" fill="#93D2F0" opacity="0.13"/>
+  <circle cx="80" cy="610" r="160" fill="#FFD9E0" opacity="0.10"/>
+  <g fill="#FFFFFF" opacity="0.07">
+    <circle cx="1150" cy="120" r="5"/><circle cx="1184" cy="120" r="5"/><circle cx="1218" cy="120" r="5"/>
+    <circle cx="1150" cy="154" r="5"/><circle cx="1184" cy="154" r="5"/><circle cx="1218" cy="154" r="5"/>
+    <circle cx="1150" cy="188" r="5"/><circle cx="1184" cy="188" r="5"/><circle cx="1218" cy="188" r="5"/>
+  </g>
+
+  <!-- Large Typeway app icon motif -->
+  <g>
+    <rect x="96" y="154" width="260" height="260" rx="70" fill="url(#icon)"/>
+    <circle cx="292" cy="200" r="52" fill="#FFFFFF" opacity="0.12"/>
+    <circle cx="160" cy="362" r="40" fill="#000000" opacity="0.16"/>
+    <g transform="translate(96 154) scale(2.4074)">
+      <path d="M37,34h34a4,4 0 0,1 0,8h-13v29a4,4 0 0,1 -8,0v-29h-13a4,4 0 0,1 0,-8z" fill="#FFFFFF"/>
+      <circle cx="67" cy="67" r="4.5" fill="#FFC857"/>
+    </g>
+  </g>
+
+  <text x="420" y="260" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#FBFAFF" letter-spacing="-2">Typeway Launcher</text>
+  <text x="424" y="326" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="30" font-weight="500" fill="#CFC8F5">Fast, private, keyboard-first Android launcher</text>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="700">
+    <rect x="424" y="376" width="176" height="46" rx="23" fill="#2B2450"/>
+    <text x="512" y="406" text-anchor="middle" fill="#E9DDFF">Keyboard-first</text>
+    <rect x="614" y="376" width="204" height="46" rx="23" fill="#173326"/>
+    <text x="716" y="406" text-anchor="middle" fill="#C9EACB">Bottom-up search</text>
+    <rect x="832" y="376" width="154" height="46" rx="23" fill="#3D2118"/>
+    <text x="909" y="406" text-anchor="middle" fill="#FFDBCF">Material You</text>
+    <rect x="1000" y="376" width="228" height="46" rx="23" fill="#3A300F"/>
+    <text x="1114" y="406" text-anchor="middle" fill="#F6E7BA">Free for personal use</text>
+  </g>
+
+  <!-- Mini palette swatches -->
+  <g transform="translate(424 482)">
+    <circle cx="0" cy="0" r="15" fill="#C9EACB"/>
+    <circle cx="44" cy="0" r="15" fill="#E9DDFF"/>
+    <circle cx="88" cy="0" r="15" fill="#FFDBCF"/>
+    <circle cx="132" cy="0" r="15" fill="#C4E8FA"/>
+    <circle cx="176" cy="0" r="15" fill="#F6E7BA"/>
+    <circle cx="220" cy="0" r="15" fill="#FFD9E0"/>
+    <circle cx="264" cy="0" r="15" fill="#E8E8E8"/>
+    <text x="304" y="6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="500" fill="#B8B1DC">Material You · 6 Pastels · Monochrome · AMOLED</text>
+  </g>
+
+  <text x="96" y="580" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="600" fill="#E5E0FA">github.com/Filmowca/Typeway-Launcher</text>
+  <text x="1184" y="580" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="500" fill="#A9A2CC">Free for personal use · All rights reserved</text>
+</svg>

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔒 Report a security vulnerability privately
+    url: https://github.com/Filmowca/Typeway-Launcher/security/advisories/new
+    about: Please never report security vulnerabilities in public issues. Use GitHub Security Advisories instead.
+  - name: 📖 Read the FAQ and privacy policy
+    url: https://github.com/Filmowca/Typeway-Launcher#faq
+    about: Check common questions, supported Android versions, permissions and update instructions.
+  - name: ☕ Support Typeway
+    url: https://suppi.pl/filmowca
+    about: Typeway is free for personal use. Optional support is appreciated and never required.

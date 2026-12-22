@@ -1,0 +1,57 @@
+name: ✨ Feature request
+description: Suggest a privacy-friendly, local-first improvement for Typeway Launcher.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea! Typeway is local-first and strictly opt-in for permissions. Features that require cloud accounts, ads, telemetry or analytics will not be accepted.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do, and why is it currently harder than it should be?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe how you imagine the feature working. Mention any new permission it would need and why it must be opt-in.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing workarounds, other launchers' approaches, or related Typeway settings.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Search / keyboard / results
+        - Home screen / At a Glance / weather / Now Playing
+        - Favorites / folders / A–Z drawer
+        - Appearance / palettes / icons / typography
+        - Quick system actions / hidden apps
+        - Backup & Restore / privacy / localization
+        - Updater / build / documentation
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Typeway principles
+      options:
+        - label: This idea can work fully on-device without ads, trackers, analytics, cloud sync or paywalls.
+          required: true
+        - label: Any sensitive permission would be opt-in, requested only when the feature is enabled, with a graceful fallback.
+          required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Mockups, examples from other apps, or links are welcome (no personal data or proprietary code copies).
