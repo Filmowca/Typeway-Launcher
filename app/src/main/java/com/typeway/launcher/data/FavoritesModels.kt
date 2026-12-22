@@ -11,12 +11,14 @@ enum class FavoriteItemType {
     FOLDER,
 }
 
-/** A pinned app identified by its launcher component. */
+/** A pinned app identified by its launcher component (and optional secondary-profile serial). */
 @Serializable
 data class FavoriteApp(
     val componentKey: String,
     val packageName: String,
     val className: String,
+    /** Secondary-profile serial number; omitted in older backups decodes to primary user (0). */
+    val userSerialNumber: Long = ComponentKeys.PRIMARY_USER_SERIAL_NUMBER,
 )
 
 /** A user-created folder containing launcher app component keys. */

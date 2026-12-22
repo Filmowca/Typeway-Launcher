@@ -27,10 +27,13 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Widgets
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -62,24 +65,21 @@ import com.typeway.launcher.LauncherViewModel
 import com.typeway.launcher.R
 import com.typeway.launcher.data.FavoritesDisplayMode
 import com.typeway.launcher.data.UserSettings
+import com.typeway.launcher.media.NotificationAccess
+import com.typeway.launcher.permissions.DeviceStatus
 import com.typeway.launcher.ui.home.WidgetHeightControl
 import com.typeway.launcher.update.UpdateInstallState
 import com.typeway.launcher.update.UpdateState
 import kotlin.math.roundToInt
 
-private fun isTypewayDefaultLauncher(context: Context): Boolean {
-    val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-    val resolved = context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
-    return resolved?.activityInfo?.packageName == context.packageName
-}
 
 /** Banner shown only when Typeway is not currently the default home app. */
 @Composable
 fun DefaultLauncherBanner(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    var isDefault by remember { mutableStateOf(isTypewayDefaultLauncher(context)) }
+    var isDefault by remember { mutableStateOf(DeviceStatus.isDefaultLauncher(context)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        isDefault = isTypewayDefaultLauncher(context)
+        isDefault = DeviceStatus.isDefaultLauncher(context)
     }
 
     AnimatedVisibility(
@@ -107,11 +107,7 @@ fun DefaultLauncherBanner(modifier: Modifier = Modifier) {
                 )
                 Spacer(modifier = Modifier.size(10.dp))
                 FilledTonalButton(
-                    onClick = {
-                        val intent = Intent(Settings.ACTION_HOME_SETTINGS)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        runCatching { context.startActivity(intent) }
-                    },
+                    onClick = { DeviceStatus.openHomeSettings(context) },
                 ) {
                     Text(text = stringResource(R.string.default_launcher_button))
                 }
@@ -129,10 +125,34 @@ fun HomeAndWidgetsSettingsSection(
     modifier: Modifier = Modifier,
 ) {
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val iconPacks by viewModel.iconPacks.collectAsStateWithLifecycle()
+    val iconPacksLoading by viewModel.iconPacksLoading.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val packageManager = context.packageManager
     val appWidgetManager = remember(context) { AppWidgetManager.getInstance(context) }
     val pinnedCount = favorites.sortedItems.size
+
+    var showIconPackPicker by remember { mutableStateOf(false) }
+    var showNowPlayingPermissionDialog by remember { mutableStateOf(false) }
+    var pendingNowPlayingEnable by remember { mutableStateOf(false) }
+    var notificationAccess by remember { mutableStateOf(viewModel.hasNotificationAccess()) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        val granted = viewModel.hasNotificationAccess()
+        notificationAccess = granted
+        if (pendingNowPlayingEnable) {
+            if (granted) {
+                viewModel.setNowPlayingEnabled(true)
+            }
+            pendingNowPlayingEnable = false
+        }
+    }
+
+    val selectedIconPackSummary = when {
+        settings.iconPackPackage == null -> stringResource(R.string.icon_pack_system_default)
+        else -> iconPacks.firstOrNull { it.packageName == settings.iconPackPackage }?.label
+            ?: settings.iconPackPackage
+    }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -144,6 +164,26 @@ fun HomeAndWidgetsSettingsSection(
                 description = stringResource(R.string.settings_show_at_a_glance_summary),
                 checked = settings.showAtAGlance,
                 onCheckedChange = viewModel::setShowAtAGlance,
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_now_playing_title),
+                description = stringResource(R.string.settings_now_playing_summary),
+                checked = settings.nowPlayingEnabled,
+                onCheckedChange = { checked ->
+                    if (!checked) {
+                        pendingNowPlayingEnable = false
+                        viewModel.setNowPlayingEnabled(false)
+                    } else if (notificationAccess || viewModel.hasNotificationAccess()) {
+                        notificationAccess = true
+                        viewModel.setNowPlayingEnabled(true)
+                    } else {
+                        pendingNowPlayingEnable = true
+                        showNowPlayingPermissionDialog = true
+                    }
+                },
             )
 
             SettingsDivider()
@@ -339,6 +379,18 @@ fun HomeAndWidgetsSettingsSection(
             SettingsDivider()
 
             SettingsActionRow(
+                icon = Icons.Filled.Palette,
+                title = stringResource(R.string.icon_pack_title),
+                summary = stringResource(R.string.icon_pack_summary, selectedIconPackSummary),
+                onClick = {
+                    viewModel.refreshIconPacks()
+                    showIconPackPicker = true
+                },
+            )
+
+            SettingsDivider()
+
+            SettingsActionRow(
                 icon = Icons.Filled.Folder,
                 title = stringResource(R.string.settings_manage_favorites_title),
                 summary = if (pinnedCount == 0) {
@@ -444,6 +496,50 @@ fun HomeAndWidgetsSettingsSection(
             }
         }
     }
+
+    if (showIconPackPicker) {
+        IconPackPickerSheet(
+            packs = iconPacks,
+            loading = iconPacksLoading,
+            selectedPackage = settings.iconPackPackage,
+            onSelect = { packageName ->
+                viewModel.setIconPackPackage(packageName)
+                showIconPackPicker = false
+            },
+            onDismiss = { showIconPackPicker = false },
+        )
+    }
+
+    if (showNowPlayingPermissionDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showNowPlayingPermissionDialog = false
+                pendingNowPlayingEnable = false
+            },
+            title = { Text(text = stringResource(R.string.now_playing_permission_title)) },
+            text = { Text(text = stringResource(R.string.now_playing_privacy_note)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showNowPlayingPermissionDialog = false
+                        NotificationAccess.openSettings(context)
+                    },
+                ) {
+                    Text(text = stringResource(R.string.now_playing_open_settings))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showNowPlayingPermissionDialog = false
+                        pendingNowPlayingEnable = false
+                    },
+                ) {
+                    Text(text = stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
 }
 
 /** Clock target app picker section. */
@@ -490,7 +586,7 @@ fun ClockSettingsSection(
 
 private fun installedVersionName(context: Context): String = runCatching {
     context.packageManager.getPackageInfo(context.packageName, 0).versionName
-}.getOrNull()?.takeIf { it.isNotBlank() } ?: "0.5.0"
+}.getOrNull()?.takeIf { it.isNotBlank() } ?: "0.6.0"
 
 /** Manual GitHub release updater (checks only when the user taps the button). */
 @Composable

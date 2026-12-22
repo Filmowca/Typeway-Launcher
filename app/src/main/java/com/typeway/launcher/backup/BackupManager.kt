@@ -3,6 +3,7 @@ package com.typeway.launcher.backup
 import com.typeway.launcher.data.AppCustomization
 import com.typeway.launcher.data.FavoritesConfig
 import com.typeway.launcher.data.FavoritesDisplayMode
+import com.typeway.launcher.data.HomeButtonAction
 import com.typeway.launcher.data.UsageData
 import com.typeway.launcher.data.UserSettings
 import com.typeway.launcher.search.FilesSearchMode
@@ -38,6 +39,8 @@ data class TypewayBackup(
 data class BackupKeyboardAndSearch(
     val allowHidingKeyboard: Boolean = true,
     val autoLaunchSingleMatch: Boolean = false,
+    val clearSearchOnAppLaunch: Boolean = true,
+    val homeButtonAction: HomeButtonAction = HomeButtonAction.TOGGLE_KEYBOARD,
     val webSearchEngine: WebSearchEngine = WebSearchEngine.DUCKDUCKGO,
     val contactsSearchEnabled: Boolean = false,
     val filesSearchMode: FilesSearchMode = FilesSearchMode.OFF,
@@ -47,12 +50,17 @@ data class BackupKeyboardAndSearch(
 @Serializable
 data class BackupHomeAndVisual(
     val showAtAGlance: Boolean = true,
+    val nowPlayingEnabled: Boolean = false,
     val wallpaperScrimAlpha: Float = UserSettings.DEFAULT_WALLPAPER_SCRIM_ALPHA,
     val favoritesDisplayMode: FavoritesDisplayMode = FavoritesDisplayMode.ICONS_WITH_LABELS,
     val favoriteIconSizeDp: Int = UserSettings.DEFAULT_FAVORITE_ICON_SIZE_DP,
     val favoriteColumns: Int = UserSettings.DEFAULT_FAVORITE_COLUMNS,
     val showFavoriteLabels: Boolean = true,
     val themedIconsEnabled: Boolean = false,
+    val iconPackPackage: String? = null,
+    // Defaults to true so restoring an older backup (missing field) doesn't re-trigger onboarding.
+    val onboardingCompleted: Boolean = true,
+    val supportCardCollapsed: Boolean = false,
 )
 
 @Serializable
@@ -119,6 +127,8 @@ object BackupManager {
         keyboardAndSearch = BackupKeyboardAndSearch(
             allowHidingKeyboard = settings.allowHidingKeyboard,
             autoLaunchSingleMatch = settings.autoLaunchSingleMatch,
+            clearSearchOnAppLaunch = settings.clearSearchOnAppLaunch,
+            homeButtonAction = settings.homeButtonAction,
             webSearchEngine = settings.webSearchEngine,
             contactsSearchEnabled = settings.contactsSearchEnabled,
             filesSearchMode = settings.filesSearchMode,
@@ -126,12 +136,16 @@ object BackupManager {
         ),
         homeAndVisual = BackupHomeAndVisual(
             showAtAGlance = settings.showAtAGlance,
+            nowPlayingEnabled = settings.nowPlayingEnabled,
             wallpaperScrimAlpha = settings.wallpaperScrimAlpha,
             favoritesDisplayMode = settings.favoritesDisplayMode,
             favoriteIconSizeDp = settings.favoriteIconSizeDp,
             favoriteColumns = settings.favoriteColumns,
             showFavoriteLabels = settings.showFavoriteLabels,
             themedIconsEnabled = settings.themedIconsEnabled,
+            iconPackPackage = settings.iconPackPackage,
+            onboardingCompleted = settings.onboardingCompleted,
+            supportCardCollapsed = settings.supportCardCollapsed,
         ),
         favorites = favorites,
         customization = customization,
@@ -191,11 +205,16 @@ object BackupManager {
         return UserSettings(
             allowHidingKeyboard = search.allowHidingKeyboard,
             autoLaunchSingleMatch = search.autoLaunchSingleMatch,
+            clearSearchOnAppLaunch = search.clearSearchOnAppLaunch,
+            homeButtonAction = search.homeButtonAction,
             webSearchEngine = search.webSearchEngine,
             contactsSearchEnabled = search.contactsSearchEnabled,
             filesSearchMode = search.filesSearchMode,
             filesFolderUris = accessibleFolderUris,
+            onboardingCompleted = visual.onboardingCompleted,
+            supportCardCollapsed = visual.supportCardCollapsed,
             showAtAGlance = visual.showAtAGlance,
+            nowPlayingEnabled = visual.nowPlayingEnabled,
             wallpaperScrimAlpha = visual.wallpaperScrimAlpha.coerceIn(
                 UserSettings.MIN_WALLPAPER_SCRIM_ALPHA,
                 UserSettings.MAX_WALLPAPER_SCRIM_ALPHA,
@@ -210,6 +229,7 @@ object BackupManager {
             } ?: UserSettings.DEFAULT_FAVORITE_COLUMNS,
             showFavoriteLabels = visual.showFavoriteLabels,
             themedIconsEnabled = visual.themedIconsEnabled,
+            iconPackPackage = visual.iconPackPackage?.takeIf { it.isNotBlank() },
             widgets = emptyList(),
             calendarEnabled = providers.calendarEnabled,
             calendarSelectionInitialized = providers.calendarSelectionInitialized,

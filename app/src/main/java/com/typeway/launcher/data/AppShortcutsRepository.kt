@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Bundle
 import android.os.Process
+import android.os.UserHandle
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
@@ -21,6 +22,7 @@ data class AppShortcut(
     val shortLabel: String,
     val longLabel: String? = null,
     val icon: ImageBitmap? = null,
+    val userSerialNumber: Long = 0L,
 )
 
 data class ShortcutsUiState(
@@ -48,6 +50,7 @@ class AppShortcutsRepository(context: Context) {
     suspend fun loadShortcuts(app: AppEntry): List<AppShortcut> = withContext(Dispatchers.IO) {
         val service = launcherApps ?: return@withContext emptyList()
         if (!canQueryShortcuts()) return@withContext emptyList()
+        val userHandle = app.userHandle ?: Process.myUserHandle()
 
         val shortcuts: List<ShortcutInfo> = runCatching {
             val query = LauncherApps.ShortcutQuery()
@@ -57,7 +60,7 @@ class AppShortcutsRepository(context: Context) {
                     LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
                         LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST,
                 )
-            service.getShortcuts(query, Process.myUserHandle()).orEmpty()
+            service.getShortcuts(query, userHandle).orEmpty()
         }.getOrElse { emptyList() }
 
         shortcuts
@@ -86,11 +89,15 @@ class AppShortcutsRepository(context: Context) {
                     shortLabel = label,
                     longLabel = longLabel?.takeIf { it != label },
                     icon = icon,
+                    userSerialNumber = app.userSerialNumber,
                 )
             }
     }
 
-    fun launchShortcut(shortcut: AppShortcut): Boolean {
+    fun launchShortcut(
+        shortcut: AppShortcut,
+        userHandle: UserHandle = Process.myUserHandle(),
+    ): Boolean {
         val service = launcherApps ?: return false
         if (!canQueryShortcuts()) return false
         return runCatching {
@@ -99,7 +106,7 @@ class AppShortcutsRepository(context: Context) {
                 shortcut.id,
                 null as Rect?,
                 null as Bundle?,
-                Process.myUserHandle(),
+                userHandle,
             )
         }.isSuccess
     }

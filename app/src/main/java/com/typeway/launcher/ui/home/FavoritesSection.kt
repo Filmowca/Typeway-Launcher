@@ -365,8 +365,7 @@ private fun FavoritesPillGrid(
                     onLongClick = { onLongPressApp(item) },
                     leading = {
                         AppIcon(
-                            bitmap = item.app.icon,
-                            label = item.app.label,
+                            app = item.app,
                             size = 28.dp,
                             cornerPercent = 30,
                             fallbackTextSize = 10.sp,

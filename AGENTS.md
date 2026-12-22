@@ -18,7 +18,7 @@ search-first Android launcher for modern devices (primary target: Samsung Galaxy
 - Zero ads, zero trackers, zero analytics, zero telemetry.
 - Zero paywalls and zero "Pro" tiers — **every feature is unlocked free for personal,
   non-commercial use**.
-- The only optional support element is a simple **"Support the project"** link in Settings.
+- The only optional support element is a warm, collapsible Support card at the top of Settings plus two links (https://suppi.pl/filmowca and https://ko-fi.com/filmowca) in About.
 - **License:** `LICENSE` (Copyright (c) 2026 Filmowca, All Rights Reserved). Source code is
   published publicly strictly for privacy/security transparency and inspection. Copying,
   duplicating, modifying, redistributing, creating derivative works/clones, republishing or
@@ -43,7 +43,9 @@ search-first Android launcher for modern devices (primary target: Samsung Galaxy
   feature in Settings, and must be requested at that moment with a clear explanation. In-app
   updates only run when the user taps Download & install in Settings → Updates; `REQUEST_INSTALL_PACKAGES`
   is handled through Android's "Install unknown apps" screen (`canRequestPackageInstalls()` /
-  `ACTION_MANAGE_UNKNOWN_APP_SOURCES`).
+  `ACTION_MANAGE_UNKNOWN_APP_SOURCES`). Notification Access (optional NotificationListenerService
+  used for media sessions / status) and the optional AccessibilityService (lock-screen / shade
+  gestures, no window content) are enabled only by the user in system settings.
 - Every sensitive feature must degrade gracefully when its permission is denied or revoked.
 - Android cloud backup stays disabled (`allowBackup="false"`). User-initiated Backup & Restore via
   Storage Access Framework is the only export/import mechanism.
@@ -236,7 +238,8 @@ Backup & Restore. v0.5.0 release hardening adds consistent release signing, R8 r
     are applied to `release` only when the keystore file exists and all credentials are non-empty;
     otherwise `assembleRelease` produces `app-release-unsigned.apk` for local/PR validation.
   - R8 keeps all `@kotlinx.serialization.Serializable` classes, `Companion.serializer()`,
-    `$$serializer` classes, manifest components (`MainActivity`, `FileProvider`,
+    `$$serializer` classes, manifest components (`MainActivity`, `SettingsActivity`,
+    `TypewayNotificationListenerService`, `TypewayAccessibilityService`, `FileProvider`,
     `AppWidgetHost`/`AppWidgetHostView`) and any `AccessibilityService`/`NotificationListenerService`.
 - **In-app updater:** `UpdateChecker` parses GitHub release assets and strictly prefers signed
   `*-release.apk` (ignoring `*unsigned*` assets, legacy plain release APK next) over `*-debug.apk`.
@@ -244,7 +247,7 @@ Backup & Restore. v0.5.0 release hardening adds consistent release signing, R8 r
   HTTPS hosts only, ZIP magic check), exposes it via `FileProvider` (`cache-path updates/`), and
   launches the package installer with `FLAG_GRANT_READ_URI_PERMISSION | FLAG_ACTIVITY_NEW_TASK`
   after the `canRequestPackageInstalls()` / `ACTION_MANAGE_UNKNOWN_APP_SOURCES` flow.
-- **Version:** `versionCode = 6`, `versionName = "0.5.0"`.
+- **Version:** `versionCode = 7`, `versionName = "0.6.0"` (Milestone 6).
 - **Serialization dependency:** `kotlinx-serialization-json` (1.8.1) with the Kotlin serialization
   Gradle plugin (same version as Kotlin); used for favorites, widget slots, weather place/cache,
   launch usage/frecency, and app customization (aliases + hidden apps). No Room/KSP plugins.
@@ -286,7 +289,7 @@ gradle testDebugUnitTest assembleDebug
 gradle assembleRelease
 ```
 
-## 10. Current Architecture (Milestone 4 + v0.5.0 release hardening)
+## 10. Current Architecture (Milestone 6)
 
 ```
 app/src/main/java/com/typeway/launcher/
@@ -303,7 +306,8 @@ app/src/main/java/com/typeway/launcher/
 │   ├── AppCustomizationRepository.kt # @Serializable aliases/tags + hidden app keys
 │   ├── AppShortcutsRepository.kt # static/dynamic shortcuts via LauncherApps (permission-guarded)
 │   ├── UserSettings.kt / SettingsRepository.kt # all settings incl. contacts/files modes, themed icons, backup apply
-├── network/SimpleHttpClient.kt  # HttpURLConnection GET + GitHub APK download, User-Agent (0.5.0)
+├── SettingsActivity.kt          # Standalone Typeway Settings LAUNCHER activity (onboarding gate, widget flow)
+├── network/SimpleHttpClient.kt  # HttpURLConnection GET + GitHub APK download, User-Agent (0.6.0)
 ├── search/
 │   ├── SearchNormalizer.kt / AppSearchMatcher.kt / FuzzyMatcher.kt
 │   ├── InlineCalculator.kt / WebSearch.kt
@@ -313,6 +317,18 @@ app/src/main/java/com/typeway/launcher/
 ├── update/
 │   ├── UpdateChecker.kt         # GitHub release check, version compare, APK asset selector
 │   └── ApkInstaller.kt          # FileProvider cache-path install flow + unknown-apps permission
+├── iconpack/
+│   ├── IconPackParser.kt        # pure appfilter.xml parser (ComponentInfo/Package fallback)
+│   └── IconPackManager.kt       # pack discovery, res/xml + assets parsing, LRU bitmap cache
+├── media/
+│   ├── NowPlayingModels.kt      # pure NowPlayingState + formatting helpers
+│   ├── NowPlayingController.kt  # MediaSessionManager sessions, callbacks, transport controls
+│   └── NotificationAccess.kt    # Notification Access status + settings deep link
+├── permissions/DeviceStatus.kt  # default-launcher / app-details / all-files deep links
+├── service/
+│   ├── TypewayNotificationListenerService.kt # opt-in Notification Access component
+│   ├── TypewayAccessibilityService.kt        # optional lock-screen / shade gestures (no content)
+│   └── AccessibilityStatus.kt                # enabled-service check + settings deep link
 ├── weather/                     # providers, parsers, code mapping, coarse location, mi. Weather detect
 ├── widget/                      # LauncherWidgetHost (HOST_ID 1024), catalog, serializable slot models
 └── ui/
@@ -321,10 +337,12 @@ app/src/main/java/com/typeway/launcher/
     ├── SettingsScreen.kt        # sections incl. Search & privacy (sources + hidden/aliases/history),
     │                            # Home, Calendar, Weather, Clock, Updates, Backup & restore, About
     ├── components/AppIcon.kt    # LocalThemedIconsEnabled + monochrome-tinted Material You icons
-    ├── home/                    # AtAGlanceSection, FavoritesSection, FolderSheet, ContextSheets, WidgetsSection,
-    │                            # UniversalResults (contact/file groups)
-    ├── settings/                # Settings sections incl. SearchSources, Backup, Home, Calendar, Weather, Clock,
-    │                            # Updates, Privacy, FavoritesManager, HiddenAppsManager, pickers
+    ├── home/                    # AtAGlanceSection (with Now Playing), FavoritesSection, FolderSheet, ContextSheets,
+    │                            # WidgetsSection, UniversalResults, AppDrawerOverlay (A–Z drawer)
+    ├── onboarding/OnboardingScreen.kt # skippable 3-step first-run guide
+    ├── settings/                # Settings sections incl. SupportCard, IconPackPicker, PermissionsStatus,
+    │                            # SearchSources, Backup, Home, Calendar, Weather, Clock, Updates, Privacy,
+    │                            # FavoritesManager, HiddenAppsManager, pickers
     ├── system/                  # BackInterceptLayout (pre-IME API 26–32), OverlayBackHandler (API 33+)
     ├── theme/Theme.kt           # Dynamic Material 3 theme + fallbacks
     └── weather/WeatherUi.kt     # Condition → icon + localized description mapping
@@ -337,7 +355,10 @@ Key platform choices:
   opt-in-only `READ_CALENDAR`, `ACCESS_COARSE_LOCATION`, `READ_CONTACTS`,
   `MANAGE_EXTERNAL_STORAGE` (direct builds), `READ_EXTERNAL_STORAGE` (maxSdk 32),
   `REQUEST_INSTALL_PACKAGES` (user-initiated in-app updater), `allowBackup="false"`,
-  `enableOnBackInvokedCallback="true"`, and `FileProvider` (`${applicationId}.fileprovider`,
+  `enableOnBackInvokedCallback="true"`, manifest components `SettingsActivity` (MAIN/LAUNCHER
+  "Typeway Settings" with dedicated warm-yellow adaptive icon), `TypewayNotificationListenerService`
+  (BIND_NOTIFICATION_LISTENER_SERVICE), `TypewayAccessibilityService` (BIND_ACCESSIBILITY_SERVICE,
+  no window content), and `FileProvider` (`${applicationId}.fileprovider`,
   `res/xml/file_paths.xml` external-path + cache-path `updates/`). No permission is requested at
   app startup.
 - Themes: `windowShowWallpaper=true`, transparent window background, `colorBackgroundCacheHint=@null`.
@@ -403,8 +424,19 @@ an earlier one unless explicitly asked.
   `apksigner`, removed with `if: always()`), hardened R8 keep rules for kotlinx.serialization and
   manifest components, and end-to-end in-app updater (`UpdateChecker` strict signed-release asset
   selection + `ApkInstaller` FileProvider/package-installer flow). `versionCode = 6`.
+- **Milestone 6 — Standalone Settings, Onboarding, Support, Now Playing, Icon Packs, Multi-Profile & Status Hub (done, v0.6.0):**
+  Standalone "Typeway Settings" launcher activity with dedicated adaptive icon and visibility in
+  Typeway search/A–Z drawer; skippable 3-step onboarding (default launcher, starter favorites,
+  optional Open-Meteo city) persisted in DataStore with legacy favorites auto-completion and replay
+  from About; warm yellow collapsible Support card (Suppi.pl / Ko-fi, locale-ordered, ACTION_VIEW
+  with safe handling); Now Playing At a Glance controls via existing Notification Access and
+  MediaSessionManager; external adw/nova/go/etc icon packs with appfilter.xml parsing/caching and
+  fallback; multi-profile / Samsung Dual Messenger LauncherApps enumeration with `#user:<serial>`
+  keys, badged icons, exact-profile launch/shortcuts/favorites and backward-compatible backups;
+  Permissions & Status hub with live chips and deep links; clear-search-on-launch and Home-button
+  action ergonomics; localized EN/PL strings, R8 rules, unit tests and `versionCode = 7`.
 - **Future work** (only when explicitly requested as a new milestone):
-  - Additional icon pack support, further home-screen/widget enhancements, performance polish.
+  - Further home-screen/widget enhancements, performance polish, additional gesture customization.
 
 ## 12. Agent Rules
 

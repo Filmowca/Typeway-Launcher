@@ -4,8 +4,10 @@ import com.typeway.launcher.data.AppCustomization
 import com.typeway.launcher.data.AppUsage
 import com.typeway.launcher.data.FavoriteApp
 import com.typeway.launcher.data.FavoritesConfig
+import com.typeway.launcher.data.ComponentKeys
 import com.typeway.launcher.data.FavoritesDisplayMode
 import com.typeway.launcher.data.FavoritesOps
+import com.typeway.launcher.data.HomeButtonAction
 import com.typeway.launcher.data.QueryPick
 import com.typeway.launcher.data.UsageData
 import com.typeway.launcher.data.UserSettings
@@ -30,17 +32,23 @@ class BackupManagerTest {
     private val sampleSettings = UserSettings(
         allowHidingKeyboard = false,
         autoLaunchSingleMatch = true,
+        clearSearchOnAppLaunch = false,
+        homeButtonAction = HomeButtonAction.OPEN_AZ_DRAWER,
+        onboardingCompleted = true,
+        supportCardCollapsed = true,
         webSearchEngine = WebSearchEngine.BRAVE,
         contactsSearchEnabled = true,
         filesSearchMode = FilesSearchMode.SELECTED_FOLDERS,
         filesFolderUris = setOf("content://com.android.externalstorage.documents/tree/primary%3ADocuments"),
         showAtAGlance = false,
+        nowPlayingEnabled = true,
         wallpaperScrimAlpha = 0.45f,
         favoritesDisplayMode = FavoritesDisplayMode.COMPACT_PILLS,
         favoriteIconSizeDp = 48,
         favoriteColumns = 6,
         showFavoriteLabels = false,
         themedIconsEnabled = true,
+        iconPackPackage = "com.example.iconpack",
         widgets = listOf(WidgetSlot(appWidgetId = 77, height = WidgetHeight.TALL)),
         calendarEnabled = true,
         calendarSelectionInitialized = true,
@@ -66,7 +74,25 @@ class BackupManagerTest {
                 FavoriteApp("com.google.android.youtube/.Main", "com.google.android.youtube", ".Main"),
             )
         }
-        .let { FavoritesOps.createFolder(it, "folder-1", "Codzienne", listOf("com.google.android.youtube/.Main")) }
+        .let {
+            FavoritesOps.pinApp(
+                it,
+                FavoriteApp(
+                    componentKey = ComponentKeys.forComponent("com.example.work/.Main", 10L),
+                    packageName = "com.example.work",
+                    className = ".Main",
+                    userSerialNumber = 10L,
+                ),
+            )
+        }
+        .let {
+            FavoritesOps.createFolder(
+                it,
+                "folder-1",
+                "Codzienne",
+                listOf("com.google.android.youtube/.Main", ComponentKeys.forComponent("com.example.work/.Main", 10L)),
+            )
+        }
 
     private val sampleCustomization = AppCustomization(
         aliases = mapOf(
@@ -85,7 +111,7 @@ class BackupManagerTest {
         settings: UserSettings = sampleSettings,
         includeUsage: Boolean = true,
     ): TypewayBackup = BackupManager.createBackup(
-        appVersion = "0.4.0",
+        appVersion = "0.6.0",
         exportedAtEpochMs = exportedAt,
         settings = settings,
         favorites = sampleFavorites,
@@ -102,7 +128,7 @@ class BackupManagerTest {
         // Human-readable pretty JSON with required version metadata.
         assertTrue(encoded.contains("\n"))
         assertTrue(encoded.contains("\"schemaVersion\": 1"))
-        assertTrue(encoded.contains("\"appVersion\": \"0.4.0\""))
+        assertTrue(encoded.contains("\"appVersion\": \"0.6.0\""))
         assertTrue(encoded.contains("\"exportedAtEpochMs\": $exportedAt"))
         assertTrue(encoded.contains("\"usage\""))
 
@@ -115,10 +141,16 @@ class BackupManagerTest {
         // Settings section values
         assertEquals(false, restored.keyboardAndSearch.allowHidingKeyboard)
         assertEquals(true, restored.keyboardAndSearch.autoLaunchSingleMatch)
+        assertEquals(false, restored.keyboardAndSearch.clearSearchOnAppLaunch)
+        assertEquals(HomeButtonAction.OPEN_AZ_DRAWER, restored.keyboardAndSearch.homeButtonAction)
         assertEquals(WebSearchEngine.BRAVE, restored.keyboardAndSearch.webSearchEngine)
         assertEquals(true, restored.keyboardAndSearch.contactsSearchEnabled)
         assertEquals(FilesSearchMode.SELECTED_FOLDERS, restored.keyboardAndSearch.filesSearchMode)
         assertEquals(sampleSettings.filesFolderUris, restored.keyboardAndSearch.filesFolderUris)
+        assertEquals(true, restored.homeAndVisual.onboardingCompleted)
+        assertEquals(true, restored.homeAndVisual.supportCardCollapsed)
+        assertEquals(true, restored.homeAndVisual.nowPlayingEnabled)
+        assertEquals("com.example.iconpack", restored.homeAndVisual.iconPackPackage)
         assertEquals(0.45f, restored.homeAndVisual.wallpaperScrimAlpha, 0.0001f)
         assertEquals(48, restored.homeAndVisual.favoriteIconSizeDp)
         assertEquals(6, restored.homeAndVisual.favoriteColumns)
@@ -134,8 +166,11 @@ class BackupManagerTest {
         assertEquals("com.example.miweather", restored.providers.weatherAppPackage)
         assertEquals("com.sec.android.app.clockpackage", restored.providers.clockAppPackage)
 
-        // Favorites, customization, usage preserved exactly.
+        // Favorites (including a secondary-profile app with userSerialNumber), customization and usage preserved.
         assertEquals(sampleFavorites, restored.favorites)
+        val workFavorite = restored.favorites.sortedItems[1].app
+        assertEquals(10L, workFavorite?.userSerialNumber)
+        assertEquals("com.example.work/.Main#user:10", workFavorite?.componentKey)
         assertEquals(sampleCustomization, restored.customization)
         assertEquals(sampleUsage, restored.usage)
 
@@ -176,6 +211,49 @@ class BackupManagerTest {
     }
 
     @Test
+    fun `older backups without new fields decode with backward-compatible defaults`() {
+        val legacyRaw = """
+            {
+              "schemaVersion": 1,
+              "appVersion": "0.5.0",
+              "exportedAtEpochMs": 123456789,
+              "keyboardAndSearch": {},
+              "homeAndVisual": {},
+              "favorites": {
+                "schemaVersion": 1,
+                "items": [
+                  {
+                    "id": "app:pkg/.Main",
+                    "type": "APP",
+                    "order": 0,
+                    "app": {"componentKey": "pkg/.Main", "packageName": "pkg", "className": ".Main"}
+                  }
+                ]
+              },
+              "customization": {},
+              "providers": {}
+            }
+        """.trimIndent()
+        val parsed = BackupManager.parse(legacyRaw)
+        assertTrue(parsed is BackupParseResult.Success)
+        val restored = (parsed as BackupParseResult.Success).backup
+        assertEquals(true, restored.keyboardAndSearch.clearSearchOnAppLaunch)
+        assertEquals(HomeButtonAction.TOGGLE_KEYBOARD, restored.keyboardAndSearch.homeButtonAction)
+        // Missing onboardingCompleted in old backups means an existing user: no onboarding re-run.
+        assertEquals(true, restored.homeAndVisual.onboardingCompleted)
+        assertEquals(false, restored.homeAndVisual.supportCardCollapsed)
+        assertEquals(false, restored.homeAndVisual.nowPlayingEnabled)
+        assertNull(restored.homeAndVisual.iconPackPackage)
+        assertEquals(0L, restored.favorites.items.single().app?.userSerialNumber)
+
+        val imported = BackupManager.toImportedSettings(restored)
+        assertEquals(true, imported.clearSearchOnAppLaunch)
+        assertEquals(HomeButtonAction.TOGGLE_KEYBOARD, imported.homeButtonAction)
+        assertEquals(true, imported.onboardingCompleted)
+        assertNull(imported.iconPackPackage)
+    }
+
+    @Test
     fun `invalid JSON and structurally invalid backups are rejected`() {
         assertEquals(BackupParseResult.Invalid, BackupManager.parse(""))
         assertEquals(BackupParseResult.Invalid, BackupManager.parse("   "))
@@ -185,13 +263,13 @@ class BackupManagerTest {
         assertEquals(BackupParseResult.Invalid, BackupManager.parse("""{"schemaVersion": 1}"""))
         assertEquals(
             BackupParseResult.Invalid,
-            BackupManager.parse("""{"schemaVersion": "1", "appVersion": "0.4.0"}"""),
+            BackupManager.parse("""{"schemaVersion": "1", "appVersion": "0.6.0"}"""),
         )
 
         val encoded = BackupManager.encode(backup())
         assertEquals(BackupParseResult.Invalid, BackupManager.parse(encoded.take(encoded.length / 2)))
         // Blank appVersion fails validation.
-        val blankVersion = encoded.replace("\"appVersion\": \"0.4.0\"", "\"appVersion\": \"\"")
+        val blankVersion = encoded.replace("\"appVersion\": \"0.6.0\"", "\"appVersion\": \"\"")
         assertEquals(BackupParseResult.Invalid, BackupManager.parse(blankVersion))
     }
 

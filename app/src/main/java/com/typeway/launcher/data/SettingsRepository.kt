@@ -78,6 +78,14 @@ class SettingsRepository(context: Context) {
         dataStore.edit { preferences -> preferences[Keys.AUTO_LAUNCH_SINGLE_MATCH] = enabled }
     }
 
+    suspend fun setClearSearchOnAppLaunch(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.CLEAR_SEARCH_ON_APP_LAUNCH] = enabled }
+    }
+
+    suspend fun setHomeButtonAction(action: HomeButtonAction) {
+        dataStore.edit { preferences -> preferences[Keys.HOME_BUTTON_ACTION] = action.name }
+    }
+
     suspend fun setWebSearchEngine(engine: WebSearchEngine) {
         dataStore.edit { preferences -> preferences[Keys.WEB_SEARCH_ENGINE] = engine.name }
     }
@@ -109,7 +117,23 @@ class SettingsRepository(context: Context) {
         }
     }
 
-    // --- Home screen & favorites -----------------------------------------------------------
+    // --- Onboarding, support card & home screen -------------------------------------------
+
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.ONBOARDING_COMPLETED] = completed }
+    }
+
+    suspend fun setSupportCardCollapsed(collapsed: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.SUPPORT_CARD_COLLAPSED] = collapsed }
+    }
+
+    suspend fun setNowPlayingEnabled(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.NOW_PLAYING_ENABLED] = enabled }
+    }
+
+    suspend fun setIconPackPackage(packageName: String?) {
+        dataStore.edit { preferences -> preferences.setOrRemove(Keys.ICON_PACK_PACKAGE, packageName) }
+    }
 
     suspend fun setShowAtAGlance(show: Boolean) {
         dataStore.edit { preferences -> preferences[Keys.SHOW_AT_A_GLANCE] = show }
@@ -258,11 +282,16 @@ class SettingsRepository(context: Context) {
         dataStore.edit { preferences ->
             preferences[Keys.ALLOW_HIDING_KEYBOARD] = settings.allowHidingKeyboard
             preferences[Keys.AUTO_LAUNCH_SINGLE_MATCH] = settings.autoLaunchSingleMatch
+            preferences[Keys.CLEAR_SEARCH_ON_APP_LAUNCH] = settings.clearSearchOnAppLaunch
+            preferences[Keys.HOME_BUTTON_ACTION] = settings.homeButtonAction.name
+            preferences[Keys.ONBOARDING_COMPLETED] = settings.onboardingCompleted
+            preferences[Keys.SUPPORT_CARD_COLLAPSED] = settings.supportCardCollapsed
             preferences[Keys.WEB_SEARCH_ENGINE] = settings.webSearchEngine.name
             preferences[Keys.CONTACTS_SEARCH_ENABLED] = settings.contactsSearchEnabled
             preferences[Keys.FILES_SEARCH_MODE] = settings.filesSearchMode.name
             preferences[Keys.FILES_FOLDER_URIS] = settings.filesFolderUris
             preferences[Keys.SHOW_AT_A_GLANCE] = settings.showAtAGlance
+            preferences[Keys.NOW_PLAYING_ENABLED] = settings.nowPlayingEnabled
             preferences[Keys.WALLPAPER_SCRIM_ALPHA] = settings.wallpaperScrimAlpha.coerceIn(
                 UserSettings.MIN_WALLPAPER_SCRIM_ALPHA,
                 UserSettings.MAX_WALLPAPER_SCRIM_ALPHA,
@@ -277,6 +306,7 @@ class SettingsRepository(context: Context) {
             } ?: UserSettings.DEFAULT_FAVORITE_COLUMNS
             preferences[Keys.SHOW_FAVORITE_LABELS] = settings.showFavoriteLabels
             preferences[Keys.THEMED_ICONS_ENABLED] = settings.themedIconsEnabled
+            preferences.setOrRemove(Keys.ICON_PACK_PACKAGE, settings.iconPackPackage)
             preferences[Keys.CALENDAR_ENABLED] = settings.calendarEnabled
             preferences[Keys.CALENDAR_SELECTION_INITIALIZED] = settings.calendarSelectionInitialized
             preferences[Keys.CALENDAR_IDS] = settings.selectedCalendarIds.map { it.toString() }.toSet()
@@ -302,11 +332,16 @@ class SettingsRepository(context: Context) {
     private fun Preferences.toUserSettings(): UserSettings = UserSettings(
         allowHidingKeyboard = this[Keys.ALLOW_HIDING_KEYBOARD] ?: true,
         autoLaunchSingleMatch = this[Keys.AUTO_LAUNCH_SINGLE_MATCH] ?: false,
+        clearSearchOnAppLaunch = this[Keys.CLEAR_SEARCH_ON_APP_LAUNCH] ?: true,
+        homeButtonAction = enumOrDefault(this[Keys.HOME_BUTTON_ACTION], HomeButtonAction.TOGGLE_KEYBOARD),
         webSearchEngine = enumOrDefault(this[Keys.WEB_SEARCH_ENGINE], WebSearchEngine.DUCKDUCKGO),
         contactsSearchEnabled = this[Keys.CONTACTS_SEARCH_ENABLED] ?: false,
         filesSearchMode = enumOrDefault(this[Keys.FILES_SEARCH_MODE], FilesSearchMode.OFF),
         filesFolderUris = this[Keys.FILES_FOLDER_URIS].orEmpty(),
+        onboardingCompleted = this[Keys.ONBOARDING_COMPLETED] ?: false,
+        supportCardCollapsed = this[Keys.SUPPORT_CARD_COLLAPSED] ?: false,
         showAtAGlance = this[Keys.SHOW_AT_A_GLANCE] ?: true,
+        nowPlayingEnabled = this[Keys.NOW_PLAYING_ENABLED] ?: false,
         wallpaperScrimAlpha = (this[Keys.WALLPAPER_SCRIM_ALPHA] ?: UserSettings.DEFAULT_WALLPAPER_SCRIM_ALPHA)
             .coerceIn(
                 UserSettings.MIN_WALLPAPER_SCRIM_ALPHA,
@@ -326,6 +361,7 @@ class SettingsRepository(context: Context) {
             ?: UserSettings.DEFAULT_FAVORITE_COLUMNS,
         showFavoriteLabels = this[Keys.SHOW_FAVORITE_LABELS] ?: true,
         themedIconsEnabled = this[Keys.THEMED_ICONS_ENABLED] ?: false,
+        iconPackPackage = this[Keys.ICON_PACK_PACKAGE]?.takeIf { it.isNotBlank() },
         widgets = decodeWidgets(),
         calendarEnabled = this[Keys.CALENDAR_ENABLED] ?: false,
         calendarSelectionInitialized = this[Keys.CALENDAR_SELECTION_INITIALIZED] ?: false,
@@ -363,6 +399,12 @@ class SettingsRepository(context: Context) {
     private object Keys {
         val ALLOW_HIDING_KEYBOARD = booleanPreferencesKey("allow_hiding_keyboard")
         val AUTO_LAUNCH_SINGLE_MATCH = booleanPreferencesKey("auto_launch_single_match")
+        val CLEAR_SEARCH_ON_APP_LAUNCH = booleanPreferencesKey("clear_search_on_app_launch")
+        val HOME_BUTTON_ACTION = stringPreferencesKey("home_button_action")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val SUPPORT_CARD_COLLAPSED = booleanPreferencesKey("support_card_collapsed")
+        val NOW_PLAYING_ENABLED = booleanPreferencesKey("now_playing_enabled")
+        val ICON_PACK_PACKAGE = stringPreferencesKey("icon_pack_package")
         val WEB_SEARCH_ENGINE = stringPreferencesKey("web_search_engine")
         val CONTACTS_SEARCH_ENABLED = booleanPreferencesKey("contacts_search_enabled")
         val FILES_SEARCH_MODE = stringPreferencesKey("files_search_mode")

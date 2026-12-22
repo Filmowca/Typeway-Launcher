@@ -79,7 +79,18 @@ fun AppIcon(
 ) {
     val themedEnabled = LocalThemedIconsEnabled.current
     val monochrome = app.monochromeIcon
-    if (themedEnabled && monochrome != null) {
+    // External icon pack icons take precedence; Material You themed rendering applies as the
+    // fallback for apps the selected pack does not cover (or when no pack is selected).
+    if (app.iconFromPack && app.icon != null) {
+        AppIcon(
+            bitmap = app.icon,
+            label = app.label,
+            size = size,
+            modifier = modifier,
+            cornerPercent = cornerPercent,
+            fallbackTextSize = fallbackTextSize,
+        )
+    } else if (themedEnabled && monochrome != null) {
         ThemedAppIcon(
             monochrome = monochrome,
             size = size,

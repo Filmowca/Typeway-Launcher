@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,6 +46,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -102,7 +104,9 @@ import com.typeway.launcher.data.FavoriteFolder
 import com.typeway.launcher.data.FavoriteItemType
 import com.typeway.launcher.data.FavoritesConfig
 import com.typeway.launcher.data.FavoritesOps
+import com.typeway.launcher.data.HomeButtonAction
 import com.typeway.launcher.data.UserSettings
+import com.typeway.launcher.media.NowPlayingState
 import com.typeway.launcher.search.ContactEntry
 import com.typeway.launcher.search.FileEntry
 import com.typeway.launcher.search.InlineCalculator
@@ -111,6 +115,7 @@ import com.typeway.launcher.search.WebSearch
 import com.typeway.launcher.search.WebSearchEngine
 import com.typeway.launcher.ui.components.AppIcon
 import com.typeway.launcher.ui.home.AddToFolderDialog
+import com.typeway.launcher.ui.home.AppDrawerOverlay
 import com.typeway.launcher.ui.home.AppContextMenuSheet
 import com.typeway.launcher.ui.home.AtAGlanceSection
 import com.typeway.launcher.ui.home.ContactsResultGroup
@@ -120,6 +125,7 @@ import com.typeway.launcher.ui.home.FavoriteItemActionsSheet
 import com.typeway.launcher.ui.home.FavoritesIdleZone
 import com.typeway.launcher.ui.home.FilesResultGroup
 import com.typeway.launcher.ui.home.FolderSheet
+import com.typeway.launcher.ui.home.HomeQuickMenuSheet
 import com.typeway.launcher.ui.home.TextInputDialog
 import com.typeway.launcher.ui.home.WidgetOptionsSheet
 import com.typeway.launcher.ui.home.WidgetsTopArea
@@ -154,6 +160,8 @@ fun HomeRoute(
     val weatherLoading by viewModel.weatherLoading.collectAsStateWithLifecycle()
     val weatherError by viewModel.weatherError.collectAsStateWithLifecycle()
     val isLaunching by viewModel.isLaunching.collectAsStateWithLifecycle()
+    val nowPlaying by viewModel.nowPlaying.collectAsStateWithLifecycle()
+    val homeActionTick by viewModel.homeActionTick.collectAsStateWithLifecycle()
 
     HomeScreen(
         viewModel = viewModel,
@@ -172,6 +180,8 @@ fun HomeRoute(
         weatherLoading = weatherLoading,
         weatherError = weatherError,
         isLaunching = isLaunching,
+        nowPlaying = nowPlaying,
+        homeActionTick = homeActionTick,
         rootOverlayOpen = rootOverlayOpen,
         homeResetTick = homeResetTick,
         onAddWidget = onAddWidget,
@@ -207,6 +217,8 @@ fun HomeScreen(
     weatherLoading: Boolean,
     weatherError: WeatherError?,
     isLaunching: Boolean,
+    nowPlaying: NowPlayingState?,
+    homeActionTick: Int,
     rootOverlayOpen: Boolean,
     homeResetTick: Int,
     onAddWidget: (String?) -> Unit,
@@ -218,6 +230,7 @@ fun HomeScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val currentOnResume by rememberUpdatedState(viewModel::onResume)
+    val haptics = LocalHapticFeedback.current
     val imeVisible = WindowInsets.isImeVisible
     val shortcutsState by viewModel.shortcutsState.collectAsStateWithLifecycle()
 
@@ -229,6 +242,8 @@ fun HomeScreen(
     var editAliasesApp by remember { mutableStateOf<AppEntry?>(null) }
     var renameFolderTarget by remember { mutableStateOf<FavoriteFolder?>(null) }
     var widgetOptionsId by remember { mutableStateOf<Int?>(null) }
+    var showAzDrawer by remember { mutableStateOf(false) }
+    var showHomeMenu by remember { mutableStateOf(false) }
 
     val overlayOpen = folderSheetRequest != null ||
         appMenuApp != null ||
@@ -236,7 +251,9 @@ fun HomeScreen(
         addToFolderApp != null ||
         editAliasesApp != null ||
         renameFolderTarget != null ||
-        widgetOptionsId != null
+        widgetOptionsId != null ||
+        showAzDrawer ||
+        showHomeMenu
     val anyOverlayOpen = overlayOpen || rootOverlayOpen
 
     fun prepareOverlay() {
@@ -252,6 +269,7 @@ fun HomeScreen(
         editAliasesApp = null
         renameFolderTarget = null
         widgetOptionsId = null
+        showHomeMenu = false
     }
 
     fun closeOverlayForLaunch() {
@@ -267,10 +285,47 @@ fun HomeScreen(
         }
     }
 
+    fun closeDrawerAndRestoreKeyboard() {
+        showAzDrawer = false
+        closeOverlayAndRestoreKeyboard()
+    }
+
     // Pressing the system Home button while Typeway is already showing closes any open sheet.
     LaunchedEffect(homeResetTick) {
         if (homeResetTick > 0) {
             clearOverlayStates()
+            showAzDrawer = false
+        }
+    }
+
+    // Configurable Home-button action while Home is already visible.
+    val currentImeVisible by rememberUpdatedState(imeVisible)
+    LaunchedEffect(homeActionTick) {
+        if (homeActionTick <= 0) return@LaunchedEffect
+        when (settings.homeButtonAction) {
+            HomeButtonAction.TOGGLE_KEYBOARD -> {
+                clearOverlayStates()
+                showAzDrawer = false
+                if (currentImeVisible) {
+                    focusManager.clearFocus()
+                    keyboardController?.hide()
+                } else {
+                    scope.launch {
+                        delay(FOCUS_DELAY_MS)
+                        runCatching { focusRequester.requestFocus() }
+                        delay(KEYBOARD_DELAY_MS)
+                        keyboardController?.show()
+                    }
+                }
+            }
+
+            HomeButtonAction.OPEN_AZ_DRAWER -> {
+                clearOverlayStates()
+                prepareOverlay()
+                showAzDrawer = true
+            }
+
+            HomeButtonAction.NOTHING -> Unit
         }
     }
 
@@ -368,6 +423,10 @@ fun HomeScreen(
         }
     }
 
+    val drawerApps = remember(apps, customization) {
+        apps.filter { it.id !in customization.hiddenKeys }
+    }
+
     // Resolve pinned items against installed apps; missing apps are skipped for Home display.
     val appsById = remember(apps) { apps.associateBy { it.id } }
     val resolvedFavorites = remember(favorites, appsById) {
@@ -434,7 +493,18 @@ fun HomeScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = settings.wallpaperScrimAlpha)),
+                .background(Color.Black.copy(alpha = settings.wallpaperScrimAlpha))
+                .pointerInput(anyOverlayOpen) {
+                    if (!anyOverlayOpen) {
+                        detectTapGestures(
+                            onLongPress = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                prepareOverlay()
+                                showHomeMenu = true
+                            },
+                        )
+                    }
+                },
         )
 
         Box(
@@ -475,6 +545,11 @@ fun HomeScreen(
                                     onWeatherClick = viewModel::openWeatherApp,
                                     onWeatherRefresh = viewModel::refreshWeatherNow,
                                     onWeatherSettingsClick = openSettingsAction,
+                                    nowPlaying = if (settings.nowPlayingEnabled) nowPlaying else null,
+                                    onNowPlayingOpen = viewModel::openNowPlayingPlayer,
+                                    onNowPlayingPrevious = viewModel::nowPlayingPrevious,
+                                    onNowPlayingToggle = viewModel::nowPlayingToggle,
+                                    onNowPlayingNext = viewModel::nowPlayingNext,
                                 )
                             }
                             if (settings.widgets.isNotEmpty() || settings.weatherMode == WeatherMode.WIDGET_ONLY) {
@@ -566,6 +641,10 @@ fun HomeScreen(
                             keyboardController?.show()
                         },
                         onSettingsClick = openSettingsAction,
+                        onAppsClick = {
+                            prepareOverlay()
+                            showAzDrawer = true
+                        },
                         onSearchBarTap = {
                             scope.launch {
                                 runCatching { focusRequester.requestFocus() }
@@ -581,6 +660,17 @@ fun HomeScreen(
                     )
                 }
             }
+        }
+
+        if (showAzDrawer) {
+            AppDrawerOverlay(
+                apps = drawerApps,
+                onLaunchApp = { app ->
+                    showAzDrawer = false
+                    viewModel.launchApp(app)
+                },
+                onClose = { closeDrawerAndRestoreKeyboard() },
+            )
         }
     }
 
@@ -806,6 +896,23 @@ fun HomeScreen(
             onToggleFolder = { folderId -> viewModel.toggleAppInFolder(folderId, folderAddApp.id) },
             onCreateFolder = { name -> viewModel.createFolder(name, initialAppKey = folderAddApp.id) },
             onDismiss = { closeOverlayAndRestoreKeyboard() },
+        )
+    }
+
+    if (showHomeMenu) {
+        HomeQuickMenuSheet(
+            onOpenSettings = {
+                showHomeMenu = false
+                openSettingsAction()
+            },
+            onRunSetupGuide = {
+                showHomeMenu = false
+                viewModel.restartOnboarding()
+            },
+            onDismiss = {
+                showHomeMenu = false
+                closeOverlayAndRestoreKeyboard()
+            },
         )
     }
 
@@ -1182,6 +1289,7 @@ private fun SearchBar(
     onSearchAction: () -> Unit,
     onClear: () -> Unit,
     onSettingsClick: () -> Unit,
+    onAppsClick: () -> Unit,
     onSearchBarTap: () -> Unit,
     focusRequester: FocusRequester,
     modifier: Modifier = Modifier,
@@ -1285,6 +1393,14 @@ private fun SearchBar(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+
+            IconButton(onClick = onAppsClick) {
+                Icon(
+                    imageVector = Icons.Filled.Apps,
+                    contentDescription = stringResource(R.string.apps_drawer_open),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             IconButton(onClick = onSettingsClick) {

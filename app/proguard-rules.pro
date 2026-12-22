@@ -35,6 +35,9 @@
 # MainActivity (launcher HOME intent), FileProvider (local file/open + update APK serving) and
 # the AppWidgetHost used for native home-screen widgets.
 -keep class com.typeway.launcher.MainActivity { *; }
+-keep class com.typeway.launcher.SettingsActivity { *; }
+-keep class com.typeway.launcher.service.TypewayNotificationListenerService { *; }
+-keep class com.typeway.launcher.service.TypewayAccessibilityService { *; }
 -keep class androidx.core.content.FileProvider { *; }
 -keep class android.appwidget.AppWidgetHost { *; }
 -keep class android.appwidget.AppWidgetHostView { *; }

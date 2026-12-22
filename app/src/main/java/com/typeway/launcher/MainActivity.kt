@@ -33,6 +33,7 @@ import com.typeway.launcher.ui.settings.HiddenAppsManagerRoute
 import com.typeway.launcher.ui.HomeRoute
 import com.typeway.launcher.ui.SettingsRoute
 import com.typeway.launcher.ui.components.LocalThemedIconsEnabled
+import com.typeway.launcher.ui.onboarding.OnboardingScreen
 import com.typeway.launcher.ui.settings.WidgetPickerDialog
 import com.typeway.launcher.ui.system.BackInterceptLayout
 import com.typeway.launcher.ui.theme.TypewayTheme
@@ -96,6 +97,7 @@ class MainActivity : ComponentActivity() {
             setContent {
                 val settings by viewModel.settings.collectAsStateWithLifecycle()
                 val screen by viewModel.screen.collectAsStateWithLifecycle()
+                val onboardingGate by viewModel.onboardingGate.collectAsStateWithLifecycle()
                 val widgetProviders by viewModel.widgetProviders.collectAsStateWithLifecycle()
                 val widgetProvidersLoading by viewModel.widgetProvidersLoading.collectAsStateWithLifecycle()
                 val homeResetTick by viewModel.homeResetTick.collectAsStateWithLifecycle()
@@ -109,11 +111,12 @@ class MainActivity : ComponentActivity() {
                 }
 
                 // Home floats over the wallpaper (transparent window + white overlay text), so use
-                // light system-bar icons there; opaque settings screens follow the app theme.
+                // light system-bar icons there; onboarding and opaque settings follow the app theme.
+                val opaqueScreen = onboardingGate != false || screen != LauncherScreen.Home
                 SideEffect {
                     val activityWindow = this@MainActivity.window
                     val controller = WindowCompat.getInsetsController(activityWindow, activityWindow.decorView)
-                    val useDarkIcons = screen != LauncherScreen.Home && !darkTheme
+                    val useDarkIcons = opaqueScreen && !darkTheme
                     controller.isAppearanceLightStatusBars = useDarkIcons
                     controller.isAppearanceLightNavigationBars = useDarkIcons
                 }
@@ -122,36 +125,40 @@ class MainActivity : ComponentActivity() {
                     CompositionLocalProvider(LocalThemedIconsEnabled provides themedIconsActive) {
                         Surface(
                             modifier = Modifier.fillMaxSize(),
-                            color = if (screen == LauncherScreen.Home) {
-                                Color.Transparent
-                            } else {
+                            color = if (opaqueScreen) {
                                 MaterialTheme.colorScheme.background
+                            } else {
+                                Color.Transparent
                             },
                         ) {
-                        when (screen) {
-                            LauncherScreen.Home -> HomeRoute(
-                                viewModel = viewModel,
-                                settings = settings,
-                                rootOverlayOpen = showWidgetPicker,
-                                homeResetTick = homeResetTick,
-                                onAddWidget = openWidgetPicker,
-                            )
+                            when (onboardingGate) {
+                                null -> Unit
+                                true -> OnboardingScreen(viewModel = viewModel)
+                                false -> when (screen) {
+                                    LauncherScreen.Home -> HomeRoute(
+                                        viewModel = viewModel,
+                                        settings = settings,
+                                        rootOverlayOpen = showWidgetPicker,
+                                        homeResetTick = homeResetTick,
+                                        onAddWidget = openWidgetPicker,
+                                    )
 
-                            LauncherScreen.Settings -> SettingsRoute(
-                                viewModel = viewModel,
-                                settings = settings,
-                                onAddWidget = openWidgetPicker,
-                            )
+                                    LauncherScreen.Settings -> SettingsRoute(
+                                        viewModel = viewModel,
+                                        settings = settings,
+                                        onAddWidget = openWidgetPicker,
+                                    )
 
-                            LauncherScreen.FavoritesManager -> FavoritesManagerRoute(
-                                viewModel = viewModel,
-                            )
+                                    LauncherScreen.FavoritesManager -> FavoritesManagerRoute(
+                                        viewModel = viewModel,
+                                    )
 
-                            LauncherScreen.HiddenAppsManager -> HiddenAppsManagerRoute(
-                                viewModel = viewModel,
-                            )
+                                    LauncherScreen.HiddenAppsManager -> HiddenAppsManagerRoute(
+                                        viewModel = viewModel,
+                                    )
+                                }
+                            }
                         }
-                    }
                     }
                 }
 
@@ -203,11 +210,10 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // The system Home action can be delivered here while Typeway is already the foreground
-        // task (singleTask). Return to a clean, idle Home screen and make the keyboard ready.
+        // task (singleTask). HomeScreen applies the configured Home-button action when already on Home.
         showWidgetPicker = false
         widgetPickerFilter = null
         viewModel.handleHomeIntent()
-        showSoftKeyboard()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -306,6 +312,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun showSoftKeyboard() {
+        WindowCompat.getInsetsController(window, window.decorView)
+            .show(WindowInsetsCompat.Type.ime())
+    }
+
     @Suppress("DEPRECATION")
     private fun restorePendingWidget(savedInstanceState: Bundle?) {
         if (savedInstanceState == null) return
@@ -314,11 +325,6 @@ class MainActivity : ComponentActivity() {
             AppWidgetManager.INVALID_APPWIDGET_ID,
         )
         pendingWidgetProvider = savedInstanceState.getParcelable(KEY_PENDING_WIDGET_PROVIDER)
-    }
-
-    private fun showSoftKeyboard() {
-        WindowCompat.getInsetsController(window, window.decorView)
-            .show(WindowInsetsCompat.Type.ime())
     }
 
     private companion object {

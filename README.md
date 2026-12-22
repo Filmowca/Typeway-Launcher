@@ -28,6 +28,22 @@ copying, modifying, redistributing or commercial use without written permission 
 - **Material You dynamic color**, Polish + English localization, edge-to-edge rendering and
   Android 13+ **Material You themed icons** (monochrome adaptive-icon layer tinted with wallpaper
   colors, standard icon fallback).
+- **Standalone “Typeway Settings” app icon** (`SettingsActivity`) visible in every Android app
+  drawer, the APK installer's Open button, Typeway search (try `settings` / `ustawienia`) and the
+  in-launcher **A–Z drawer**.
+- **Gentle first-run 3-step onboarding** (skippable): welcome + live default-launcher status,
+  searchable starter-favorites picker, optional Open-Meteo city setup — replayable from
+  Settings → About.
+- **External Android icon packs** (`appfilter.xml` via ADW/Nova/Go/LauncherPro/TeslaUnread theme
+  intents, `res/xml` or `assets/`) with cached icons across favorites, folders, search and drawer,
+  automatic fallback and uninstall handling.
+- **Multi-profile support**: personal and work profiles / Samsung Dual Messenger apps appear
+  together with work-profile badging, exact-profile launching/shortcuts/favorites, and backward
+  compatible `#user:<serial>` keys.
+- **Now Playing** controls under At a Glance using existing Notification Access (no new Android
+  permission): previous / play-pause / next and tap-to-open-player, toggleable in Settings → Home.
+- **Permissions & Status hub** with live ON/OFF chips and one-tap deep links for default launcher,
+  APK update installs, Calendar, Contacts, Local Files, Notification Access and Accessibility Service.
 
 ### At a Glance
 - **Local calendar events** via `CalendarContract` — strictly opt-in: enable in Settings, choose
@@ -74,8 +90,10 @@ copying, modifying, redistributing or commercial use without written permission 
 - **Default launcher banner**, manual GitHub release update check with **in-app APK install**
   (prefers the signed `-release.apk` asset, ignores `-unsigned.apk`, falls back to `-debug.apk`
   only when a release has no signed build; opens the system "Install unknown apps" screen when
-  needed and hands the APK to the package installer via `FileProvider`) and a **Support the
-  project** link.
+  needed and hands the APK to the package installer via `FileProvider`), a warm collapsible
+  **Support card** at the top of Settings, and **Permissions & Status** hub.
+- **Home/search ergonomics**: clear search on app launch toggle, configurable system Home-button
+  action (toggle keyboard / open A–Z drawer / nothing), and a searchable A–Z app drawer.
 - **Strictly local storage**: Preferences DataStore + `kotlinx.serialization` JSON for settings,
   favorites, usage, aliases/hidden apps, widget slots and weather cache. No cloud sync, no Google
   Play Services, no Firebase, no ads or tracking SDKs.
@@ -102,7 +120,7 @@ apps" permission if needed, and opens the system package installer.
 
 Releases are created automatically by GitHub Actions on every push to `main` (and on `v*` tags or
 manual `workflow_dispatch` runs). The workflow extracts `versionName` from
-`app/build.gradle.kts` (currently `v0.5.0`), decodes the release keystore from `KEYSTORE_BASE64`,
+`app/build.gradle.kts` (currently `v0.6.0`), decodes the release keystore from `KEYSTORE_BASE64`,
 builds and signature-verifies `app-release.apk` with `apksigner` (failing fast if it is missing,
 unsigned or debug-signed), publishes `typeway-v<version>-release.apk`, and cleans up the decoded
 keystore with `if: always()`. Without signing secrets it validates an unsigned release build and
@@ -141,6 +159,18 @@ with Gradle 8.11.1 and runs `./gradlew`.
   CC BY 4.0 / NLOD; requests identify Typeway with a compliant `User-Agent`).
 - **[Material Design 3 / Jetpack Compose](https://developer.android.com/jetpack/compose)** —
   AndroidX libraries used under their respective licenses.
+
+---
+
+## Support
+
+Typeway is 100% free with zero ads or paywalls. If it makes your day easier, you can support its
+development through:
+
+- **[Suppi.pl (PL)](https://suppi.pl/filmowca)**
+- **[Ko-fi (Global)](https://ko-fi.com/filmowca)**
+
+Thank you!
 
 ---
 

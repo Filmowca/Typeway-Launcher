@@ -6,6 +6,7 @@ import android.content.ContentUris
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Process
 import android.provider.AlarmClock
 import android.provider.CalendarContract
 import android.provider.ContactsContract
@@ -34,11 +35,17 @@ import com.typeway.launcher.data.FavoritesOps
 import com.typeway.launcher.data.FavoritesRepository
 import com.typeway.launcher.data.FavoritesDisplayMode
 import com.typeway.launcher.data.FrecencyCalculator
+import com.typeway.launcher.data.HomeButtonAction
 import com.typeway.launcher.data.SettingsRepository
 import com.typeway.launcher.data.ShortcutsUiState
 import com.typeway.launcher.data.UsageData
 import com.typeway.launcher.data.UsageRepository
 import com.typeway.launcher.data.UserSettings
+import com.typeway.launcher.iconpack.IconPackInfo
+import com.typeway.launcher.iconpack.IconPackManager
+import com.typeway.launcher.media.NotificationAccess
+import com.typeway.launcher.media.NowPlayingController
+import com.typeway.launcher.media.NowPlayingState
 import com.typeway.launcher.network.SimpleHttpClient
 import com.typeway.launcher.search.AppSearchMatcher
 import com.typeway.launcher.search.ContactEntry
@@ -121,7 +128,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val shortcutsRepository = AppShortcutsRepository(application)
     private val contactsProvider = ContactsSearchProvider(application)
     private val filesProvider = FilesSearchProvider(application)
+    private val iconPackManager = IconPackManager(application)
+    private val nowPlayingController = NowPlayingController(application)
     private val matcher = AppSearchMatcher()
+
+    val nowPlaying: StateFlow<NowPlayingState?> = nowPlayingController.state
 
     val widgetHost: LauncherWidgetHost = LauncherWidgetHost(application)
 
@@ -138,6 +149,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private val _homeResetTick = MutableStateFlow(0)
     val homeResetTick: StateFlow<Int> = _homeResetTick.asStateFlow()
+
+    /** Incremented when the system Home button is pressed while Home is already visible. */
+    private val _homeActionTick = MutableStateFlow(0)
+    val homeActionTick: StateFlow<Int> = _homeActionTick.asStateFlow()
+
+    /** null while the persisted onboarding gate is loading; true = show first-run guide. */
+    private val _onboardingGate = MutableStateFlow<Boolean?>(null)
+    val onboardingGate: StateFlow<Boolean?> = _onboardingGate.asStateFlow()
 
     val settings: StateFlow<UserSettings> = settingsRepository.settings.stateIn(
         scope = viewModelScope,
@@ -185,7 +204,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     SearchCandidate(
                         id = app.id,
                         label = app.label,
-                        aliases = custom.aliases[app.id].orEmpty(),
+                        aliases = aliasesForSearch(app, custom),
                     )
                 }
                 .toList()
@@ -222,6 +241,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private val _backupState = MutableStateFlow<BackupUiState>(BackupUiState.Idle)
     val backupState: StateFlow<BackupUiState> = _backupState.asStateFlow()
+
+    private val _iconPacks = MutableStateFlow<List<IconPackInfo>>(emptyList())
+    val iconPacks: StateFlow<List<IconPackInfo>> = _iconPacks.asStateFlow()
+    private val _iconPacksLoading = MutableStateFlow(false)
+    val iconPacksLoading: StateFlow<Boolean> = _iconPacksLoading.asStateFlow()
+    private var iconPacksJob: Job? = null
+    private var appInForeground = false
 
     /** Up to 4 contact matches for the current query (only when Search Contacts is enabled). */
     val contactResults: StateFlow<List<ContactEntry>> = combine(
@@ -313,6 +339,54 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private var pendingUpdateAssetName: String? = null
 
     init {
+        // Resolve the selected external icon pack whenever the persisted preference changes.
+        viewModelScope.launch {
+            settingsRepository.settings
+                .map { it.iconPackPackage }
+                .distinctUntilChanged()
+                .collect { pkg -> appRepository.setActiveIconPack(pkg) }
+        }
+        appRepository.onActiveIconPackUnavailable = { missingPackage ->
+            viewModelScope.launch {
+                val current = settingsRepository.settings.first()
+                if (current.iconPackPackage == missingPackage) {
+                    settingsRepository.setIconPackPackage(null)
+                    refreshIconPacks()
+                }
+            }
+        }
+
+        // First-run onboarding gate: existing users with saved favorites are auto-marked done.
+        viewModelScope.launch {
+            val current = settingsRepository.settings.first()
+            if (current.onboardingCompleted) {
+                _onboardingGate.value = false
+            } else {
+                val savedFavorites = favoritesRepository.favorites.first()
+                if (savedFavorites.items.isNotEmpty()) {
+                    settingsRepository.setOnboardingCompleted(true)
+                    _onboardingGate.value = false
+                } else {
+                    _onboardingGate.value = true
+                }
+            }
+        }
+        viewModelScope.launch {
+            settingsRepository.settings
+                .map { it.onboardingCompleted }
+                .distinctUntilChanged()
+                .collect { completed -> if (completed) _onboardingGate.value = false }
+        }
+
+        // "Now Playing" follows its toggle and only runs while Typeway is in the foreground.
+        viewModelScope.launch {
+            settingsRepository.settings
+                .map { it.nowPlayingEnabled }
+                .distinctUntilChanged()
+                .collect { enabled -> syncNowPlaying(enabled) }
+        }
+        refreshIconPacks()
+
         // Auto-launch a single search match (default OFF).
         viewModelScope.launch {
             combine(
@@ -394,17 +468,21 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     // --- Lifecycle hooks (called by MainActivity / HomeScreen) -----------------------------
 
-    /** Called from MainActivity.onStart: connects the AppWidgetHost to the system service. */
+    /** Called from Activity.onStart: connects widgets and resumes foreground media observation. */
     fun onAppStart() {
+        appInForeground = true
         widgetHost.startListeningSafely()
+        syncNowPlaying()
     }
 
-    /** Called from MainActivity.onStop: stops widget updates while the launcher is backgrounded. */
+    /** Called from Activity.onStop: stops widget updates and clears Now Playing while backgrounded. */
     fun onAppStop() {
+        appInForeground = false
         widgetHost.stopListeningSafely()
+        nowPlayingController.stop()
     }
 
-    /** Called from MainActivity.onResume: refresh calendar and weather automatically. */
+    /** Called from Activity.onResume: refresh calendar, weather, statuses and media access. */
     fun onAppResume() {
         _isLaunching.value = false
         refreshCalendarOnResume()
@@ -413,6 +491,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         refreshFiles(force = false)
         _whatsappAvailable.value = detectWhatsApp()
         resumePendingUpdateInstall()
+        nowPlayingController.onPermissionMaybeChanged()
+        refreshIconPacks()
+    }
+
+    private fun syncNowPlaying(enabled: Boolean = settings.value.nowPlayingEnabled) {
+        if (appInForeground && enabled) {
+            nowPlayingController.start()
+        } else {
+            nowPlayingController.stop()
+        }
     }
 
     /** Called by HomeScreen on ON_RESUME to reset the launch guard. */
@@ -453,11 +541,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _screen.value = LauncherScreen.Settings
     }
 
-    /** Handles the system Home intent when Typeway is already the foreground launcher task. */
+    /**
+     * Handles the system Home intent: when another in-launcher screen is open, return to Home.
+     * When Home is already visible, signal HomeScreen to run the configured Home button action
+     * (toggle keyboard / open A–Z drawer / nothing).
+     */
     fun handleHomeIntent() {
-        _query.value = ""
-        _screen.value = LauncherScreen.Home
-        _homeResetTick.value += 1
+        if (_onboardingGate.value != false) return
+        if (_screen.value == LauncherScreen.Home) {
+            _homeActionTick.value += 1
+        } else {
+            _query.value = ""
+            _screen.value = LauncherScreen.Home
+            _homeResetTick.value += 1
+        }
     }
 
     // --- Basic settings --------------------------------------------------------------------
@@ -494,6 +591,60 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { settingsRepository.setThemedIconsEnabled(enabled) }
     }
 
+    fun setClearSearchOnAppLaunch(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setClearSearchOnAppLaunch(enabled) }
+    }
+
+    fun setHomeButtonAction(action: HomeButtonAction) {
+        viewModelScope.launch { settingsRepository.setHomeButtonAction(action) }
+    }
+
+    fun setSupportCardCollapsed(collapsed: Boolean) {
+        viewModelScope.launch { settingsRepository.setSupportCardCollapsed(collapsed) }
+    }
+
+    fun setNowPlayingEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setNowPlayingEnabled(enabled) }
+    }
+
+    fun setIconPackPackage(packageName: String?) {
+        viewModelScope.launch { settingsRepository.setIconPackPackage(packageName) }
+    }
+
+    fun refreshIconPacks() {
+        iconPacksJob?.cancel()
+        iconPacksJob = viewModelScope.launch {
+            _iconPacksLoading.value = true
+            try {
+                val packs = withContext(Dispatchers.IO) { iconPackManager.discoverIconPacks() }
+                _iconPacks.value = packs
+            } finally {
+                _iconPacksLoading.value = false
+            }
+        }
+    }
+
+    fun completeOnboarding() {
+        _onboardingGate.value = false
+        viewModelScope.launch { settingsRepository.setOnboardingCompleted(true) }
+    }
+
+    fun restartOnboarding() {
+        _onboardingGate.value = true
+        _screen.value = LauncherScreen.Home
+        viewModelScope.launch { settingsRepository.setOnboardingCompleted(false) }
+    }
+
+    fun hasNotificationAccess(): Boolean = NotificationAccess.isGranted(appContext)
+
+    fun nowPlayingPrevious() = nowPlayingController.previous()
+
+    fun nowPlayingToggle() = nowPlayingController.togglePlayPause()
+
+    fun nowPlayingNext() = nowPlayingController.next()
+
+    fun openNowPlayingPlayer() = nowPlayingController.openPlayer()
+
     fun setShowAtAGlance(show: Boolean) {
         viewModelScope.launch { settingsRepository.setShowAtAGlance(show) }
     }
@@ -522,7 +673,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      */
     fun launchApp(app: AppEntry) {
         val querySnapshot = _query.value
-        _query.value = ""
+        if (settings.value.clearSearchOnAppLaunch) {
+            _query.value = ""
+        }
         _isLaunching.value = true
         val launched = appRepository.launch(app)
         if (!launched) {
@@ -607,9 +760,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun launchShortcut(app: AppEntry, shortcut: AppShortcut) {
         val querySnapshot = _query.value
-        _query.value = ""
+        if (settings.value.clearSearchOnAppLaunch) {
+            _query.value = ""
+        }
         _isLaunching.value = true
-        val launched = shortcutsRepository.launchShortcut(shortcut)
+        val launched = shortcutsRepository.launchShortcut(shortcut, app.userHandle ?: Process.myUserHandle())
         if (!launched) {
             _isLaunching.value = false
             return
@@ -747,7 +902,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         componentKey = id,
         packageName = packageName,
         className = activityName,
+        userSerialNumber = userSerialNumber,
     )
+
+    private fun aliasesForSearch(app: AppEntry, custom: AppCustomization): List<String> {
+        val customAliases = custom.aliases[app.id].orEmpty()
+        return if (app.packageName == appContext.packageName &&
+            app.activityName == SettingsActivity::class.java.name
+        ) {
+            (customAliases + SETTINGS_SEARCH_ALIASES).distinct()
+        } else {
+            customAliases
+        }
+    }
 
     // --- Calendar (strictly opt-in) --------------------------------------------------------
 
@@ -1312,7 +1479,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 SearchCandidate(
                     id = app.id,
                     label = app.label,
-                    aliases = input.customization.aliases[app.id].orEmpty(),
+                    aliases = aliasesForSearch(app, input.customization),
                 )
             }
             .toList()
@@ -1338,6 +1505,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         contactsJob?.cancel()
         filesJob?.cancel()
         backupJob?.cancel()
+        iconPacksJob?.cancel()
+        nowPlayingController.stop()
         contactsProvider.clearCache()
         filesProvider.clearCache()
         widgetHost.stopListeningSafely()
@@ -1373,9 +1542,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         const val AUTO_LAUNCH_DEBOUNCE_MS = 320L
         const val LAUNCH_GUARD_MS = 1_200L
         const val WEATHER_CACHE_TTL_MS = 30L * 60L * 1000L
-        const val FALLBACK_VERSION_NAME = "0.5.0"
+        const val FALLBACK_VERSION_NAME = "0.6.0"
         const val CONTACT_RESULT_LIMIT = 4
         const val FILE_RESULT_LIMIT = 5
         val WHATSAPP_PACKAGES = listOf("com.whatsapp", "com.whatsapp.w4b")
+        val SETTINGS_SEARCH_ALIASES = listOf("settings", "ustawienia", "typeway settings", "ustawienia typeway")
     }
 }

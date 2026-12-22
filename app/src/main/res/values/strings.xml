@@ -280,8 +280,6 @@
     <string name="about_license_title" formatted="false">100% Free &amp; Source-Available (All Rights Reserved)</string>
     <string name="about_license_message" formatted="false">Typeway is 100% free to use for personal, non-commercial purposes with every feature unlocked — no ads, no trackers, no analytics and no paywalls. The source code is published for transparency and security inspection only; copying, modifying, redistributing or commercial use without written permission is prohibited. Your data stays on your device.</string>
     <string name="support_the_project">Support the project</string>
-    <!-- Placeholder support link. Replace with the official project support page when available. -->
-    <string name="support_url" translatable="false">https://github.com/sponsors</string>
     <!-- Milestone 3: wallpaper, favorites customization, smart search -->
     <string name="weather_loading_short">Weather…</string>
     <string name="weather_short_not_configured">Set up weather</string>
@@ -338,4 +336,98 @@
     <string name="settings_favorite_columns_summary">Number of columns in the icon dock (4, 5 or 6).</string>
     <string name="settings_show_favorite_labels_title">Show favorite labels</string>
     <string name="settings_show_favorite_labels_summary">Show single-line app and folder names under icons. Turn off for an icon-only dock.</string>
+    <!-- Milestone 6: standalone settings, onboarding, support card, now playing, icon packs, permissions hub -->
+    <string name="settings_app_label">Typeway Settings</string>
+    <string name="notification_listener_label">Typeway notifications</string>
+    <string name="accessibility_service_label">Typeway gestures</string>
+    <string name="accessibility_service_description">Optional Accessibility Service used for lock-screen and notification-shade gestures. Typeway does not read screen content.</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_step_progress">Step %1$d of %2$d</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_finish">Go to Home</string>
+    <string name="onboarding_welcome_title">Welcome to Typeway</string>
+    <string name="onboarding_welcome_body" formatted="false">100% free, private and local. No ads, no trackers, no paywalls — everything stays on your device.</string>
+    <string name="onboarding_default_active">Typeway is your default launcher</string>
+    <string name="onboarding_default_inactive">Not your default launcher yet</string>
+    <string name="onboarding_set_default">Set Typeway as Default Launcher</string>
+    <string name="onboarding_favorites_title">Pick starter favorites</string>
+    <string name="onboarding_favorites_body">Tap 4–6 apps to pin them right on your Home screen. You can change them anytime.</string>
+    <string name="onboarding_favorites_selected">%1$d selected</string>
+    <string name="onboarding_weather_title">Weather &amp; finish</string>
+    <string name="onboarding_weather_body">Optional: add a city for built-in Open-Meteo weather with zero location permission. Or skip straight to Home.</string>
+    <string name="onboarding_weather_city_label">City</string>
+    <string name="onboarding_weather_no_location_note">No location permission needed — Typeway only uses the city you pick.</string>
+    <string name="onboarding_weather_finish_hint">You can always change this later in Settings → Weather.</string>
+
+    <!-- Support card -->
+    <string name="support_card_message" formatted="false">Typeway is 100% free with zero ads or paywalls. If it makes your day easier, you can buy me a coffee — thank you!</string>
+    <string name="support_card_collapsed">Support Typeway ☕</string>
+    <string name="support_card_collapse">Minimize support card</string>
+    <string name="support_card_expand">Expand support card</string>
+    <string name="support_link_suppi">Suppi.pl (PL)</string>
+    <string name="support_link_kofi">Ko-fi (Global)</string>
+    <string name="support_link_failed">No browser app is available to open this link.</string>
+
+    <!-- Now Playing -->
+    <string name="settings_now_playing_title">Show "Now Playing" in At a Glance</string>
+    <string name="settings_now_playing_summary">Compact previous / play-pause / next controls below the clock while media is playing or paused. Uses existing Notification Access and never leaves your device.</string>
+    <string name="now_playing_previous">Previous track</string>
+    <string name="now_playing_next">Next track</string>
+    <string name="now_playing_play">Play</string>
+    <string name="now_playing_pause">Pause</string>
+    <string name="now_playing_permission_title">Notification Access needed</string>
+    <string name="now_playing_privacy_note">Now Playing reads only the active media session title, artist and playback state locally through Notification Access. Typeway does not read or store your notifications, and nothing leaves your device.</string>
+    <string name="now_playing_open_settings">Open Notification Access</string>
+
+    <!-- Icon pack -->
+    <string name="icon_pack_title">Icon Pack</string>
+    <string name="icon_pack_summary">Current: %1$s</string>
+    <string name="icon_pack_picker_title">Choose icon pack</string>
+    <string name="icon_pack_system_default">System Default</string>
+    <string name="icon_pack_system_default_summary">Use normal app icons (or Material You themed icons when enabled)</string>
+    <string name="icon_pack_loading">Looking for installed icon packs…</string>
+    <string name="icon_pack_none_found">No icon packs found. Install an icon pack from Google Play, then try again.</string>
+
+    <!-- Permissions & status hub -->
+    <string name="settings_section_permissions_status">Permissions &amp; Status</string>
+    <string name="permission_status_on">ON</string>
+    <string name="permission_status_off">OFF</string>
+    <string name="permissions_default_launcher_title">Default Home Launcher</string>
+    <string name="permissions_default_launcher_on_summary">Typeway is your default Home app</string>
+    <string name="permissions_default_launcher_off_summary">Tap to choose Typeway as your default Home app</string>
+    <string name="permissions_install_updates_title">Install APK Updates</string>
+    <string name="permissions_install_updates_on_summary">Typeway may install downloaded updates</string>
+    <string name="permissions_install_updates_off_summary">Allow “Install unknown apps” to use in-app updates</string>
+    <string name="permissions_calendar_title">Calendar</string>
+    <string name="permissions_calendar_on_summary">Calendar permission granted (opt-in events)</string>
+    <string name="permissions_calendar_off_summary">Not granted — enable events in Calendar settings</string>
+    <string name="permissions_contacts_title">Contacts</string>
+    <string name="permissions_contacts_on_summary">Contacts permission granted (opt-in search)</string>
+    <string name="permissions_contacts_off_summary">Not granted — enable Search Contacts in Settings</string>
+    <string name="permissions_files_title">Local Files</string>
+    <string name="permissions_files_on_summary">Local file search is active on this device</string>
+    <string name="permissions_files_off_summary">Off or waiting for folder/access selection</string>
+    <string name="permissions_notification_access_title">Notification Access</string>
+    <string name="permissions_notification_access_on_summary">Granted — used for media controls in At a Glance</string>
+    <string name="permissions_notification_access_off_summary">Not granted — needed for “Now Playing” controls</string>
+    <string name="permissions_accessibility_title">Accessibility Service (Lock Screen / Shade Gestures)</string>
+    <string name="permissions_accessibility_on_summary">Typeway gestures service is enabled</string>
+    <string name="permissions_accessibility_off_summary">Disabled — enable only if you use lock screen / shade gestures</string>
+
+    <!-- Home / search ergonomics -->
+    <string name="settings_clear_search_on_launch_title">Clear search on app launch</string>
+    <string name="settings_clear_search_on_launch_summary">Reset the search field when you open an app from results. Turn off to keep your query when you return.</string>
+    <string name="settings_home_button_action_title">Home button action on Home screen</string>
+    <string name="settings_home_button_action_summary">What happens when you press the system Home button while Typeway Home is already open.</string>
+    <string name="home_button_action_toggle_keyboard">Toggle Keyboard</string>
+    <string name="home_button_action_open_drawer">Open A–Z Drawer</string>
+    <string name="home_button_action_nothing">Nothing</string>
+    <string name="apps_drawer_title">All apps</string>
+    <string name="apps_drawer_open">Open app drawer</string>
+    <string name="apps_drawer_close">Close app drawer</string>
+    <string name="apps_drawer_empty">No apps found.</string>
+    <string name="settings_run_onboarding">Run setup guide again</string>
+    <string name="home_menu_title">Home menu</string>
 </resources>

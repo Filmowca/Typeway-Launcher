@@ -340,4 +340,98 @@
     <string name="settings_favorite_columns_summary">Liczba kolumn w docku ikon (4, 5 lub 6).</string>
     <string name="settings_show_favorite_labels_title">Pokaż nazwy pod ikonami</string>
     <string name="settings_show_favorite_labels_summary">Pokazuj jednolinijkowe nazwy aplikacji i folderów pod ikonami. Wyłącz, aby uzyskać dock tylko z ikonami.</string>
+    <!-- Milestone 6: samodzielne ustawienia, onboarding, karta wsparcia, teraz odtwarzane, paczki ikon, centrum uprawnień -->
+    <string name="settings_app_label">Ustawienia Typeway</string>
+    <string name="notification_listener_label">Powiadomienia Typeway</string>
+    <string name="accessibility_service_label">Gesty Typeway</string>
+    <string name="accessibility_service_description">Opcjonalna usługa ułatwień dostępu do gestów blokady ekranu i panelu powiadomień. Typeway nie odczytuje zawartości ekranu.</string>
+
+    <!-- Przewodnik pierwszego uruchomienia -->
+    <string name="onboarding_step_progress">Krok %1$d z %2$d</string>
+    <string name="onboarding_skip">Pomiń</string>
+    <string name="onboarding_next">Dalej</string>
+    <string name="onboarding_finish">Przejdź do pulpitu</string>
+    <string name="onboarding_welcome_title">Witaj w Typeway</string>
+    <string name="onboarding_welcome_body" formatted="false">100% darmowy, prywatny i lokalny. Bez reklam, trackerów i paywalli — wszystko zostaje na Twoim urządzeniu.</string>
+    <string name="onboarding_default_active">Typeway jest Twoim domyślnym pulpitem</string>
+    <string name="onboarding_default_inactive">Typeway nie jest jeszcze domyślnym pulpitem</string>
+    <string name="onboarding_set_default">Ustaw Typeway jako domyślny pulpit</string>
+    <string name="onboarding_favorites_title">Wybierz startowe ulubione</string>
+    <string name="onboarding_favorites_body">Dotknij 4–6 aplikacji, aby od razu przypiąć je na pulpicie. Możesz je później zmienić.</string>
+    <string name="onboarding_favorites_selected">Wybrano: %1$d</string>
+    <string name="onboarding_weather_title">Pogoda i zakończenie</string>
+    <string name="onboarding_weather_body">Opcjonalnie: dodaj miasto dla wbudowanej pogody Open-Meteo bez żadnych uprawnień do lokalizacji. Możesz też od razu przejść do pulpitu.</string>
+    <string name="onboarding_weather_city_label">Miasto</string>
+    <string name="onboarding_weather_no_location_note">Nie są potrzebne uprawnienia do lokalizacji — Typeway używa tylko wybranego miasta.</string>
+    <string name="onboarding_weather_finish_hint">Zawsze możesz to zmienić w Ustawienia → Pogoda.</string>
+
+    <!-- Karta wsparcia -->
+    <string name="support_card_message" formatted="false">Typeway jest w 100% darmowy, bez reklam i paywalli. Jeśli ułatwia Ci codzienność, możesz postawić mi kawę — z góry wielkie dzięki!</string>
+    <string name="support_card_collapsed">Wspieraj rozwój Typeway ☕</string>
+    <string name="support_card_collapse">Zwiń kartę wsparcia</string>
+    <string name="support_card_expand">Rozwiń kartę wsparcia</string>
+    <string name="support_link_suppi">Suppi.pl (PL)</string>
+    <string name="support_link_kofi">Ko-fi (Global)</string>
+    <string name="support_link_failed">Brak aplikacji przeglądarki do otwarcia tego linku.</string>
+
+    <!-- Teraz odtwarzane -->
+    <string name="settings_now_playing_title">Pokazuj „Teraz odtwarzane”</string>
+    <string name="settings_now_playing_summary">Kompaktowe przyciski poprzedni / odtwarzaj-pauzuj / następny pod zegarem, gdy multimedia są odtwarzane lub wstrzymane. Korzysta z istniejącego dostępu do powiadomień i nie wysyła nic poza urządzenie.</string>
+    <string name="now_playing_previous">Poprzedni utwór</string>
+    <string name="now_playing_next">Następny utwór</string>
+    <string name="now_playing_play">Odtwarzaj</string>
+    <string name="now_playing_pause">Wstrzymaj</string>
+    <string name="now_playing_permission_title">Potrzebny dostęp do powiadomień</string>
+    <string name="now_playing_privacy_note">Teraz odtwarzane odczytuje lokalnie tylko tytuł, wykonawcę i stan odtwarzania aktywnej sesji multimedialnej przez dostęp do powiadomień. Typeway nie odczytuje ani nie zapisuje Twoich powiadomień, a nic nie opuszcza urządzenia.</string>
+    <string name="now_playing_open_settings">Otwórz dostęp do powiadomień</string>
+
+    <!-- Paczka ikon -->
+    <string name="icon_pack_title">Paczka ikon</string>
+    <string name="icon_pack_summary">Bieżąca: %1$s</string>
+    <string name="icon_pack_picker_title">Wybierz paczkę ikon</string>
+    <string name="icon_pack_system_default">Domyślne systemowe</string>
+    <string name="icon_pack_system_default_summary">Używaj zwykłych ikon aplikacji (lub ikon Material You, gdy są włączone)</string>
+    <string name="icon_pack_loading">Szukanie zainstalowanych paczek ikon…</string>
+    <string name="icon_pack_none_found">Nie znaleziono paczek ikon. Zainstaluj paczkę ikon z Google Play i spróbuj ponownie.</string>
+
+    <!-- Centrum uprawnień i statusu -->
+    <string name="settings_section_permissions_status">Uprawnienia i status</string>
+    <string name="permission_status_on">WŁ.</string>
+    <string name="permission_status_off">WYŁ.</string>
+    <string name="permissions_default_launcher_title">Domyślny pulpit</string>
+    <string name="permissions_default_launcher_on_summary">Typeway jest domyślną aplikacją pulpitu</string>
+    <string name="permissions_default_launcher_off_summary">Dotknij, aby wybrać Typeway jako domyślny pulpit</string>
+    <string name="permissions_install_updates_title">Instalowanie aktualizacji APK</string>
+    <string name="permissions_install_updates_on_summary">Typeway może instalować pobrane aktualizacje</string>
+    <string name="permissions_install_updates_off_summary">Zezwól na „Instalowanie nieznanych aplikacji”, aby korzystać z aktualizacji w aplikacji</string>
+    <string name="permissions_calendar_title">Kalendarz</string>
+    <string name="permissions_calendar_on_summary">Uprawnienie do kalendarza przyznane (opcjonalne wydarzenia)</string>
+    <string name="permissions_calendar_off_summary">Nieprzyznane — włącz wydarzenia w ustawieniach Kalendarza</string>
+    <string name="permissions_contacts_title">Kontakty</string>
+    <string name="permissions_contacts_on_summary">Uprawnienie do kontaktów przyznane (opcjonalne wyszukiwanie)</string>
+    <string name="permissions_contacts_off_summary">Nieprzyznane — włącz wyszukiwanie kontaktów w Ustawieniach</string>
+    <string name="permissions_files_title">Pliki lokalne</string>
+    <string name="permissions_files_on_summary">Wyszukiwanie plików lokalnych jest aktywne na tym urządzeniu</string>
+    <string name="permissions_files_off_summary">Wyłączone lub oczekuje na wybór folderów/dostępu</string>
+    <string name="permissions_notification_access_title">Dostęp do powiadomień</string>
+    <string name="permissions_notification_access_on_summary">Przyznany — używany do sterowania multimediami w At a Glance</string>
+    <string name="permissions_notification_access_off_summary">Nieprzyznany — potrzebny do sterowania „Teraz odtwarzane”</string>
+    <string name="permissions_accessibility_title">Usługa ułatwień dostępu (gesty blokady / panelu powiadomień)</string>
+    <string name="permissions_accessibility_on_summary">Usługa gestów Typeway jest włączona</string>
+    <string name="permissions_accessibility_off_summary">Wyłączona — włącz tylko, jeśli używasz gestów blokady / panelu powiadomień</string>
+
+    <!-- Ergonomia pulpitu i wyszukiwania -->
+    <string name="settings_clear_search_on_launch_title">Wyczyść wyszukiwanie po otwarciu apki</string>
+    <string name="settings_clear_search_on_launch_summary">Czyści pole wyszukiwania po otwarciu aplikacji z wyników. Wyłącz, aby zachować wpisane zapytanie po powrocie.</string>
+    <string name="settings_home_button_action_title">Przycisk Home na pulpicie</string>
+    <string name="settings_home_button_action_summary">Co się dzieje po naciśnięciu systemowego przycisku Home, gdy pulpit Typeway jest już otwarty.</string>
+    <string name="home_button_action_toggle_keyboard">Przełącz klawiaturę</string>
+    <string name="home_button_action_open_drawer">Otwórz listę A–Z</string>
+    <string name="home_button_action_nothing">Nic</string>
+    <string name="apps_drawer_title">Wszystkie aplikacje</string>
+    <string name="apps_drawer_open">Otwórz listę aplikacji</string>
+    <string name="apps_drawer_close">Zamknij listę aplikacji</string>
+    <string name="apps_drawer_empty">Nie znaleziono aplikacji.</string>
+    <string name="settings_run_onboarding">Uruchom przewodnik ponownie</string>
+    <string name="home_menu_title">Menu pulpitu</string>
 </resources>
