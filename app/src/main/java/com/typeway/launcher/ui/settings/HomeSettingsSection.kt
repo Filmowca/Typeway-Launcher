@@ -1,6 +1,7 @@
 package com.typeway.launcher.ui.settings
 
 import android.appwidget.AppWidgetManager
+import android.os.Build
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -306,6 +307,31 @@ fun HomeAndWidgetsSettingsSection(
                 checked = settings.showFavoriteLabels,
                 onCheckedChange = viewModel::setShowFavoriteLabels,
             )
+
+            SettingsDivider()
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                SettingsToggleRow(
+                    title = stringResource(R.string.settings_themed_icons_title),
+                    description = stringResource(R.string.settings_themed_icons_summary),
+                    checked = settings.themedIconsEnabled,
+                    onCheckedChange = viewModel::setThemedIconsEnabled,
+                )
+            } else {
+                Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 2.dp)) {
+                    Text(
+                        text = stringResource(R.string.settings_themed_icons_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_themed_icons_requires_android13),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+            }
 
             SettingsDivider()
 

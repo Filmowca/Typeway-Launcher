@@ -16,6 +16,18 @@
     <!-- Opt-in only: requested at runtime when the user chooses automatic weather location. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
+    <!-- Opt-in only: requested at runtime when the user enables Search Contacts in Settings. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+
+    <!-- Opt-in only: Files search mode "All local files" (direct GitHub APK build).
+         SAF folder mode uses OpenDocumentTree and needs no storage permission. -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+
     <application
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
@@ -37,6 +49,17 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Serves indexed local files (read-only) for ACTION_VIEW without broad URI exposure. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>

@@ -2,15 +2,21 @@ package com.typeway.launcher
 
 import android.Manifest
 import android.app.Application
+import android.content.ContentUris
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.AlarmClock
 import android.provider.CalendarContract
+import android.provider.ContactsContract
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.typeway.launcher.backup.BackupError
+import com.typeway.launcher.backup.BackupManager
+import com.typeway.launcher.backup.BackupParseResult
+import com.typeway.launcher.backup.BackupUiState
 import com.typeway.launcher.calendar.CalendarRepository
 import com.typeway.launcher.calendar.LocalCalendarInfo
 import com.typeway.launcher.calendar.UpcomingEvent
@@ -34,6 +40,14 @@ import com.typeway.launcher.data.UsageData
 import com.typeway.launcher.data.UsageRepository
 import com.typeway.launcher.data.UserSettings
 import com.typeway.launcher.search.AppSearchMatcher
+import com.typeway.launcher.search.ContactEntry
+import com.typeway.launcher.search.ContactPhoneUtils
+import com.typeway.launcher.search.ContactSearchLogic
+import com.typeway.launcher.search.ContactsSearchProvider
+import com.typeway.launcher.search.FileEntry
+import com.typeway.launcher.search.FileSearchLogic
+import com.typeway.launcher.search.FilesSearchMode
+import com.typeway.launcher.search.FilesSearchProvider
 import com.typeway.launcher.search.SearchCandidate
 import com.typeway.launcher.search.SearchNormalizer
 import com.typeway.launcher.search.WebSearchEngine
@@ -100,6 +114,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val usageRepository = UsageRepository(application)
     private val customizationRepository = AppCustomizationRepository(application)
     private val shortcutsRepository = AppShortcutsRepository(application)
+    private val contactsProvider = ContactsSearchProvider(application)
+    private val filesProvider = FilesSearchProvider(application)
     private val matcher = AppSearchMatcher()
 
     val widgetHost: LauncherWidgetHost = LauncherWidgetHost(application)
@@ -181,6 +197,62 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private var lastAutoLaunchedQuery: String? = null
     private var shortcutsJob: Job? = null
+    private var contactsJob: Job? = null
+    private var filesJob: Job? = null
+    private var backupJob: Job? = null
+
+    // --- Universal search sources, connectors & backup -------------------------------------
+
+    private val _contacts = MutableStateFlow<List<ContactEntry>>(emptyList())
+    val contacts: StateFlow<List<ContactEntry>> = _contacts.asStateFlow()
+
+    private val _files = MutableStateFlow<List<FileEntry>>(emptyList())
+    val files: StateFlow<List<FileEntry>> = _files.asStateFlow()
+
+    private val _filesIndexing = MutableStateFlow(false)
+    val filesIndexing: StateFlow<Boolean> = _filesIndexing.asStateFlow()
+
+    private val _whatsappAvailable = MutableStateFlow(false)
+    val whatsappAvailable: StateFlow<Boolean> = _whatsappAvailable.asStateFlow()
+
+    private val _backupState = MutableStateFlow<BackupUiState>(BackupUiState.Idle)
+    val backupState: StateFlow<BackupUiState> = _backupState.asStateFlow()
+
+    /** Up to 4 contact matches for the current query (only when Search Contacts is enabled). */
+    val contactResults: StateFlow<List<ContactEntry>> = combine(
+        _query,
+        _contacts,
+        settingsRepository.settings.map { it.contactsSearchEnabled }.distinctUntilChanged(),
+    ) { rawQuery, contacts, enabled ->
+        if (!enabled) {
+            emptyList()
+        } else {
+            ContactSearchLogic.matchContacts(rawQuery, contacts, limit = CONTACT_RESULT_LIMIT)
+                .map { it.contact }
+        }
+    }.flowOn(Dispatchers.Default).stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        initialValue = emptyList(),
+    )
+
+    /** Up to 5 local file matches for the current query (only when Files search is not OFF). */
+    val fileResults: StateFlow<List<FileEntry>> = combine(
+        _query,
+        _files,
+        settingsRepository.settings.map { it.filesSearchMode }.distinctUntilChanged(),
+    ) { rawQuery, files, mode ->
+        if (mode == FilesSearchMode.OFF) {
+            emptyList()
+        } else {
+            FileSearchLogic.matchFiles(rawQuery, files, limit = FILE_RESULT_LIMIT)
+                .map { it.file }
+        }
+    }.flowOn(Dispatchers.Default).stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        initialValue = emptyList(),
+    )
 
     // --- Calendar --------------------------------------------------------------------------
 
@@ -272,6 +344,41 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     refreshWeather(force = force)
                 }
         }
+
+        // Opt-in contacts search: reload whenever the toggle changes or permission is granted.
+        viewModelScope.launch {
+            settingsRepository.settings
+                .map { it.contactsSearchEnabled }
+                .distinctUntilChanged()
+                .collect { enabled ->
+                    if (enabled) {
+                        refreshContacts(force = true)
+                    } else {
+                        contactsJob?.cancel()
+                        contactsProvider.clearCache()
+                        _contacts.value = emptyList()
+                    }
+                }
+        }
+
+        // Opt-in files search: rebuild the lightweight index when mode or SAF folders change.
+        viewModelScope.launch {
+            settingsRepository.settings
+                .map { FilesTrigger(mode = it.filesSearchMode, folderUris = it.filesFolderUris) }
+                .distinctUntilChanged()
+                .collect { trigger ->
+                    if (trigger.mode == FilesSearchMode.OFF) {
+                        filesJob?.cancel()
+                        filesProvider.clearCache()
+                        _files.value = emptyList()
+                        _filesIndexing.value = false
+                    } else {
+                        refreshFiles(force = true)
+                    }
+                }
+        }
+
+        _whatsappAvailable.value = detectWhatsApp()
     }
 
     // --- Lifecycle hooks (called by MainActivity / HomeScreen) -----------------------------
@@ -291,6 +398,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _isLaunching.value = false
         refreshCalendarOnResume()
         refreshWeather(force = false)
+        refreshContacts(force = true)
+        refreshFiles(force = false)
+        _whatsappAvailable.value = detectWhatsApp()
     }
 
     /** Called by HomeScreen on ON_RESUME to reset the launch guard. */
@@ -366,6 +476,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setShowFavoriteLabels(show: Boolean) {
         viewModelScope.launch { settingsRepository.setShowFavoriteLabels(show) }
+    }
+
+    fun setThemedIconsEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setThemedIconsEnabled(enabled) }
     }
 
     fun setShowAtAGlance(show: Boolean) {
@@ -505,11 +619,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun openWeatherApp() {
         val saved = settings.value.weatherAppPackage
-        val targetApp = if (saved != null) {
-            apps.value.firstOrNull { it.packageName == saved }
-        } else {
-            MiWeatherDetector.find(apps.value)
-        }
+        val savedApp = saved?.let { packageName -> apps.value.firstOrNull { it.packageName == packageName } }
+        val targetApp = savedApp ?: MiWeatherDetector.find(apps.value)
         if (targetApp != null) {
             appRepository.launch(targetApp)
         } else if (saved != null) {
@@ -889,6 +1000,209 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
     }.getOrNull()?.takeIf { it.isNotBlank() } ?: FALLBACK_VERSION_NAME
 
+    // --- Contacts, local files & backup ----------------------------------------------------
+
+    fun hasContactsPermission(): Boolean = contactsProvider.hasPermission()
+
+    fun setContactsSearchEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setContactsSearchEnabled(enabled)
+            if (enabled) {
+                refreshContacts(force = true)
+            } else {
+                contactsProvider.clearCache()
+                _contacts.value = emptyList()
+            }
+        }
+    }
+
+    private fun refreshContacts(force: Boolean) {
+        contactsJob?.cancel()
+        contactsJob = viewModelScope.launch {
+            val current = settingsRepository.settings.first()
+            val granted = contactsProvider.hasPermission()
+            if (!granted) {
+                contactsProvider.clearCache()
+                _contacts.value = emptyList()
+                if (current.contactsSearchEnabled) settingsRepository.setContactsSearchEnabled(false)
+                return@launch
+            }
+            if (!current.contactsSearchEnabled) {
+                contactsProvider.clearCache()
+                _contacts.value = emptyList()
+                return@launch
+            }
+            _contacts.value = contactsProvider.loadContacts(force = force)
+        }
+    }
+
+    fun hasAllFilesAccess(): Boolean = filesProvider.hasAllFilesAccess()
+
+    fun setFilesSearchMode(mode: FilesSearchMode) {
+        viewModelScope.launch {
+            settingsRepository.setFilesSearchMode(mode)
+            if (mode == FilesSearchMode.OFF) {
+                filesProvider.clearCache()
+                _files.value = emptyList()
+                _filesIndexing.value = false
+            } else {
+                refreshFiles(force = true)
+            }
+        }
+    }
+
+    fun addFileFolder(uri: Uri) {
+        filesProvider.takePersistableReadPermission(uri)
+        viewModelScope.launch {
+            settingsRepository.addFileFolderUri(uri.toString())
+            refreshFiles(force = true)
+        }
+    }
+
+    fun removeFileFolder(uriString: String) {
+        filesProvider.releasePersistedReadPermission(uriString)
+        viewModelScope.launch {
+            settingsRepository.removeFileFolderUri(uriString)
+            refreshFiles(force = true)
+        }
+    }
+
+    fun refreshFilesNow() {
+        refreshFiles(force = true)
+    }
+
+    private fun refreshFiles(force: Boolean) {
+        filesJob?.cancel()
+        filesJob = viewModelScope.launch {
+            val current = settingsRepository.settings.first()
+            val mode = current.filesSearchMode
+            if (mode == FilesSearchMode.OFF) {
+                filesProvider.clearCache()
+                _files.value = emptyList()
+                _filesIndexing.value = false
+                return@launch
+            }
+            if (mode == FilesSearchMode.ALL_FILES && !filesProvider.hasAllFilesAccess()) {
+                filesProvider.clearCache()
+                _files.value = emptyList()
+                _filesIndexing.value = false
+                return@launch
+            }
+            _filesIndexing.value = true
+            try {
+                _files.value = filesProvider.loadIndex(mode, current.filesFolderUris, force = force)
+            } finally {
+                _filesIndexing.value = false
+            }
+        }
+    }
+
+    fun openIndexedFile(entry: FileEntry): Boolean = FilesSearchProvider.openFile(appContext, entry)
+
+    fun openContactCard(contact: ContactEntry) {
+        val uri = contact.lookupUri?.takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
+            ?: ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contact.contactId)
+        startExternalActivity(Intent(Intent.ACTION_VIEW, uri))
+    }
+
+    fun dialContact(contact: ContactEntry) {
+        val uri = ContactPhoneUtils.telUri(contact.phoneNumber) ?: return
+        startExternalActivity(Intent(Intent.ACTION_DIAL, Uri.parse(uri)))
+    }
+
+    fun smsContact(contact: ContactEntry) {
+        val uri = ContactPhoneUtils.smsUri(contact.phoneNumber) ?: return
+        startExternalActivity(Intent(Intent.ACTION_SENDTO, Uri.parse(uri)))
+    }
+
+    fun openWhatsApp(contact: ContactEntry) {
+        val url = ContactPhoneUtils.whatsappUrl(contact.phoneNumber) ?: return
+        val packageName = WHATSAPP_PACKAGES.firstOrNull { isPackageInstalled(it) } ?: return
+        val appIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(packageName)
+        if (!startExternalActivity(appIntent)) {
+            startExternalActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }
+    }
+
+    private fun startExternalActivity(intent: Intent): Boolean {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching { appContext.startActivity(intent) }.isSuccess
+    }
+
+    private fun isPackageInstalled(packageName: String): Boolean =
+        runCatching { appContext.packageManager.getPackageInfo(packageName, 0) }.isSuccess
+
+    private fun detectWhatsApp(): Boolean = WHATSAPP_PACKAGES.any { isPackageInstalled(it) }
+
+    // --- Backup & Restore (SAF) ------------------------------------------------------------
+
+    fun exportBackup(uri: Uri, includeUsage: Boolean) {
+        backupJob?.cancel()
+        backupJob = viewModelScope.launch {
+            _backupState.value = BackupUiState.Working
+            val success = withContext(Dispatchers.IO) {
+                runCatching {
+                    val backup = BackupManager.createBackup(
+                        appVersion = currentAppVersion(),
+                        exportedAtEpochMs = System.currentTimeMillis(),
+                        settings = settingsRepository.settings.first(),
+                        favorites = favoritesRepository.favorites.first(),
+                        customization = customizationRepository.customization.first(),
+                        usage = if (includeUsage) usageRepository.usageData.first() else null,
+                        includeUsage = includeUsage,
+                    )
+                    val bytes = BackupManager.encode(backup).toByteArray(Charsets.UTF_8)
+                    val resolver = appContext.contentResolver
+                    val output = runCatching { resolver.openOutputStream(uri, "wt") }.getOrNull()
+                        ?: resolver.openOutputStream(uri)
+                        ?: throw IOException("Unable to open backup file for writing")
+                    output.use { stream -> stream.write(bytes) }
+                    true
+                }.getOrDefault(false)
+            }
+            _backupState.value = if (success) BackupUiState.Exported else BackupUiState.Error(BackupError.WRITE)
+        }
+    }
+
+    fun importBackup(uri: Uri, includeUsage: Boolean) {
+        backupJob?.cancel()
+        backupJob = viewModelScope.launch {
+            _backupState.value = BackupUiState.Working
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    val raw = appContext.contentResolver.openInputStream(uri)
+                        ?.bufferedReader(Charsets.UTF_8)
+                        ?.use { reader -> reader.readText() }
+                        ?: throw IOException("Unable to open backup file for reading")
+                    when (val parsed = BackupManager.parse(raw)) {
+                        BackupParseResult.Invalid -> BackupUiState.Error(BackupError.INVALID)
+                        is BackupParseResult.UnsupportedVersion -> BackupUiState.Error(BackupError.UNSUPPORTED_VERSION)
+                        is BackupParseResult.Success -> {
+                            val backup = parsed.backup
+                            val accessibleFolders = backup.keyboardAndSearch.filesFolderUris
+                                .filter { filesProvider.hasPersistedReadPermission(it) }
+                                .toSet()
+                            val importedSettings = BackupManager.toImportedSettings(backup, accessibleFolders)
+                            settingsRepository.applyBackupSettings(importedSettings)
+                            favoritesRepository.update { backup.favorites }
+                            customizationRepository.update { backup.customization }
+                            if (includeUsage) {
+                                backup.usage?.let { usage -> usageRepository.replaceData(usage) }
+                            }
+                            BackupUiState.Imported
+                        }
+                    }
+                }.getOrElse { BackupUiState.Error(BackupError.READ) }
+            }
+            _backupState.value = outcome
+            if (outcome == BackupUiState.Imported) {
+                refreshCalendarOnResume()
+                refreshContacts(force = true)
+                refreshFiles(force = true)
+            }
+        }
+    }
+
     // --- Auto-launch -----------------------------------------------------------------------
 
     private suspend fun maybeAutoLaunch(input: AutoLaunchInput) {
@@ -929,6 +1243,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         widgetProvidersJob?.cancel()
         updateJob?.cancel()
         shortcutsJob?.cancel()
+        contactsJob?.cancel()
+        filesJob?.cancel()
+        backupJob?.cancel()
+        contactsProvider.clearCache()
+        filesProvider.clearCache()
         widgetHost.stopListeningSafely()
         appRepository.close()
         super.onCleared()
@@ -952,11 +1271,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val useCoarse: Boolean,
     )
 
+    private data class FilesTrigger(
+        val mode: FilesSearchMode,
+        val folderUris: Set<String>,
+    )
+
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
         const val AUTO_LAUNCH_DEBOUNCE_MS = 320L
         const val LAUNCH_GUARD_MS = 1_200L
         const val WEATHER_CACHE_TTL_MS = 30L * 60L * 1000L
-        const val FALLBACK_VERSION_NAME = "0.2.0"
+        const val FALLBACK_VERSION_NAME = "0.4.0"
+        const val CONTACT_RESULT_LIMIT = 4
+        const val FILE_RESULT_LIMIT = 5
+        val WHATSAPP_PACKAGES = listOf("com.whatsapp", "com.whatsapp.w4b")
     }
 }

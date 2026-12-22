@@ -1,0 +1,225 @@
+package com.typeway.launcher.backup
+
+import com.typeway.launcher.data.AppCustomization
+import com.typeway.launcher.data.FavoritesConfig
+import com.typeway.launcher.data.FavoritesDisplayMode
+import com.typeway.launcher.data.UsageData
+import com.typeway.launcher.data.UserSettings
+import com.typeway.launcher.search.FilesSearchMode
+import com.typeway.launcher.search.WebSearchEngine
+import com.typeway.launcher.weather.WeatherMode
+import com.typeway.launcher.weather.WeatherPlace
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
+import java.time.LocalDate
+
+const val BACKUP_SCHEMA_VERSION = 1
+const val BACKUP_MIME_TYPE = "application/json"
+const val BACKUP_FILE_PREFIX = "typeway-backup-"
+
+/** Versioned, human-readable backup document (pretty-printed JSON). */
+@Serializable
+data class TypewayBackup(
+    val schemaVersion: Int = BACKUP_SCHEMA_VERSION,
+    val appVersion: String,
+    val exportedAtEpochMs: Long,
+    val keyboardAndSearch: BackupKeyboardAndSearch,
+    val homeAndVisual: BackupHomeAndVisual,
+    val favorites: FavoritesConfig,
+    val customization: AppCustomization,
+    val providers: BackupProviders,
+    val usage: UsageData? = null,
+)
+
+@Serializable
+data class BackupKeyboardAndSearch(
+    val allowHidingKeyboard: Boolean = true,
+    val autoLaunchSingleMatch: Boolean = false,
+    val webSearchEngine: WebSearchEngine = WebSearchEngine.DUCKDUCKGO,
+    val contactsSearchEnabled: Boolean = false,
+    val filesSearchMode: FilesSearchMode = FilesSearchMode.OFF,
+    val filesFolderUris: Set<String> = emptySet(),
+)
+
+@Serializable
+data class BackupHomeAndVisual(
+    val showAtAGlance: Boolean = true,
+    val wallpaperScrimAlpha: Float = UserSettings.DEFAULT_WALLPAPER_SCRIM_ALPHA,
+    val favoritesDisplayMode: FavoritesDisplayMode = FavoritesDisplayMode.ICONS_WITH_LABELS,
+    val favoriteIconSizeDp: Int = UserSettings.DEFAULT_FAVORITE_ICON_SIZE_DP,
+    val favoriteColumns: Int = UserSettings.DEFAULT_FAVORITE_COLUMNS,
+    val showFavoriteLabels: Boolean = true,
+    val themedIconsEnabled: Boolean = false,
+)
+
+@Serializable
+data class BackupProviders(
+    val calendarEnabled: Boolean = false,
+    val calendarSelectionInitialized: Boolean = false,
+    val selectedCalendarIds: Set<Long> = emptySet(),
+    val calendarAppPackage: String? = null,
+    val weatherMode: WeatherMode = WeatherMode.OFF,
+    val weatherUseCoarseLocation: Boolean = false,
+    val weatherCity: WeatherPlace? = null,
+    val weatherAppPackage: String? = null,
+    val clockAppPackage: String? = null,
+)
+
+sealed interface BackupParseResult {
+    data class Success(val backup: TypewayBackup) : BackupParseResult
+    data object Invalid : BackupParseResult
+    data class UnsupportedVersion(val foundVersion: Int) : BackupParseResult
+}
+
+enum class BackupError {
+    INVALID,
+    UNSUPPORTED_VERSION,
+    READ,
+    WRITE,
+}
+
+sealed interface BackupUiState {
+    data object Idle : BackupUiState
+    data object Working : BackupUiState
+    data object Exported : BackupUiState
+    data object Imported : BackupUiState
+    data class Error(val error: BackupError) : BackupUiState
+}
+
+/**
+ * Pure backup/restore logic. Android code only writes/reads the encoded string via the Storage
+ * Access Framework; everything here is JVM unit-testable.
+ */
+object BackupManager {
+
+    private val json = Json {
+        prettyPrint = true
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+    fun defaultFileName(today: LocalDate = LocalDate.now()): String =
+        "$BACKUP_FILE_PREFIX$today.json"
+
+    fun createBackup(
+        appVersion: String,
+        exportedAtEpochMs: Long,
+        settings: UserSettings,
+        favorites: FavoritesConfig,
+        customization: AppCustomization,
+        usage: UsageData?,
+        includeUsage: Boolean,
+    ): TypewayBackup = TypewayBackup(
+        schemaVersion = BACKUP_SCHEMA_VERSION,
+        appVersion = appVersion,
+        exportedAtEpochMs = exportedAtEpochMs,
+        keyboardAndSearch = BackupKeyboardAndSearch(
+            allowHidingKeyboard = settings.allowHidingKeyboard,
+            autoLaunchSingleMatch = settings.autoLaunchSingleMatch,
+            webSearchEngine = settings.webSearchEngine,
+            contactsSearchEnabled = settings.contactsSearchEnabled,
+            filesSearchMode = settings.filesSearchMode,
+            filesFolderUris = settings.filesFolderUris,
+        ),
+        homeAndVisual = BackupHomeAndVisual(
+            showAtAGlance = settings.showAtAGlance,
+            wallpaperScrimAlpha = settings.wallpaperScrimAlpha,
+            favoritesDisplayMode = settings.favoritesDisplayMode,
+            favoriteIconSizeDp = settings.favoriteIconSizeDp,
+            favoriteColumns = settings.favoriteColumns,
+            showFavoriteLabels = settings.showFavoriteLabels,
+            themedIconsEnabled = settings.themedIconsEnabled,
+        ),
+        favorites = favorites,
+        customization = customization,
+        providers = BackupProviders(
+            calendarEnabled = settings.calendarEnabled,
+            calendarSelectionInitialized = settings.calendarSelectionInitialized,
+            selectedCalendarIds = settings.selectedCalendarIds,
+            calendarAppPackage = settings.calendarAppPackage,
+            weatherMode = settings.weatherMode,
+            weatherUseCoarseLocation = settings.weatherUseCoarseLocation,
+            weatherCity = settings.weatherCity,
+            weatherAppPackage = settings.weatherAppPackage,
+            clockAppPackage = settings.clockAppPackage,
+        ),
+        usage = if (includeUsage) usage else null,
+    )
+
+    fun encode(backup: TypewayBackup): String =
+        json.encodeToString(TypewayBackup.serializer(), backup)
+
+    /** Validates JSON structure and schemaVersion, ignoring unknown keys for forward compatibility. */
+    fun parse(raw: String): BackupParseResult {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return BackupParseResult.Invalid
+
+        val element = runCatching { json.parseToJsonElement(trimmed) }.getOrNull()
+            ?: return BackupParseResult.Invalid
+        val root = element as? JsonObject ?: return BackupParseResult.Invalid
+
+        val versionElement = root["schemaVersion"] as? JsonPrimitive
+            ?: return BackupParseResult.Invalid
+        if (versionElement.isString) return BackupParseResult.Invalid
+        val version = versionElement.intOrNull ?: return BackupParseResult.Invalid
+        if (version != BACKUP_SCHEMA_VERSION) {
+            return BackupParseResult.UnsupportedVersion(version)
+        }
+
+        val backup = runCatching {
+            json.decodeFromJsonElement(TypewayBackup.serializer(), root)
+        }.getOrNull() ?: return BackupParseResult.Invalid
+        if (backup.appVersion.isBlank()) return BackupParseResult.Invalid
+        return BackupParseResult.Success(backup)
+    }
+
+    /**
+     * Converts backup sections into [UserSettings] for atomic persistence. Device-bound widget IDs
+     * are not imported; [accessibleFolderUris] should only contain SAF folders whose persisted
+     * read permission exists on the target device.
+     */
+    fun toImportedSettings(
+        backup: TypewayBackup,
+        accessibleFolderUris: Set<String> = backup.keyboardAndSearch.filesFolderUris,
+    ): UserSettings {
+        val search = backup.keyboardAndSearch
+        val visual = backup.homeAndVisual
+        val providers = backup.providers
+        return UserSettings(
+            allowHidingKeyboard = search.allowHidingKeyboard,
+            autoLaunchSingleMatch = search.autoLaunchSingleMatch,
+            webSearchEngine = search.webSearchEngine,
+            contactsSearchEnabled = search.contactsSearchEnabled,
+            filesSearchMode = search.filesSearchMode,
+            filesFolderUris = accessibleFolderUris,
+            showAtAGlance = visual.showAtAGlance,
+            wallpaperScrimAlpha = visual.wallpaperScrimAlpha.coerceIn(
+                UserSettings.MIN_WALLPAPER_SCRIM_ALPHA,
+                UserSettings.MAX_WALLPAPER_SCRIM_ALPHA,
+            ),
+            favoritesDisplayMode = visual.favoritesDisplayMode,
+            favoriteIconSizeDp = visual.favoriteIconSizeDp.coerceIn(
+                UserSettings.MIN_FAVORITE_ICON_SIZE_DP,
+                UserSettings.MAX_FAVORITE_ICON_SIZE_DP,
+            ),
+            favoriteColumns = visual.favoriteColumns.takeIf {
+                it in UserSettings.MIN_FAVORITE_COLUMNS..UserSettings.MAX_FAVORITE_COLUMNS
+            } ?: UserSettings.DEFAULT_FAVORITE_COLUMNS,
+            showFavoriteLabels = visual.showFavoriteLabels,
+            themedIconsEnabled = visual.themedIconsEnabled,
+            widgets = emptyList(),
+            calendarEnabled = providers.calendarEnabled,
+            calendarSelectionInitialized = providers.calendarSelectionInitialized,
+            selectedCalendarIds = providers.selectedCalendarIds,
+            calendarAppPackage = providers.calendarAppPackage?.takeIf { it.isNotBlank() },
+            weatherMode = providers.weatherMode,
+            weatherUseCoarseLocation = providers.weatherUseCoarseLocation,
+            weatherCity = providers.weatherCity,
+            weatherAppPackage = providers.weatherAppPackage?.takeIf { it.isNotBlank() },
+            clockAppPackage = providers.clockAppPackage?.takeIf { it.isNotBlank() },
+        )
+    }
+}

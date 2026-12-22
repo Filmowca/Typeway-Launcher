@@ -320,8 +320,7 @@ private fun FolderPreview(apps: List<AppEntry>, size: Dp, modifier: Modifier = M
                     Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                         rowApps.forEach { app ->
                             AppIcon(
-                                bitmap = app.icon,
-                                label = app.label,
+                                app = app,
                                 size = miniSize,
                                 cornerPercent = 30,
                                 fallbackTextSize = (miniSize.value * 0.42f).sp,

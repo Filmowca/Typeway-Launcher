@@ -35,9 +35,11 @@ import androidx.compose.ui.unit.dp
 import com.typeway.launcher.LauncherViewModel
 import com.typeway.launcher.R
 import com.typeway.launcher.data.UserSettings
+import com.typeway.launcher.ui.settings.BackupSettingsSection
 import com.typeway.launcher.ui.settings.CalendarSettingsSection
 import com.typeway.launcher.ui.settings.ClockSettingsSection
 import com.typeway.launcher.ui.settings.SearchPrivacySettingsSection
+import com.typeway.launcher.ui.settings.SearchSourcesSettingsSection
 import com.typeway.launcher.ui.settings.DefaultLauncherBanner
 import com.typeway.launcher.ui.settings.HomeAndWidgetsSettingsSection
 import com.typeway.launcher.ui.settings.SectionLabel
@@ -189,10 +191,13 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // 3. Search & Privacy (hidden apps, aliases, usage history)
+        // 3. Search & Privacy (opt-in contacts/files sources, hidden apps, aliases, usage history)
         SectionLabel(text = stringResource(R.string.settings_section_search_privacy))
         Spacer(modifier = Modifier.height(8.dp))
-        SearchPrivacySettingsSection(viewModel = viewModel)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SearchSourcesSettingsSection(viewModel = viewModel)
+            SearchPrivacySettingsSection(viewModel = viewModel)
+        }
 
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -245,20 +250,27 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // 8. About & Support
+        // 8. Backup & Restore (SAF, versioned JSON)
+        SectionLabel(text = stringResource(R.string.settings_section_backup))
+        Spacer(modifier = Modifier.height(8.dp))
+        BackupSettingsSection(viewModel = viewModel)
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // 9. About & Support (Free & Source-Available, All Rights Reserved)
         SectionLabel(text = stringResource(R.string.about_and_support))
         Spacer(modifier = Modifier.height(8.dp))
         SettingsCard {
             Column(modifier = Modifier.padding(vertical = 12.dp)) {
                 Text(
-                    text = stringResource(R.string.about_foss_title),
+                    text = stringResource(R.string.about_license_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = stringResource(R.string.about_foss_message),
+                    text = stringResource(R.string.about_license_message),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

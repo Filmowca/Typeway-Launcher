@@ -166,6 +166,17 @@ class UsageRepository(context: Context) {
         dataStore.edit { preferences -> preferences.remove(Keys.USAGE_JSON) }
     }
 
+    /** Replaces local usage data (used by Backup & Restore when usage stats are included). */
+    suspend fun replaceData(data: UsageData) {
+        dataStore.edit { preferences ->
+            if (data.usage.isEmpty() && data.recentPicks.isEmpty()) {
+                preferences.remove(Keys.USAGE_JSON)
+            } else {
+                preferences[Keys.USAGE_JSON] = UsageCodec.encode(data)
+            }
+        }
+    }
+
     private object Keys {
         val USAGE_JSON = stringPreferencesKey("usage_json")
     }

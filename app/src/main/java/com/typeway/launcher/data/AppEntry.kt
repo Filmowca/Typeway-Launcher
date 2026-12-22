@@ -17,4 +17,6 @@ data class AppEntry(
     val packageName: String,
     val activityName: String,
     val icon: ImageBitmap?,
+    /** Monochrome adaptive-icon layer (API 33+), used for Material You themed icons when present. */
+    val monochromeIcon: ImageBitmap? = null,
 )

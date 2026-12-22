@@ -1,12 +1,18 @@
 package com.typeway.launcher.data
 
+import android.content.ComponentName
 import android.content.Context
+import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.graphics.Bitmap
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
 import android.os.UserHandle
+import androidx.annotation.RequiresApi
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.CoroutineScope
@@ -133,12 +139,43 @@ class AppRepository(context: Context) {
                 packageName = component.packageName,
                 activityName = component.className,
                 icon = icon,
+                monochromeIcon = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    extractMonochromeIcon(info, component, densityDpi, iconSizePx)
+                } else {
+                    null
+                },
             )
         }.sortedWith(
             compareBy<AppEntry> { it.label.lowercase(Locale.getDefault()) }
                 .thenBy { it.packageName }
                 .thenBy { it.activityName },
         )
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun extractMonochromeIcon(
+        info: LauncherActivityInfo,
+        component: ComponentName,
+        densityDpi: Int,
+        iconSizePx: Int,
+    ): ImageBitmap? {
+        val candidates = listOfNotNull(
+            runCatching { info.getIcon(densityDpi) }.getOrNull(),
+            runCatching { appContext.packageManager.getActivityIcon(component) }.getOrNull(),
+        )
+        for (drawable in candidates) {
+            val adaptive = drawable as? AdaptiveIconDrawable ?: continue
+            val monochrome = adaptive.monochrome ?: continue
+            val bitmap = runCatching {
+                monochrome.toBitmap(
+                    width = iconSizePx,
+                    height = iconSizePx,
+                    config = Bitmap.Config.ARGB_8888,
+                ).asImageBitmap()
+            }.getOrNull()
+            if (bitmap != null) return bitmap
+        }
+        return null
     }
 
     private companion object {

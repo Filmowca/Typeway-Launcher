@@ -213,10 +213,65 @@
     <string name="updates_failed">Could not check for updates. Try again later.</string>
     <string name="updates_check_button">Check for updates</string>
 
+    <!-- Milestone 4: contacts, files, backup, themed icons -->
+    <string name="settings_contacts_search_title">Search Contacts</string>
+    <string name="settings_contacts_search_summary">Find contacts by name or phone number while typing. Requires contacts permission, requested only when you enable this.</string>
+    <string name="contacts_permission_denied">Contacts permission was denied. Search Contacts stays off until you allow access.</string>
+    <string name="contacts_grant_permission">Allow contacts access</string>
+
+    <string name="files_search_title">Search Files</string>
+    <string name="files_search_summary">Find local files by name on-device. Nothing is uploaded or sent anywhere.</string>
+    <string name="files_mode_off_title">Off</string>
+    <string name="files_mode_off_summary">No file access and no indexing.</string>
+    <string name="files_mode_folders_title">Selected folders (SAF)</string>
+    <string name="files_mode_folders_summary">Pick specific folders with the system picker. No broad storage permission is required.</string>
+    <string name="files_mode_all_title">All local files (full storage)</string>
+    <string name="files_mode_all_summary">Indexes Documents, Download, DCIM, Pictures, Music and user folders. Indexed strictly on-device, never uploaded.</string>
+    <string name="files_privacy_note">Indexed strictly on-device, never uploaded.</string>
+    <string name="files_no_folders_hint">No folders selected yet. Add a folder to start indexing.</string>
+    <string name="files_add_folder">Add folder</string>
+    <string name="files_folder_remove">Remove folder</string>
+    <string name="files_indexing">Indexing files…</string>
+    <string name="files_indexed_count">Indexed files: %1$d</string>
+    <string name="files_none_indexed">No files indexed yet.</string>
+    <string name="files_all_access_granted">All-files access granted (direct build).</string>
+    <string name="files_all_access_needed">Allow all-files access in system settings to scan local files. Typeway only indexes file names on this device.</string>
+    <string name="files_grant_all_access">Grant all-files access</string>
+    <string name="files_legacy_permission_denied">Storage permission was denied. Allow it to scan local files, or switch to Selected folders.</string>
+    <string name="files_legacy_access_needed">Allow storage access to scan local files. Typeway only indexes file names on this device.</string>
+    <string name="files_grant_legacy_permission">Allow file access</string>
+
+    <string name="search_group_contacts">Contacts</string>
+    <string name="search_group_files">Files</string>
+    <string name="contact_action_call">Call</string>
+    <string name="contact_action_sms">SMS</string>
+    <string name="contact_action_whatsapp">WhatsApp</string>
+    <string name="files_unknown_folder">Files</string>
+    <string name="file_row_subtitle">%1$s · %2$s</string>
+    <string name="files_no_app_to_open">No app can open this file type.</string>
+
+    <string name="settings_themed_icons_title">Material You themed icons</string>
+    <string name="settings_themed_icons_summary">Tint supported app icons with wallpaper colors using their monochrome layer. Apps without one keep their normal icon.</string>
+    <string name="settings_themed_icons_requires_android13">Material You themed icons require Android 13 or newer.</string>
+
+    <string name="settings_section_backup">Backup &amp; restore</string>
+    <string name="backup_include_usage_title">Include usage &amp; frecency stats</string>
+    <string name="backup_include_usage_summary">Also export local launch counts and recent search picks. Leave off to keep them out of export and skip them on import.</string>
+    <string name="backup_export_button">Export backup</string>
+    <string name="backup_import_button">Import backup</string>
+    <string name="backup_hint">Backups use Android’s file picker. No storage permission is needed.</string>
+    <string name="backup_working">Working…</string>
+    <string name="backup_exported">Backup exported successfully.</string>
+    <string name="backup_imported">Backup restored successfully.</string>
+    <string name="backup_error_invalid">Could not restore: the file is not a valid Typeway backup.</string>
+    <string name="backup_error_version">Could not restore: this backup uses an unsupported schema version.</string>
+    <string name="backup_error_read">Could not read the selected backup file.</string>
+    <string name="backup_error_write">Could not write the backup file.</string>
+
     <!-- About &amp; Support -->
     <string name="about_and_support">About &amp; Support</string>
-    <string name="about_foss_title">100% Free &amp; Open Source</string>
-    <string name="about_foss_message">Typeway is free and open source forever. No ads, no trackers, no analytics, and no paid tiers. Your data stays on your device.</string>
+    <string name="about_license_title" formatted="false">100% Free &amp; Source-Available (All Rights Reserved)</string>
+    <string name="about_license_message" formatted="false">Typeway is 100% free to use for personal, non-commercial purposes with every feature unlocked — no ads, no trackers, no analytics and no paywalls. The source code is published for transparency and security inspection only; copying, modifying, redistributing or commercial use without written permission is prohibited. Your data stays on your device.</string>
     <string name="support_the_project">Support the project</string>
     <!-- Placeholder support link. Replace with the official project support page when available. -->
     <string name="support_url" translatable="false">https://github.com/sponsors</string>

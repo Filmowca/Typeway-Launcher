@@ -4,6 +4,7 @@ import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -16,6 +17,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +32,7 @@ import com.typeway.launcher.ui.settings.FavoritesManagerRoute
 import com.typeway.launcher.ui.settings.HiddenAppsManagerRoute
 import com.typeway.launcher.ui.HomeRoute
 import com.typeway.launcher.ui.SettingsRoute
+import com.typeway.launcher.ui.components.LocalThemedIconsEnabled
 import com.typeway.launcher.ui.settings.WidgetPickerDialog
 import com.typeway.launcher.ui.system.BackInterceptLayout
 import com.typeway.launcher.ui.theme.TypewayTheme
@@ -97,6 +100,8 @@ class MainActivity : ComponentActivity() {
                 val widgetProvidersLoading by viewModel.widgetProvidersLoading.collectAsStateWithLifecycle()
                 val homeResetTick by viewModel.homeResetTick.collectAsStateWithLifecycle()
                 val darkTheme = isSystemInDarkTheme()
+                val themedIconsActive = settings.themedIconsEnabled &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
                 val openWidgetPicker: (String?) -> Unit = { filter ->
                     widgetPickerFilter = filter
@@ -114,14 +119,15 @@ class MainActivity : ComponentActivity() {
                 }
 
                 TypewayTheme(darkTheme = darkTheme) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        color = if (screen == LauncherScreen.Home) {
-                            Color.Transparent
-                        } else {
-                            MaterialTheme.colorScheme.background
-                        },
-                    ) {
+                    CompositionLocalProvider(LocalThemedIconsEnabled provides themedIconsActive) {
+                        Surface(
+                            modifier = Modifier.fillMaxSize(),
+                            color = if (screen == LauncherScreen.Home) {
+                                Color.Transparent
+                            } else {
+                                MaterialTheme.colorScheme.background
+                            },
+                        ) {
                         when (screen) {
                             LauncherScreen.Home -> HomeRoute(
                                 viewModel = viewModel,
@@ -145,6 +151,7 @@ class MainActivity : ComponentActivity() {
                                 viewModel = viewModel,
                             )
                         }
+                    }
                     }
                 }
 

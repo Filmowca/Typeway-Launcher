@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.typeway.launcher.search.FilesSearchMode
 import com.typeway.launcher.search.WebSearchEngine
 import com.typeway.launcher.weather.WeatherMode
 import com.typeway.launcher.weather.WeatherPlace
@@ -81,6 +82,33 @@ class SettingsRepository(context: Context) {
         dataStore.edit { preferences -> preferences[Keys.WEB_SEARCH_ENGINE] = engine.name }
     }
 
+    suspend fun setContactsSearchEnabled(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.CONTACTS_SEARCH_ENABLED] = enabled }
+    }
+
+    suspend fun setFilesSearchMode(mode: FilesSearchMode) {
+        dataStore.edit { preferences -> preferences[Keys.FILES_SEARCH_MODE] = mode.name }
+    }
+
+    suspend fun setFileFolderUris(uris: Set<String>) {
+        dataStore.edit { preferences -> preferences[Keys.FILES_FOLDER_URIS] = uris }
+    }
+
+    suspend fun addFileFolderUri(uri: String) {
+        if (uri.isBlank()) return
+        dataStore.edit { preferences ->
+            val current = preferences[Keys.FILES_FOLDER_URIS].orEmpty()
+            preferences[Keys.FILES_FOLDER_URIS] = current + uri
+        }
+    }
+
+    suspend fun removeFileFolderUri(uri: String) {
+        dataStore.edit { preferences ->
+            val current = preferences[Keys.FILES_FOLDER_URIS].orEmpty()
+            if (uri in current) preferences[Keys.FILES_FOLDER_URIS] = current - uri
+        }
+    }
+
     // --- Home screen & favorites -----------------------------------------------------------
 
     suspend fun setShowAtAGlance(show: Boolean) {
@@ -117,6 +145,10 @@ class SettingsRepository(context: Context) {
 
     suspend fun setShowFavoriteLabels(show: Boolean) {
         dataStore.edit { preferences -> preferences[Keys.SHOW_FAVORITE_LABELS] = show }
+    }
+
+    suspend fun setThemedIconsEnabled(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.THEMED_ICONS_ENABLED] = enabled }
     }
 
     // --- Widgets ---------------------------------------------------------------------------
@@ -221,12 +253,59 @@ class SettingsRepository(context: Context) {
         dataStore.edit { preferences -> preferences.setOrRemove(Keys.CLOCK_APP_PACKAGE, packageName) }
     }
 
+    /** Atomically applies all backup-controlled settings, keeping widgets and weather cache intact. */
+    suspend fun applyBackupSettings(settings: UserSettings) {
+        dataStore.edit { preferences ->
+            preferences[Keys.ALLOW_HIDING_KEYBOARD] = settings.allowHidingKeyboard
+            preferences[Keys.AUTO_LAUNCH_SINGLE_MATCH] = settings.autoLaunchSingleMatch
+            preferences[Keys.WEB_SEARCH_ENGINE] = settings.webSearchEngine.name
+            preferences[Keys.CONTACTS_SEARCH_ENABLED] = settings.contactsSearchEnabled
+            preferences[Keys.FILES_SEARCH_MODE] = settings.filesSearchMode.name
+            preferences[Keys.FILES_FOLDER_URIS] = settings.filesFolderUris
+            preferences[Keys.SHOW_AT_A_GLANCE] = settings.showAtAGlance
+            preferences[Keys.WALLPAPER_SCRIM_ALPHA] = settings.wallpaperScrimAlpha.coerceIn(
+                UserSettings.MIN_WALLPAPER_SCRIM_ALPHA,
+                UserSettings.MAX_WALLPAPER_SCRIM_ALPHA,
+            )
+            preferences[Keys.FAVORITES_DISPLAY_MODE] = settings.favoritesDisplayMode.name
+            preferences[Keys.FAVORITE_ICON_SIZE_DP] = settings.favoriteIconSizeDp.coerceIn(
+                UserSettings.MIN_FAVORITE_ICON_SIZE_DP,
+                UserSettings.MAX_FAVORITE_ICON_SIZE_DP,
+            )
+            preferences[Keys.FAVORITE_COLUMNS] = settings.favoriteColumns.takeIf {
+                it in UserSettings.MIN_FAVORITE_COLUMNS..UserSettings.MAX_FAVORITE_COLUMNS
+            } ?: UserSettings.DEFAULT_FAVORITE_COLUMNS
+            preferences[Keys.SHOW_FAVORITE_LABELS] = settings.showFavoriteLabels
+            preferences[Keys.THEMED_ICONS_ENABLED] = settings.themedIconsEnabled
+            preferences[Keys.CALENDAR_ENABLED] = settings.calendarEnabled
+            preferences[Keys.CALENDAR_SELECTION_INITIALIZED] = settings.calendarSelectionInitialized
+            preferences[Keys.CALENDAR_IDS] = settings.selectedCalendarIds.map { it.toString() }.toSet()
+            preferences.setOrRemove(Keys.CALENDAR_APP_PACKAGE, settings.calendarAppPackage)
+            preferences[Keys.WEATHER_MODE] = settings.weatherMode.name
+            preferences[Keys.WEATHER_USE_COARSE_LOCATION] = settings.weatherUseCoarseLocation
+            preferences.setWeatherCity(settings.weatherCity)
+            preferences.setOrRemove(Keys.WEATHER_APP_PACKAGE, settings.weatherAppPackage)
+            preferences.setOrRemove(Keys.CLOCK_APP_PACKAGE, settings.clockAppPackage)
+        }
+    }
+
+    private fun androidx.datastore.preferences.core.MutablePreferences.setWeatherCity(city: WeatherPlace?) {
+        if (city == null) {
+            remove(Keys.WEATHER_CITY_JSON)
+        } else {
+            this[Keys.WEATHER_CITY_JSON] = json.encodeToString(WeatherPlace.serializer(), city)
+        }
+    }
+
     // --- Mapping ---------------------------------------------------------------------------
 
     private fun Preferences.toUserSettings(): UserSettings = UserSettings(
         allowHidingKeyboard = this[Keys.ALLOW_HIDING_KEYBOARD] ?: true,
         autoLaunchSingleMatch = this[Keys.AUTO_LAUNCH_SINGLE_MATCH] ?: false,
         webSearchEngine = enumOrDefault(this[Keys.WEB_SEARCH_ENGINE], WebSearchEngine.DUCKDUCKGO),
+        contactsSearchEnabled = this[Keys.CONTACTS_SEARCH_ENABLED] ?: false,
+        filesSearchMode = enumOrDefault(this[Keys.FILES_SEARCH_MODE], FilesSearchMode.OFF),
+        filesFolderUris = this[Keys.FILES_FOLDER_URIS].orEmpty(),
         showAtAGlance = this[Keys.SHOW_AT_A_GLANCE] ?: true,
         wallpaperScrimAlpha = (this[Keys.WALLPAPER_SCRIM_ALPHA] ?: UserSettings.DEFAULT_WALLPAPER_SCRIM_ALPHA)
             .coerceIn(
@@ -246,6 +325,7 @@ class SettingsRepository(context: Context) {
             .takeIf { it in UserSettings.MIN_FAVORITE_COLUMNS..UserSettings.MAX_FAVORITE_COLUMNS }
             ?: UserSettings.DEFAULT_FAVORITE_COLUMNS,
         showFavoriteLabels = this[Keys.SHOW_FAVORITE_LABELS] ?: true,
+        themedIconsEnabled = this[Keys.THEMED_ICONS_ENABLED] ?: false,
         widgets = decodeWidgets(),
         calendarEnabled = this[Keys.CALENDAR_ENABLED] ?: false,
         calendarSelectionInitialized = this[Keys.CALENDAR_SELECTION_INITIALIZED] ?: false,
@@ -284,12 +364,16 @@ class SettingsRepository(context: Context) {
         val ALLOW_HIDING_KEYBOARD = booleanPreferencesKey("allow_hiding_keyboard")
         val AUTO_LAUNCH_SINGLE_MATCH = booleanPreferencesKey("auto_launch_single_match")
         val WEB_SEARCH_ENGINE = stringPreferencesKey("web_search_engine")
+        val CONTACTS_SEARCH_ENABLED = booleanPreferencesKey("contacts_search_enabled")
+        val FILES_SEARCH_MODE = stringPreferencesKey("files_search_mode")
+        val FILES_FOLDER_URIS = stringSetPreferencesKey("files_folder_uris")
         val SHOW_AT_A_GLANCE = booleanPreferencesKey("show_at_a_glance")
         val WALLPAPER_SCRIM_ALPHA = floatPreferencesKey("wallpaper_scrim_alpha")
         val FAVORITES_DISPLAY_MODE = stringPreferencesKey("favorites_display_mode")
         val FAVORITE_ICON_SIZE_DP = intPreferencesKey("favorite_icon_size_dp")
         val FAVORITE_COLUMNS = intPreferencesKey("favorite_columns")
         val SHOW_FAVORITE_LABELS = booleanPreferencesKey("show_favorite_labels")
+        val THEMED_ICONS_ENABLED = booleanPreferencesKey("themed_icons_enabled")
         val WIDGETS_JSON = stringPreferencesKey("widgets_json")
         val CALENDAR_ENABLED = booleanPreferencesKey("calendar_enabled")
         val CALENDAR_SELECTION_INITIALIZED = booleanPreferencesKey("calendar_selection_initialized")

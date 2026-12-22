@@ -12,13 +12,18 @@ milestone and keep the app buildable and shippable at every step.
 
 ## 1. Vision
 
-Typeway is a **fast, lightweight, privacy-first, 100% Free & Open Source (FOSS)** search-first
-Android launcher for modern devices (primary target: Samsung Galaxy S25 / Android 15+).
+Typeway is a **fast, lightweight, privacy-first, 100% Free & Source-Available (All Rights Reserved)**
+search-first Android launcher for modern devices (primary target: Samsung Galaxy S25 / Android 15+).
 
 - Zero ads, zero trackers, zero analytics, zero telemetry.
-- Zero paywalls and zero "Pro" tiers — **every feature is free forever**.
-- The only monetization-adjacent element is a simple, optional **"Support the project"** link in
-  Settings.
+- Zero paywalls and zero "Pro" tiers — **every feature is unlocked free for personal,
+  non-commercial use**.
+- The only optional support element is a simple **"Support the project"** link in Settings.
+- **License:** `LICENSE` (Copyright (c) 2026 Filmowca, All Rights Reserved). Source code is
+  published publicly strictly for privacy/security transparency and inspection. Copying,
+  duplicating, modifying, redistributing, creating derivative works/clones, republishing or
+  commercial use of the source or binaries without prior written permission is prohibited. This
+  is **not** an open-source/FOSS license (no GPL, MIT, Apache, BSD, etc.).
 - The keyboard is the primary interface: fast, thumb-friendly, always one gesture away from any
   app, contact, file or calculation.
 
@@ -28,8 +33,10 @@ Android launcher for modern devices (primary target: Samsung Galaxy S25 / Androi
   - Jetpack **Preferences DataStore** (+ `kotlinx.serialization` JSON where structured) for user
     settings, favorites/folders, local launch usage/frecency, custom aliases and hidden apps,
     widget slots and weather cache.
-  - **Room** remains an option for future structured data if genuinely needed; Milestone 3
-    deliberately uses DataStore + JSON so CI stays fast and the release APK stays ~1 MB.
+  - Contacts and local file indexes are **memory-only** (never persisted); file index is capped
+    at 4 levels / 3,000 files. **Room** remains an option for future structured data if genuinely
+    needed; DataStore + JSON keeps CI fast and the release APK small.
+  - Full configuration export/import is user-initiated via Storage Access Framework only.
 - No cloud sync, no remote config, no remote crash reporting, no advertising IDs.
 - **Sensitive permissions are opt-in** — Calendar, Contacts, Files, Location, and similar
   permissions may only be declared/enabled when the user explicitly enables the corresponding
@@ -150,13 +157,24 @@ All search runs locally on-device. The complete target feature set:
 - **Custom user app aliases and tags**.
 - **Hidden apps** (excluded from results, manageable in Settings).
 - **Built-in offline calculator & unit converter** (no network).
-- **Opt-in Contacts search** with inline **Call / SMS / WhatsApp** actions.
-- **Opt-in Local Files search**.
-- **App Shortcuts** (`LauncherApps` shortcuts) shown alongside the owning app.
-- **Icon pack and themed icon support**.
-- **Configurable web search fallback pills** (shown while the search query is non-empty when an engine is selected; DuckDuckGo / Google / Startpage / Brave Search / Off; opens browser).
+- **Opt-in Contacts search** (`READ_CONTACTS`, requested only when enabled): fuzzy name + phone
+  digit matching, up to 4 results with inline Call (`ACTION_DIAL`), SMS (`ACTION_SENDTO`) and
+  WhatsApp (only when `com.whatsapp`/`com.whatsapp.w4b` is installed) actions; tapping opens the
+  system contact card via lookup URI.
+- **Opt-in Local Files search**: Off (default), Selected folders via SAF
+  (`OpenDocumentTree` + persistable read permission, zero broad storage permission) or All local
+  files (direct-build `MANAGE_EXTERNAL_STORAGE`, `READ_EXTERNAL_STORAGE` maxSdk 32; skips hidden
+  dot-folders and `Android/`; Files opened via `FileProvider` external-path or SAF document URI).
+  Up to 5 filename matches with file-type icons, parent folder, size; graceful message if no app
+  can open the type.
+- **App Shortcuts** (`LauncherApps` shortcuts) shown as up to 4 entries at the top of app
+  long-press sheets (only queried with `hasShortcutHostPermission()`).
+- **Material You themed icons** (Android 13+): monochrome adaptive-icon layer tinted with
+  `primaryContainer` / `onPrimaryContainer`, standard icon fallback.
+- **Configurable web search fallback pills** (shown while the search query is non-empty when an
+  engine is selected; DuckDuckGo / Google / Startpage / Brave Search / Off; opens browser).
 
-Current implementation (M1 + M3) in pure Kotlin `search/`:
+Current implementation (M1–M4) in pure Kotlin `search/`:
 - `SearchNormalizer`: Polish/Latin diacritics + case folding, ASCII fast path, tokenization/acronyms.
 - `AppSearchMatcher`: exact, prefix, word-prefix, acronym, substring, Damerau-Levenshtein typo
   tolerance + ordered subsequence, alias matching, bounded frecency blending, deterministic ties.
@@ -164,30 +182,41 @@ Current implementation (M1 + M3) in pure Kotlin `search/`:
 - `InlineCalculator`: safe recursive-descent math parser (+ - * / ^ % parentheses, comma decimals,
   division-by-zero safe) and offline length/mass/temperature conversions.
 - `WebSearch`: pure URL builders for DuckDuckGo / Google / Startpage / Brave Search / Off.
+- `ContactsSearchProvider` / `ContactsModels`: opt-in ContactsContract Phone query (deduped by
+  contact ID), phone sanitization, pure `ContactSearchLogic` (normalizer + fuzzy + phone digits).
+- `FilesSearchProvider` / `FilesModels`: SAF / all-files scanners (4 levels, 3,000 files), pure
+  `FileSearchLogic`, `FileClassifier`, `formatFileSize`, FileProvider/SAF open helper.
 
 M3 adds local frecency (`UsageRepository`), custom aliases/hidden apps
 (`AppCustomizationRepository`), and native App Shortcuts (`AppShortcutsRepository`, guarded by
-`hasShortcutHostPermission()`). All are covered by JVM unit tests where pure.
-
-Remaining future search work: opt-in Contacts (Call/SMS/WhatsApp actions), opt-in Local Files,
-icon packs/themed icons, and Backup & Restore.
+`hasShortcutHostPermission()`). M4 adds opt-in Contacts & Files providers, themed icons and SAF
+Backup & Restore. All pure logic is covered by JVM unit tests.
 
 ## 8. Backup & Restore
 
-- Export/import the **full launcher configuration** as a **versioned JSON** document containing
-  `"schemaVersion": 1`.
-- Must use Android **Storage Access Framework** (`ActivityResultContracts.CreateDocument` /
-  `OpenDocument`) — no broad storage permissions.
-- Import validates schema, handles unknown/newer versions and malformed files gracefully (never
-  crashes), and applies settings atomically where possible.
+- Implemented in `backup/BackupManager.kt` as `TypewayBackup` (`"schemaVersion": 1`,
+  `"appVersion"`, `"exportedAtEpochMs"`), pretty-printed JSON (`prettyPrint = true`,
+  `ignoreUnknownKeys = true`, `encodeDefaults = true`).
+- Includes keyboard/search settings (incl. web engine, contacts toggle, files mode + SAF folder
+  URIs), home/visual settings (At a Glance, wallpaper dim, favorites display mode/icon size/
+  columns/labels, themed icons), favorites & folders in exact order, custom aliases & hidden apps,
+  provider/app selections (calendar, weather city/coords/mode, clock), and optional usage/frecency
+  stats controlled by an export/import toggle. Device-bound widget IDs are not transferred.
+- Uses Android **Storage Access Framework**: `CreateDocument("application/json")` with default
+  name `typeway-backup-YYYY-MM-DD.json`, and `OpenDocument()` accepting `application/json` / `*/*`
+  — zero storage permissions.
+- Import validates JSON structure and `schemaVersion`; reports clear localized errors for invalid
+  or unsupported files; applies settings in one DataStore transaction; filters imported SAF folder
+  URIs to those with persisted read permission; keeps/skips references to missing apps safely.
 
 ## 9. Tech Stack & Build
 
 - **Language:** Kotlin (2.0.x / 2.1.x, currently pinned in `gradle/libs.versions.toml`).
 - **UI:** Jetpack Compose, Material 3, single Activity (`MainActivity`).
 - **State:** Coroutines + `StateFlow`, `collectAsStateWithLifecycle()`.
-- **Persistence:** Preferences DataStore (settings); Room (when structured data lands).
-- **Serialization:** kotlinx.serialization for Backup & Restore JSON.
+- **Persistence:** Preferences DataStore + `kotlinx.serialization` JSON (settings, favorites,
+  usage/frecency, aliases/hidden apps, widgets, weather cache). Contacts/files indexes are memory-only.
+- **Serialization:** kotlinx.serialization for all JSON documents, including Backup & Restore.
 - **Build system:** Gradle Kotlin DSL + Version Catalog (`gradle/libs.versions.toml`).
 - **Android SDK:** `compileSdk = 35`, `minSdk = 26`, `targetSdk = 35`.
 - **JVM:** Java 17 source/target and Kotlin `jvmTarget = 17`.
@@ -197,7 +226,7 @@ icon packs/themed icons, and Backup & Restore.
   - GitHub Secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
   - Gradle env vars: `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
   - Without all secrets, `assembleRelease` still builds an unsigned release APK.
-- **Version:** `versionCode = 4`, `versionName = "0.3.0"` (Milestone 3).
+- **Version:** `versionCode = 5`, `versionName = "0.4.0"` (Milestone 4).
 - **Serialization dependency:** `kotlinx-serialization-json` (1.8.1) with the Kotlin serialization
   Gradle plugin (same version as Kotlin); used for favorites, widget slots, weather place/cache,
   launch usage/frecency, and app customization (aliases + hidden apps). No Room/KSP plugins.
@@ -210,13 +239,18 @@ icon packs/themed icons, and Backup & Restore.
   `./gradlew testDebugUnitTest assembleDebug` works out of the box.
 
 ### CI (`.github/workflows/build.yml`)
-- Triggers: `push` to `main`, `pull_request`, `workflow_dispatch`.
-- Uses `actions/checkout@v4`, `actions/setup-java@v4` (Temurin 17),
-  `gradle/actions/setup-gradle@v4` (Gradle 8.11.1).
-- Runs `gradle testDebugUnitTest assembleDebug`.
-- Builds a signed release (`gradle assembleRelease`) when all four signing secrets exist;
-  otherwise builds the unsigned release APK.
-- Uploads debug and release APKs with `actions/upload-artifact@v4`.
+- Triggers: `push` to `main` and `v*` tags, `pull_request`, `workflow_dispatch` with explicit
+  inputs `publish_release` (boolean, default `true`) and `release_tag` (string, optional override).
+- Uses `actions/checkout@v4`, `actions/setup-java@v5` (Temurin 17),
+  `gradle/actions/setup-gradle@v4` (`gradle-version: '8.11.1'`), and `permissions: contents: write`.
+- Extracts `versionName` from `app/build.gradle.kts` to form `v<versionName>` unless overridden by
+  `release_tag` or a tag ref.
+- Runs `gradle testDebugUnitTest assembleDebug`; builds a signed release when all four signing
+  secrets exist, otherwise builds the unsigned release for validation.
+- Uploads debug/release APKs and mapping via `actions/upload-artifact@v4`.
+- Automatically creates/updates a GitHub Release with `softprops/action-gh-release@v2` on pushes
+  to `main`, `v*` tags, or manual dispatch with `publish_release == true`, attaching
+  `typeway-v<version>.apk` (signed release) or `typeway-v<version>-debug.apk` (no signing secrets).
 
 ### Local commands
 Requires JDK 17, Android SDK Platform 35 + Build-Tools, and Gradle 8.11.1 (or Android Studio).
@@ -226,39 +260,43 @@ gradle testDebugUnitTest assembleDebug
 gradle assembleRelease
 ```
 
-## 10. Current Architecture (Milestone 3)
+## 10. Current Architecture (Milestone 4)
 
 ```
 app/src/main/java/com/typeway/launcher/
-├── MainActivity.kt              # Single Activity; transparent wallpaper window, widget host lifecycle,
-│                                # picker dialog, bind/configure flow, system-bar icon appearance
-├── LauncherViewModel.kt         # Search (fuzzy+frecency+aliases+hidden), favorites, calendar, weather,
-│                                # widgets, updates, shortcuts, usage history, settings
+├── MainActivity.kt              # Single Activity; transparent wallpaper window, CompositionLocal for themed
+│                                # icons, widget host lifecycle, picker dialog, bind/configure flow
+├── LauncherViewModel.kt         # Search (apps+contacts+files), favorites, calendar, weather, widgets,
+│                                # updates, shortcuts, usage/customization, SAF backup export/import
+├── backup/BackupManager.kt      # @Serializable TypewayBackup (schemaVersion 1), pretty JSON codec, validation
 ├── calendar/                    # CalendarContract repository + pure CalendarEventLogic
 ├── data/
-│   ├── AppEntry.kt / AppRepository.kt        # LauncherApps enumeration + live callback refresh
+│   ├── AppEntry.kt / AppRepository.kt        # LauncherApps enumeration, live refresh, adaptive monochrome layer
 │   ├── FavoritesModels.kt / FavoritesRepository.kt  # JSON favorites/folders in DataStore
 │   ├── UsageRepository.kt       # launchCount / lastLaunch / recent picks + FrecencyCalculator
 │   ├── AppCustomizationRepository.kt # @Serializable aliases/tags + hidden app keys
 │   ├── AppShortcutsRepository.kt # static/dynamic shortcuts via LauncherApps (permission-guarded)
-│   ├── UserSettings.kt / SettingsRepository.kt # all settings incl. scrim, favorites dock, web engine
-├── network/SimpleHttpClient.kt  # HttpURLConnection GET with compliant User-Agent
+│   ├── UserSettings.kt / SettingsRepository.kt # all settings incl. contacts/files modes, themed icons, backup apply
+├── network/SimpleHttpClient.kt  # HttpURLConnection GET with compliant User-Agent (0.4.0)
 ├── search/
 │   ├── SearchNormalizer.kt / AppSearchMatcher.kt / FuzzyMatcher.kt
-│   ├── InlineCalculator.kt      # recursive-descent math + offline unit conversions
-│   └── WebSearch.kt             # WebSearchEngine + fallback URLs
+│   ├── InlineCalculator.kt / WebSearch.kt
+│   ├── ContactsModels.kt / ContactsSearchProvider.kt  # pure phone utils + ContactSearchLogic; ContactsContract
+│   └── FilesModels.kt / FilesSearchProvider.kt        # FilesSearchMode, classifier, size format, filenames;
+│                                                      # SAF/all-files scanners, FileProvider/SAF open
 ├── update/UpdateChecker.kt      # manual GitHub release check + version comparison
 ├── weather/                     # providers, parsers, code mapping, coarse location, mi. Weather detect
 ├── widget/                      # LauncherWidgetHost (HOST_ID 1024), catalog, serializable slot models
 └── ui/
     ├── HomeScreen.kt            # wallpaper scrim, inline At a Glance + widgets, favorites/search transition,
-    │                            # web pills, calculator card, sheets & overlays, docked search bar
-    ├── SettingsScreen.kt        # 9 sections incl. Search & privacy, web engine, scrim/favorites controls
-    ├── components/              # AppIcon, long-press observer
-    ├── home/                    # frameless AtAGlanceSection, FavoritesSection, FolderSheet, ContextSheets
-    │                            # (shortcuts, aliases, hide app, folders), WidgetsSection
-    ├── settings/                # Keyboard/Home/Calendar/Weather/Clock/Updates/Privacy/FavoritesManager/
-    │                            # HiddenAppsManager sections, AppPickerSheet, WidgetPickerDialog
+    │                            # web pills, calculator card, app/contact/file result groups, sheets, search bar
+    ├── SettingsScreen.kt        # sections incl. Search & privacy (sources + hidden/aliases/history),
+    │                            # Home, Calendar, Weather, Clock, Updates, Backup & restore, About
+    ├── components/AppIcon.kt    # LocalThemedIconsEnabled + monochrome-tinted Material You icons
+    ├── home/                    # AtAGlanceSection, FavoritesSection, FolderSheet, ContextSheets, WidgetsSection,
+    │                            # UniversalResults (contact/file groups)
+    ├── settings/                # Settings sections incl. SearchSources, Backup, Home, Calendar, Weather, Clock,
+    │                            # Updates, Privacy, FavoritesManager, HiddenAppsManager, pickers
     ├── system/                  # BackInterceptLayout (pre-IME API 26–32), OverlayBackHandler (API 33+)
     ├── theme/Theme.kt           # Dynamic Material 3 theme + fallbacks
     └── weather/WeatherUi.kt     # Condition → icon + localized description mapping
@@ -266,32 +304,28 @@ app/src/main/java/com/typeway/launcher/
 
 Key platform choices:
 
-- `AndroidManifest.xml`: Home launcher intent filter (`ACTION_MAIN` + `CATEGORY_HOME` +
-  `CATEGORY_DEFAULT`), `launchMode="singleTask"`,
-  `windowSoftInputMode="adjustResize|stateAlwaysVisible"`, `QUERY_ALL_PACKAGES`,
-  `INTERNET`, opt-in-only `READ_CALENDAR` and `ACCESS_COARSE_LOCATION`, `allowBackup="false"`,
-  `enableOnBackInvokedCallback="true"`. No permission is requested at app startup.
-- Themes (`values/themes.xml`, `values-night/themes.xml`): `windowShowWallpaper=true`,
-  `windowBackground=@android:color/transparent`, `colorBackgroundCacheHint=@null`.
-- Apps via `LauncherApps` + `Callback`; shortcuts via `LauncherApps.getShortcuts()` only when
-  `hasShortcutHostPermission()` is true (silent empty list otherwise); launched with
-  `LauncherApps.startShortcut()`.
-- Favorites, usage, customization and settings each persist in dedicated Preferences DataStore
-  files as versioned JSON; pure operations are extracted for JVM tests.
-- Search results combine label/alias match score with a bounded time-decayed frecency bonus
-  (log frequency × 14-day half-life, max 75) so exact matches still win over boosted prefixes.
-- Inline calculator/converter is evaluated synchronously per query in the UI (pure, safe parser);
-  tapping copies the result; web pills build encoded HTTPS URLs and open the browser via ACTION_VIEW.
-- Widget binding in `MainActivity`: allocate ID → `bindAppWidgetIdIfAllowed` → optional
-  `ACTION_APPWIDGET_BIND` → optional configure via
-  `AppWidgetHost.startAppWidgetConfigureActivityForResult` (fallback `ACTION_APPWIDGET_CONFIGURE`) →
-  persist slot. Any cancel/failure deletes the allocated ID. Pending flow survives configuration
-  changes; host listening follows `onStart`/`onStop`.
-- Home is one vertical page over the wallpaper: scrim layer + content layer with insets/IME padding.
-  Animated top area (hidden while typing), middle zone (frameless favorites or search mode), docked
-  search bar. Open sheets/dialogs pause keyboard lock handling and restore the keyboard on dismiss.
-- No DI framework, no navigation library: manual wiring with `AndroidViewModel` and simple screen
-  state (`Home`, `Settings`, `FavoritesManager`, `HiddenAppsManager`).
+- `AndroidManifest.xml`: Home launcher intent filter, `launchMode="singleTask"`,
+  `windowSoftInputMode="adjustResize|stateAlwaysVisible"`, `QUERY_ALL_PACKAGES`, `INTERNET`,
+  opt-in-only `READ_CALENDAR`, `ACCESS_COARSE_LOCATION`, `READ_CONTACTS`,
+  `MANAGE_EXTERNAL_STORAGE` (direct builds), `READ_EXTERNAL_STORAGE` (maxSdk 32),
+  `allowBackup="false"`, `enableOnBackInvokedCallback="true"`, and `FileProvider`
+  (`${applicationId}.fileprovider`, `res/xml/file_paths.xml` external-path). No permission is
+  requested at app startup.
+- Themes: `windowShowWallpaper=true`, transparent window background, `colorBackgroundCacheHint=@null`.
+- Home floats over wallpaper with a single configurable black scrim; overlay text is white with
+  shadows; Settings/dialogs/sheets stay opaque Material 3 surfaces.
+- Search results combine app results (label/alias score + bounded time-decayed frecency), up to 4
+  contact matches, and up to 5 file matches in a bottom-up `LazyColumn(reverseLayout = true)` with
+  grouped contact/file cards. App icons render monochrome-tinted Material You variants when the
+  user enables themed icons on API 33+.
+- Contacts & files providers only query/index after explicit opt-in; runtime permissions and
+  `ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION` are launched only from Settings actions.
+- Backup export/import runs in `LauncherViewModel` on Dispatchers.IO via `ContentResolver` streams
+  from SAF URIs; pure model/validation lives in `BackupManager`.
+- Widget binding in `MainActivity` remains as M2 (allocate → bind → optional configure → persist;
+  cleanup on cancel/failure; pending flow survives rotation; host listening in onStart/onStop).
+- No DI framework, no navigation library: manual wiring with `AndroidViewModel` and screen states
+  (`Home`, `Settings`, `FavoritesManager`, `HiddenAppsManager`).
 
 ## 11. Milestones & Roadmap
 
@@ -299,7 +333,7 @@ Work strictly per milestone as requested by the maintainer. Never pull future-mi
 an earlier one unless explicitly asked.
 
 - **Milestone 1 — Project Foundation, CI & Core Keyboard-First Launcher (done):**
-  Gradle/Android setup, FOSS docs, GitHub Actions CI, dynamic Material 3 theme, LauncherApps
+  Gradle/Android setup, license/docs, GitHub Actions CI, dynamic Material 3 theme, LauncherApps
   repository with live updates, single-page Home, auto-focus keyboard on resume, "Allow hiding
   keyboard" behavior (Back + swipe-down + locked mode), "Auto-launch single match" setting,
   About & Support, SearchNormalizer + AppSearchMatcher with JVM unit tests.
@@ -323,10 +357,16 @@ an earlier one unless explicitly asked.
   (DuckDuckGo/Google/Startpage/Brave/Off), hidden apps/aliases manager and usage history clearing.
   Unit tests cover fuzzy typos, diacritics, acronyms, aliases, frecency, calculator/conversions,
   and the new data models.
-- **Future milestones** (incremental, each shipped complete):
-  - Opt-in Contacts (Call/SMS/WhatsApp actions) and Local Files search.
-  - Icon packs / themed icons.
-  - Backup & Restore via SAF with `"schemaVersion": 1`.
+- **Milestone 4 — Universal Search Sources, Backup/Restore, Themed Icons & Auto Releases (done, v0.4.0):**
+  Opt-in Contacts search (ContactsContract Phone, fuzzy names + phone digits, Call/SMS/WhatsApp
+  actions); opt-in Local Files search (Off / SAF selected folders / all local files with
+  MANAGE_EXTERNAL_STORAGE, 4-level & 3,000-file in-memory index, file-type icons via FileProvider
+  or SAF); versioned JSON Backup & Restore via SAF with optional usage stats and localized
+  validation errors; Material You themed icons using adaptive monochrome layer (API 33+);
+  Source-Available All Rights Reserved `LICENSE`, README, updated app copy; CI workflow_dispatch
+  inputs, versionName tag resolution and automatic GitHub Releases with softprops/action-gh-release@v2.
+- **Future work** (only when explicitly requested as a new milestone):
+  - Additional icon pack support, further home-screen/widget enhancements, performance polish.
 
 ## 12. Agent Rules
 
@@ -337,16 +377,22 @@ an earlier one unless explicitly asked.
    wired in yet.
 3. **Never add Google Play Services, Firebase, Crashlytics, ad networks, analytics, or any
    closed-source/telemetry SDK.** Prefer AndroidX and platform APIs.
-4. **Preserve privacy & FOSS guarantees.** No hidden network calls, no tracking, no paid gating,
-   no sensitive permission requests without explicit opt-in from Settings.
-5. **No hardcoded UI copy.** Update both `values/strings.xml` and `values-pl/strings.xml`.
-6. **Keep dependencies minimal** and versions pinned in `gradle/libs.versions.toml`. Avoid
+4. **Preserve privacy & source-available guarantees.** No hidden network calls, no tracking, no
+   paid gating, no sensitive permission requests without explicit opt-in from Settings. Never
+   describe Typeway as open source/FOSS or add an open-source license; `LICENSE` is All Rights
+   Reserved (free for personal, non-commercial use; source for transparency only; copying,
+   modification, redistribution and commercial use require prior written permission from
+   Filmowca). Keep About copy in both languages aligned with the license.
+5. **License & docs:** keep `LICENSE`, `README.md`, `AGENTS.md` and the About text in sync with
+   the Free & Source-Available (All Rights Reserved) terms.
+6. **No hardcoded UI copy.** Update both `values/strings.xml` and `values-pl/strings.xml`.
+7. **Keep dependencies minimal** and versions pinned in `gradle/libs.versions.toml`. Avoid
    heavyweight icon packs; Material icons core is sufficient unless a milestone truly requires more.
-7. **Tests:** Search/normalization logic stays pure Kotlin and gets thorough JVM unit tests
-   (diacritics, acronyms, prefix priority, ties, edge cases). Run `gradle testDebugUnitTest` before
-   handing off.
-8. **CI must stay green on first push.** Double-check imports, Compose opt-ins, manifest attributes
-   and version catalog coordinates. Do not commit keystores, signing passwords, `local.properties`
-   or build outputs.
-9. **Document changes** that alter architecture, build setup, CI, or this specification by updating
-   `AGENTS.md` in the same change.
+8. **Tests:** Search/normalization/backup logic stays pure Kotlin and gets thorough JVM unit tests
+   (diacritics, acronyms, fuzzy typos, frecency, calculator/conversions, contacts/files, backup
+   round-trip/validation). Run `./gradlew testDebugUnitTest` before handing off.
+9. **CI must stay green on first push.** Double-check imports, Compose opt-ins, manifest attributes,
+   workflow YAML and version catalog coordinates. Do not commit keystores, signing passwords,
+   `local.properties` or build outputs.
+10. **Document changes** that alter architecture, build setup, CI, or this specification by updating
+    `AGENTS.md` in the same change.

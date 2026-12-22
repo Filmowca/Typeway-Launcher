@@ -217,10 +217,65 @@
     <string name="updates_failed">Nie udało się sprawdzić aktualizacji. Spróbuj ponownie później.</string>
     <string name="updates_check_button">Sprawdź aktualizacje</string>
 
+    <!-- Milestone 4: kontakty, pliki, kopia zapasowa, ikony tematyczne -->
+    <string name="settings_contacts_search_title">Wyszukuj kontakty</string>
+    <string name="settings_contacts_search_summary">Znajduj kontakty po nazwie lub numerze telefonu podczas pisania. Wymaga uprawnienia do kontaktów, o które poprosimy dopiero po włączeniu tej opcji.</string>
+    <string name="contacts_permission_denied">Odmówiono dostępu do kontaktów. Wyszukiwanie kontaktów pozostaje wyłączone, dopóki nie zezwolisz na dostęp.</string>
+    <string name="contacts_grant_permission">Zezwól na dostęp do kontaktów</string>
+
+    <string name="files_search_title">Wyszukiwanie plików</string>
+    <string name="files_search_summary">Znajduj lokalne pliki po nazwie na urządzeniu. Nic nie jest wysyłane ani udostępniane.</string>
+    <string name="files_mode_off_title">Wyłączone</string>
+    <string name="files_mode_off_summary">Brak dostępu do plików i brak indeksowania.</string>
+    <string name="files_mode_folders_title">Wybrane foldery (SAF)</string>
+    <string name="files_mode_folders_summary">Wybierz konkretne foldery w systemowym oknie wyboru. Nie są wymagane szerokie uprawnienia do pamięci.</string>
+    <string name="files_mode_all_title">Wszystkie pliki lokalne (pełny dostęp)</string>
+    <string name="files_mode_all_summary">Indeksuje foldery Documents, Download, DCIM, Pictures, Music i foldery użytkownika. Indeksowane wyłącznie na urządzeniu, nigdy nie są wysyłane.</string>
+    <string name="files_privacy_note">Indeksowane wyłącznie na urządzeniu, nigdy nie są wysyłane.</string>
+    <string name="files_no_folders_hint">Nie wybrano jeszcze folderów. Dodaj folder, aby rozpocząć indeksowanie.</string>
+    <string name="files_add_folder">Dodaj folder</string>
+    <string name="files_folder_remove">Usuń folder</string>
+    <string name="files_indexing">Indeksowanie plików…</string>
+    <string name="files_indexed_count">Zaindeksowane pliki: %1$d</string>
+    <string name="files_none_indexed">Brak zaindeksowanych plików.</string>
+    <string name="files_all_access_granted">Przyznano dostęp do wszystkich plików (kompilacja bezpośrednia).</string>
+    <string name="files_all_access_needed">Zezwól na dostęp do wszystkich plików w ustawieniach systemowych, aby skanować pliki lokalne. Typeway indeksuje wyłącznie nazwy plików na tym urządzeniu.</string>
+    <string name="files_grant_all_access">Zezwól na dostęp do wszystkich plików</string>
+    <string name="files_legacy_permission_denied">Odmówiono dostępu do pamięci. Zezwól, aby skanować pliki lokalne, lub przełącz na Wybrane foldery.</string>
+    <string name="files_legacy_access_needed">Zezwól na dostęp do pamięci, aby skanować pliki lokalne. Typeway indeksuje wyłącznie nazwy plików na tym urządzeniu.</string>
+    <string name="files_grant_legacy_permission">Zezwól na dostęp do plików</string>
+
+    <string name="search_group_contacts">Kontakty</string>
+    <string name="search_group_files">Pliki</string>
+    <string name="contact_action_call">Zadzwoń</string>
+    <string name="contact_action_sms">SMS</string>
+    <string name="contact_action_whatsapp">WhatsApp</string>
+    <string name="files_unknown_folder">Pliki</string>
+    <string name="file_row_subtitle">%1$s · %2$s</string>
+    <string name="files_no_app_to_open">Brak aplikacji, która może otworzyć ten typ pliku.</string>
+
+    <string name="settings_themed_icons_title">Ikony tematyczne Material You</string>
+    <string name="settings_themed_icons_summary">Nadawaj obsługiwanym ikonom aplikacji kolory tapety za pomocą ich warstwy monochromatycznej. Aplikacje bez niej zachowują zwykłą ikonę.</string>
+    <string name="settings_themed_icons_requires_android13">Ikony tematyczne Material You wymagają Androida 13 lub nowszego.</string>
+
+    <string name="settings_section_backup">Kopia zapasowa i przywracanie</string>
+    <string name="backup_include_usage_title">Dołącz statystyki użycia i frekwencji</string>
+    <string name="backup_include_usage_summary">Eksportuj także lokalne liczniki uruchomień i ostatnie wybory wyszukiwania. Wyłącz, aby ich nie eksportować i pominąć przy importowaniu.</string>
+    <string name="backup_export_button">Eksportuj kopię</string>
+    <string name="backup_import_button">Importuj kopię</string>
+    <string name="backup_hint">Kopie zapasowe korzystają z systemowego okna wyboru plików. Nie są potrzebne uprawnienia do pamięci.</string>
+    <string name="backup_working">Przetwarzanie…</string>
+    <string name="backup_exported">Kopia zapasowa została wyeksportowana.</string>
+    <string name="backup_imported">Kopia zapasowa została przywrócona.</string>
+    <string name="backup_error_invalid">Nie udało się przywrócić: plik nie jest prawidłową kopią Typeway.</string>
+    <string name="backup_error_version">Nie udało się przywrócić: kopia używa nieobsługiwanej wersji schematu.</string>
+    <string name="backup_error_read">Nie udało się odczytać wybranego pliku kopii zapasowej.</string>
+    <string name="backup_error_write">Nie udało się zapisać pliku kopii zapasowej.</string>
+
     <!-- O aplikacji i wsparcie -->
     <string name="about_and_support">O aplikacji i wsparcie</string>
-    <string name="about_foss_title">W 100% darmowy i otwarty</string>
-    <string name="about_foss_message">Typeway jest darmowy i otwarty na zawsze. Bez reklam, trackerów, analityki i płatnych planów. Twoje dane pozostają na Twoim urządzeniu.</string>
+    <string name="about_license_title" formatted="false">100% darmowa, z jawnym kodem do wglądu (wszelkie prawa zastrzeżone — zakaz kopiowania bez zgody autora)</string>
+    <string name="about_license_message" formatted="false">Typeway jest w 100% darmowy do użytku osobistego i niekomercyjnego, ze wszystkimi funkcjami odblokowanymi — bez reklam, trackerów, analityki i paywalli. Kod źródłowy udostępniamy wyłącznie dla przejrzystości i weryfikacji bezpieczeństwa; kopiowanie, modyfikowanie, rozpowszechnianie i użycie komercyjne bez pisemnej zgody są zabronione. Twoje dane pozostają na Twoim urządzeniu.</string>
     <string name="support_the_project">Wesprzyj projekt</string>
     <!-- Milestone 3: tapeta, dostosowanie ulubionych, inteligentne wyszukiwanie -->
     <string name="weather_loading_short">Pogoda…</string>

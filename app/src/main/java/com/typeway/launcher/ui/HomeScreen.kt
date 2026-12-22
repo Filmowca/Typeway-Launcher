@@ -103,6 +103,8 @@ import com.typeway.launcher.data.FavoriteItemType
 import com.typeway.launcher.data.FavoritesConfig
 import com.typeway.launcher.data.FavoritesOps
 import com.typeway.launcher.data.UserSettings
+import com.typeway.launcher.search.ContactEntry
+import com.typeway.launcher.search.FileEntry
 import com.typeway.launcher.search.InlineCalculator
 import com.typeway.launcher.search.InlineResult
 import com.typeway.launcher.search.WebSearch
@@ -111,10 +113,12 @@ import com.typeway.launcher.ui.components.AppIcon
 import com.typeway.launcher.ui.home.AddToFolderDialog
 import com.typeway.launcher.ui.home.AppContextMenuSheet
 import com.typeway.launcher.ui.home.AtAGlanceSection
+import com.typeway.launcher.ui.home.ContactsResultGroup
 import com.typeway.launcher.ui.home.EditAliasesDialog
 import com.typeway.launcher.ui.home.FavoriteDisplayItem
 import com.typeway.launcher.ui.home.FavoriteItemActionsSheet
 import com.typeway.launcher.ui.home.FavoritesIdleZone
+import com.typeway.launcher.ui.home.FilesResultGroup
 import com.typeway.launcher.ui.home.FolderSheet
 import com.typeway.launcher.ui.home.TextInputDialog
 import com.typeway.launcher.ui.home.WidgetOptionsSheet
@@ -138,6 +142,9 @@ fun HomeRoute(
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
     val results by viewModel.searchResults.collectAsStateWithLifecycle()
+    val contactResults by viewModel.contactResults.collectAsStateWithLifecycle()
+    val fileResults by viewModel.fileResults.collectAsStateWithLifecycle()
+    val whatsappAvailable by viewModel.whatsappAvailable.collectAsStateWithLifecycle()
     val apps by viewModel.apps.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val customization by viewModel.customization.collectAsStateWithLifecycle()
@@ -153,6 +160,9 @@ fun HomeRoute(
         settings = settings,
         query = query,
         results = results,
+        contactResults = contactResults,
+        fileResults = fileResults,
+        whatsappAvailable = whatsappAvailable,
         apps = apps,
         favorites = favorites,
         customization = customization,
@@ -185,6 +195,9 @@ fun HomeScreen(
     settings: UserSettings,
     query: String,
     results: List<AppEntry>,
+    contactResults: List<ContactEntry>,
+    fileResults: List<FileEntry>,
+    whatsappAvailable: Boolean,
     apps: List<AppEntry>,
     favorites: FavoritesConfig,
     customization: AppCustomization,
@@ -494,7 +507,10 @@ fun HomeScreen(
                             SearchModeContent(
                                 query = query,
                                 results = results,
+                                contactResults = contactResults,
+                                fileResults = fileResults,
                                 webEngine = settings.webSearchEngine,
+                                whatsappAvailable = whatsappAvailable,
                                 onLaunchApp = { app ->
                                     focusManager.clearFocus()
                                     viewModel.launchApp(app)
@@ -504,6 +520,11 @@ fun HomeScreen(
                                     appMenuApp = app
                                 },
                                 onOpenWebUrl = viewModel::openWebUrl,
+                                onOpenContact = viewModel::openContactCard,
+                                onCallContact = viewModel::dialContact,
+                                onSmsContact = viewModel::smsContact,
+                                onWhatsAppContact = viewModel::openWhatsApp,
+                                onOpenFile = viewModel::openIndexedFile,
                             )
                         } else {
                             FavoritesIdleZone(
@@ -811,13 +832,24 @@ fun HomeScreen(
 private fun SearchModeContent(
     query: String,
     results: List<AppEntry>,
+    contactResults: List<ContactEntry>,
+    fileResults: List<FileEntry>,
     webEngine: WebSearchEngine,
+    whatsappAvailable: Boolean,
     onLaunchApp: (AppEntry) -> Unit,
     onLongPressApp: (AppEntry) -> Unit,
     onOpenWebUrl: (String) -> Unit,
+    onOpenContact: (ContactEntry) -> Unit,
+    onCallContact: (ContactEntry) -> Unit,
+    onSmsContact: (ContactEntry) -> Unit,
+    onWhatsAppContact: (ContactEntry) -> Unit,
+    onOpenFile: (FileEntry) -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     val inlineResult = remember(query) { InlineCalculator.evaluate(query) }
+    val context = LocalContext.current
+    val noAppMessage = stringResource(R.string.files_no_app_to_open)
+    val hasAnyResults = results.isNotEmpty() || contactResults.isNotEmpty() || fileResults.isNotEmpty()
 
     Column(modifier = modifier.fillMaxSize()) {
         if (webEngine != WebSearchEngine.OFF) {
@@ -834,10 +866,22 @@ private fun SearchModeContent(
                 .fillMaxWidth(),
         ) {
             when {
-                results.isNotEmpty() -> SearchResultsList(
+                hasAnyResults -> SearchResultsList(
                     results = results,
+                    contactResults = contactResults,
+                    fileResults = fileResults,
+                    whatsappAvailable = whatsappAvailable,
                     onLaunchApp = onLaunchApp,
                     onLongPressApp = onLongPressApp,
+                    onOpenContact = onOpenContact,
+                    onCallContact = onCallContact,
+                    onSmsContact = onSmsContact,
+                    onWhatsAppContact = onWhatsAppContact,
+                    onOpenFile = { file ->
+                        if (!onOpenFile(file)) {
+                            Toast.makeText(context, noAppMessage, Toast.LENGTH_SHORT).show()
+                        }
+                    },
                 )
 
                 inlineResult == null -> NoResults(query = query)
@@ -1023,12 +1067,20 @@ private fun NoResults(query: String, modifier: Modifier = Modifier) {
 @Composable
 private fun SearchResultsList(
     results: List<AppEntry>,
+    contactResults: List<ContactEntry>,
+    fileResults: List<FileEntry>,
+    whatsappAvailable: Boolean,
     onLaunchApp: (AppEntry) -> Unit,
     onLongPressApp: (AppEntry) -> Unit,
+    onOpenContact: (ContactEntry) -> Unit,
+    onCallContact: (ContactEntry) -> Unit,
+    onSmsContact: (ContactEntry) -> Unit,
+    onWhatsAppContact: (ContactEntry) -> Unit,
+    onOpenFile: (FileEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // reverseLayout = true anchors results to the bottom: index 0 (#1 match) sits directly above
-    // the search bar and thumb, with lower-ranked matches stacking upward.
+    // reverseLayout = true anchors results to the bottom: index 0 (#1 app match) sits directly
+    // above the search bar/thumb, with contact and file groups stacked cleanly above apps.
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         reverseLayout = true,
@@ -1045,6 +1097,26 @@ private fun SearchResultsList(
                 onClick = { onLaunchApp(app) },
                 onLongClick = { onLongPressApp(app) },
             )
+        }
+        if (contactResults.isNotEmpty()) {
+            item(key = "contacts_group") {
+                ContactsResultGroup(
+                    contacts = contactResults,
+                    whatsappAvailable = whatsappAvailable,
+                    onOpenContact = onOpenContact,
+                    onCall = onCallContact,
+                    onSms = onSmsContact,
+                    onWhatsApp = onWhatsAppContact,
+                )
+            }
+        }
+        if (fileResults.isNotEmpty()) {
+            item(key = "files_group") {
+                FilesResultGroup(
+                    files = fileResults,
+                    onOpenFile = onOpenFile,
+                )
+            }
         }
     }
 }

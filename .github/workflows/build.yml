@@ -3,15 +3,25 @@ name: Android CI
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish APK to GitHub Releases"
+        type: boolean
+        default: true
+      release_tag:
+        description: "Optional release tag override (e.g. v0.4.0); auto-detected from versionName if empty"
+        type: string
+        default: ""
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -23,7 +33,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -33,6 +43,48 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
+
+      - name: Resolve version and release metadata
+        id: meta
+        shell: bash
+        env:
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+          INPUT_PUBLISH_RELEASE: ${{ inputs.publish_release }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          REF: ${{ github.ref }}
+        run: |
+          VERSION_NAME=$(sed -n 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
+          if [ -z "$VERSION_NAME" ]; then
+            echo "::error::Could not extract versionName from app/build.gradle.kts"
+            exit 1
+          fi
+
+          TAG="$(printf '%s' "$INPUT_RELEASE_TAG" | xargs)"
+          if [ -z "$TAG" ] && [ "$REF_TYPE" = "tag" ]; then
+            TAG="$REF_NAME"
+          fi
+          if [ -z "$TAG" ]; then
+            TAG="v${VERSION_NAME}"
+          fi
+          if [[ "$TAG" != v* ]]; then
+            TAG="v${TAG}"
+          fi
+
+          PUBLISH="false"
+          if [ "$EVENT_NAME" = "push" ]; then
+            if [ "$REF_TYPE" = "tag" ] || [ "$REF" = "refs/heads/main" ]; then
+              PUBLISH="true"
+            fi
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$INPUT_PUBLISH_RELEASE" = "true" ]; then
+            PUBLISH="true"
+          fi
+
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "publish=$PUBLISH" >> "$GITHUB_OUTPUT"
+          echo "Resolved versionName=$VERSION_NAME tag=$TAG publish=$PUBLISH"
 
       - name: Check signing secrets
         id: signing
@@ -71,6 +123,23 @@ jobs:
         if: steps.signing.outputs.configured != 'true'
         run: gradle assembleRelease
 
+      - name: Prepare APK for GitHub Release
+        id: asset
+        shell: bash
+        env:
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          SIGNED: ${{ steps.signing.outputs.configured }}
+        run: |
+          mkdir -p release-asset
+          if [ "$SIGNED" = "true" ]; then
+            cp app/build/outputs/apk/release/app-release.apk "release-asset/typeway-v${VERSION_NAME}.apk"
+          else
+            cp app/build/outputs/apk/debug/app-debug.apk "release-asset/typeway-v${VERSION_NAME}-debug.apk"
+          fi
+          ASSET_PATH=$(find release-asset -maxdepth 1 -type f -name '*.apk' | head -n 1)
+          echo "path=$ASSET_PATH" >> "$GITHUB_OUTPUT"
+          ls -lh "$ASSET_PATH"
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -92,3 +161,16 @@ jobs:
           name: typeway-release-mapping
           path: app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: ignore
+
+      - name: Create or update GitHub Release
+        if: steps.meta.outputs.publish == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Typeway ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          files: ${{ steps.asset.outputs.path }}
+          generate_release_notes: true
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          make_latest: true

@@ -1,11 +1,14 @@
 package com.typeway.launcher.data
 
+import com.typeway.launcher.search.FilesSearchMode
 import com.typeway.launcher.search.WebSearchEngine
 import com.typeway.launcher.weather.WeatherMode
 import com.typeway.launcher.weather.WeatherPlace
 import com.typeway.launcher.widget.WidgetSlot
+import kotlinx.serialization.Serializable
 
 /** How pinned Favorites & Folders are rendered in the idle thumb zone. */
+@Serializable
 enum class FavoritesDisplayMode {
     ICONS_WITH_LABELS,
     COMPACT_PILLS,
@@ -24,6 +27,9 @@ data class UserSettings(
     val allowHidingKeyboard: Boolean = true,
     val autoLaunchSingleMatch: Boolean = false,
     val webSearchEngine: WebSearchEngine = WebSearchEngine.DUCKDUCKGO,
+    val contactsSearchEnabled: Boolean = false,
+    val filesSearchMode: FilesSearchMode = FilesSearchMode.OFF,
+    val filesFolderUris: Set<String> = emptySet(),
 
     // Home screen & favorites
     val showAtAGlance: Boolean = true,
@@ -32,6 +38,7 @@ data class UserSettings(
     val favoriteIconSizeDp: Int = DEFAULT_FAVORITE_ICON_SIZE_DP,
     val favoriteColumns: Int = DEFAULT_FAVORITE_COLUMNS,
     val showFavoriteLabels: Boolean = true,
+    val themedIconsEnabled: Boolean = false,
     val widgets: List<WidgetSlot> = emptyList(),
 
     // Calendar (opt-in)
