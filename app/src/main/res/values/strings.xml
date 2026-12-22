@@ -36,7 +36,7 @@
 
     <!-- Home screen & favorites -->
     <string name="settings_show_at_a_glance_title">Show At a Glance</string>
-    <string name="settings_show_at_a_glance_summary">Clock, local calendar events and weather at the top of Home. Turn off to replace it with widgets.</string>
+    <string name="settings_show_at_a_glance_summary">Clock, local calendar events and weather at the top of Home. Turn off to replace it with the media &amp; widget panel.</string>
     <string name="settings_favorites_style_title">Favorites style</string>
     <string name="settings_favorites_style_summary">Choose how pinned apps and folders look in the idle thumb zone.</string>
     <string name="favorites_style_icons">Icons &amp; labels</string>
@@ -180,19 +180,19 @@
     <string name="app_picker_default">System default</string>
 
     <!-- Widgets -->
-    <string name="settings_widgets_title">Widgets</string>
-    <string name="settings_widgets_summary">Host native Android widgets such as mi. Weather or Google Calendar in a swipeable stack on Home.</string>
+    <string name="settings_widgets_title">Media &amp; widgets panel</string>
+    <string name="settings_widgets_summary">Unified left-right swipeable Home panel for the Now Playing media card and native Android widgets such as mi. Weather or Google Calendar.</string>
     <string name="settings_widgets_empty">No widgets added yet. Tap Add widget to pick one.</string>
     <string name="settings_add_widget">Add widget</string>
     <string name="widget_unknown_label">Widget #%1$d</string>
     <string name="widget_remove">Remove</string>
-    <string name="settings_widget_stack_height_title">Widget stack height</string>
-    <string name="settings_widget_stack_height_summary">Height of the swipeable widget stack on Home. Compact 84 dp, Medium 124 dp, Large 164 dp.</string>
+    <string name="settings_widget_stack_height_title">Panel height</string>
+    <string name="settings_widget_stack_height_summary">Height of the unified media &amp; widget panel on Home. Compact 84 dp, Medium 124 dp, Large 164 dp.</string>
     <string name="widget_stack_height_compact">Compact</string>
     <string name="widget_stack_height_medium">Medium</string>
     <string name="widget_stack_height_large">Large</string>
     <string name="widget_options_title">Widget options</string>
-    <string name="widget_home_hint">Swipe left or right on Home to switch widgets. Long-press a widget to remove it.</string>
+    <string name="widget_home_hint">Swipe left or right on Home to switch between the media player and widgets. Long-press a widget to remove it.</string>
     <string name="widget_picker_title">Add widget</string>
     <string name="widget_picker_refresh">Refresh widget list</string>
     <string name="widget_picker_filter_hint">Filter widgets (e.g. mi. Weather, calendar)</string>
@@ -370,14 +370,14 @@
     <string name="support_link_failed">No browser app is available to open this link.</string>
 
     <!-- Now Playing -->
-    <string name="settings_now_playing_title">Show "Now Playing" in At a Glance</string>
-    <string name="settings_now_playing_summary">Compact previous / play-pause / next controls below the clock while media is playing or paused. Uses existing Notification Access and never leaves your device.</string>
+    <string name="settings_now_playing_title">Show media player card</string>
+    <string name="settings_now_playing_summary">Adds the Material You Now Playing card to the swipeable Home panel whenever media is playing or paused. Uses existing Notification Access and never leaves your device.</string>
     <string name="now_playing_previous">Previous track</string>
     <string name="now_playing_next">Next track</string>
     <string name="now_playing_play">Play</string>
     <string name="now_playing_pause">Pause</string>
     <string name="now_playing_permission_title">Notification Access needed</string>
-    <string name="now_playing_privacy_note">Now Playing reads only the active media session title, artist and playback state locally through Notification Access. Typeway does not read or store your notifications, and nothing leaves your device.</string>
+    <string name="now_playing_privacy_note">Now Playing reads only the active media session title, artist, album artwork, app label, playback state and progress locally through Notification Access. Typeway does not read or store your notifications, and nothing leaves your device.</string>
     <string name="now_playing_open_settings">Open Notification Access</string>
 
     <!-- Icon pack -->
@@ -550,9 +550,9 @@
 
     <string name="settings_summary_favorites_rows_one">1 row of favorites</string>
     <string name="settings_summary_favorites_rows_two">2 rows of favorites</string>
-    <string name="settings_summary_widget_stack_compact">Compact stack</string>
-    <string name="settings_summary_widget_stack_medium">Medium stack</string>
-    <string name="settings_summary_widget_stack_large">Large stack</string>
+    <string name="settings_summary_widget_stack_compact">Compact panel</string>
+    <string name="settings_summary_widget_stack_medium">Medium panel</string>
+    <string name="settings_summary_widget_stack_large">Large panel</string>
     <string name="settings_summary_sources_contacts">Contacts</string>
     <string name="settings_summary_sources_files">Local files</string>
     <string name="settings_summary_sources_contacts_files">Contacts &amp; files</string>
@@ -572,7 +572,7 @@
     <string name="settings_section_theme_display">Theme &amp; display</string>
     <string name="settings_section_icons">Icon packs &amp; themed icons</string>
     <string name="settings_section_home_layout">At a Glance &amp; Home</string>
-    <string name="settings_section_widget_stack">Widget stack</string>
+    <string name="settings_section_widget_stack">Media &amp; widget panel</string>
     <string name="settings_section_typing_results">Typing &amp; results</string>
     <string name="settings_section_web_search">Web search</string>
     <string name="settings_section_search_sources">Contacts &amp; local files</string>
@@ -611,4 +611,11 @@
     <string name="about_version_details">Version %1$s (versionCode %2$d)</string>
     <string name="about_github_title">GitHub repository</string>
     <string name="about_github_summary">Source code, releases &amp; issue tracker</string>
+
+    <!-- Milestone 10: unified media & widget panel, placement and Material You media card -->
+    <string name="settings_widget_stack_placement_title">Panel placement</string>
+    <string name="settings_widget_stack_placement_summary">Place the unified media &amp; widget panel above favorites or lower, directly below favorites near the search bar.</string>
+    <string name="widget_placement_above_favorites">Above Favorites</string>
+    <string name="widget_placement_below_favorites">Below Favorites</string>
+    <string name="now_playing_open_player">Open player</string>
 </resources>

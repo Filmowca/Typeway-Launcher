@@ -6,6 +6,7 @@ import com.typeway.launcher.weather.WeatherMode
 import com.typeway.launcher.weather.WeatherPlace
 import com.typeway.launcher.widget.WidgetSlot
 import com.typeway.launcher.widget.WidgetStackHeight
+import com.typeway.launcher.widget.WidgetStackPlacement
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -154,6 +155,7 @@ data class UserSettings(
     val iconPackPackage: String? = null,
     val widgets: List<WidgetSlot> = emptyList(),
     val widgetStackHeight: WidgetStackHeight = WidgetStackHeight.COMPACT,
+    val widgetStackPlacement: WidgetStackPlacement = WidgetStackPlacement.BELOW_FAVORITES,
 
     // Calendar (opt-in)
     val calendarEnabled: Boolean = false,

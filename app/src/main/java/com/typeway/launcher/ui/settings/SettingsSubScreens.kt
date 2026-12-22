@@ -124,6 +124,7 @@ fun SettingsHubContent(
             },
         ),
         widgetStackHeightLabel = stringResource(widgetStackSummaryRes(settings.widgetStackHeight)),
+        placementLabel = stringResource(widgetPlacementLabelRes(settings.widgetStackPlacement)),
     )
     val activeSourcesLabel = when {
         settings.contactsSearchEnabled && settings.filesSearchMode != FilesSearchMode.OFF ->

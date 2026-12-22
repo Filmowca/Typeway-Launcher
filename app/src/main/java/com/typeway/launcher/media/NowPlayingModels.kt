@@ -1,16 +1,28 @@
 package com.typeway.launcher.media
 
-/** Current media session snapshot shown in At a Glance (no permissions beyond Notification Access). */
+import androidx.compose.ui.graphics.ImageBitmap
+import kotlin.math.roundToInt
+
+/** Current media session snapshot shown in the unified Home media & widget panel. */
 data class NowPlayingState(
     val title: String,
     val artist: String,
     val sourcePackage: String?,
     val isPlaying: Boolean,
+    /** Downsampled album artwork (max ~128 px) or null when the session has no artwork. */
+    val albumArt: ImageBitmap? = null,
+    /** Optional human-readable label of the playing application. */
+    val appLabel: String? = null,
+    /** Current playback position in milliseconds (updated while playing). */
+    val positionMs: Long = 0L,
+    /** Track duration in milliseconds, or 0 when unknown. */
+    val durationMs: Long = 0L,
 )
 
-/** Pure formatting helpers for media metadata; kept Android-free for JVM unit tests. */
+/** Pure formatting & playback helpers; kept Android-free for JVM unit tests. */
 object NowPlayingFormat {
     private const val MAX_METADATA_LENGTH = 160
+    const val MAX_ARTWORK_DIMENSION_PX = 128
 
     fun clean(raw: CharSequence?): String {
         if (raw == null) return ""
@@ -46,4 +58,53 @@ object NowPlayingFormat {
 
     fun isDisplayable(state: NowPlayingState?): Boolean =
         state != null && state.title.isNotBlank()
+
+    /** Clamps a playback position to the track bounds (duration 0 means unknown/unbounded). */
+    fun clampPosition(positionMs: Long, durationMs: Long): Long {
+        val position = positionMs.coerceAtLeast(0L)
+        return if (durationMs > 0L) position.coerceAtMost(durationMs) else position
+    }
+
+    /**
+     * Extrapolates a playback position from the last PlaybackState snapshot. Used while playing
+     * so the card progress bar advances smoothly between media controller callbacks.
+     */
+    fun advancePosition(
+        playbackPositionMs: Long,
+        lastPositionUpdateTimeMs: Long,
+        playbackSpeed: Float,
+        nowElapsedRealtimeMs: Long,
+        durationMs: Long,
+    ): Long {
+        val base = playbackPositionMs.coerceAtLeast(0L)
+        val elapsed = (nowElapsedRealtimeMs - lastPositionUpdateTimeMs).coerceAtLeast(0L)
+        val speed = playbackSpeed.takeIf { it.isFinite() && it > 0f } ?: 1f
+        val advanced = base + (elapsed * speed).toLong()
+        return clampPosition(advanced, durationMs)
+    }
+
+    /** Linear progress in `0f..1f`; returns 0 when duration is unknown. */
+    fun progressFraction(positionMs: Long, durationMs: Long): Float {
+        if (durationMs <= 0L) return 0f
+        val clamped = clampPosition(positionMs, durationMs)
+        return (clamped.toDouble() / durationMs.toDouble()).toFloat().coerceIn(0f, 1f)
+    }
+
+    /**
+     * Target dimensions for downsizing album artwork to at most [maxDimensionPx] on its longest
+     * edge, preserving aspect ratio. Returns null for invalid input.
+     */
+    fun scaledArtworkSize(
+        width: Int,
+        height: Int,
+        maxDimensionPx: Int = MAX_ARTWORK_DIMENSION_PX,
+    ): Pair<Int, Int>? {
+        if (width <= 0 || height <= 0 || maxDimensionPx <= 0) return null
+        val longest = maxOf(width, height)
+        if (longest <= maxDimensionPx) return width to height
+        val scale = maxDimensionPx.toDouble() / longest.toDouble()
+        val targetWidth = (width * scale).roundToInt().coerceAtLeast(1)
+        val targetHeight = (height * scale).roundToInt().coerceAtLeast(1)
+        return targetWidth to targetHeight
+    }
 }

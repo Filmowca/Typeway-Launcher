@@ -20,6 +20,7 @@ import com.typeway.launcher.weather.WeatherSnapshot
 import com.typeway.launcher.widget.WidgetHeight
 import com.typeway.launcher.widget.WidgetSlot
 import com.typeway.launcher.widget.WidgetStackHeight
+import com.typeway.launcher.widget.WidgetStackPlacement
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -354,6 +355,10 @@ class SettingsRepository(context: Context) {
         dataStore.edit { preferences -> preferences[Keys.WIDGET_STACK_HEIGHT] = height.name }
     }
 
+    suspend fun setWidgetStackPlacement(placement: WidgetStackPlacement) {
+        dataStore.edit { preferences -> preferences[Keys.WIDGET_STACK_PLACEMENT] = placement.name }
+    }
+
     // --- Calendar (opt-in) -----------------------------------------------------------------
 
     suspend fun setCalendarEnabled(enabled: Boolean) {
@@ -483,6 +488,7 @@ class SettingsRepository(context: Context) {
                 UserSettings.MAX_FAVORITE_ROWS,
             )
             preferences[Keys.WIDGET_STACK_HEIGHT] = settings.widgetStackHeight.name
+            preferences[Keys.WIDGET_STACK_PLACEMENT] = settings.widgetStackPlacement.name
             preferences[Keys.SHOW_FAVORITE_LABELS] = settings.showFavoriteLabels
             preferences[Keys.THEMED_ICONS_ENABLED] = settings.themedIconsEnabled
             preferences.setOrRemove(Keys.ICON_PACK_PACKAGE, settings.iconPackPackage)
@@ -572,6 +578,10 @@ class SettingsRepository(context: Context) {
         iconPackPackage = this[Keys.ICON_PACK_PACKAGE]?.takeIf { it.isNotBlank() },
         widgets = decodeWidgets(),
         widgetStackHeight = enumOrDefault(this[Keys.WIDGET_STACK_HEIGHT], WidgetStackHeight.COMPACT),
+        widgetStackPlacement = enumOrDefault(
+            this[Keys.WIDGET_STACK_PLACEMENT],
+            WidgetStackPlacement.BELOW_FAVORITES,
+        ),
         calendarEnabled = this[Keys.CALENDAR_ENABLED] ?: false,
         calendarSelectionInitialized = this[Keys.CALENDAR_SELECTION_INITIALIZED] ?: false,
         selectedCalendarIds = this[Keys.CALENDAR_IDS]
@@ -651,6 +661,7 @@ class SettingsRepository(context: Context) {
         val THEMED_ICONS_ENABLED = booleanPreferencesKey("themed_icons_enabled")
         val WIDGETS_JSON = stringPreferencesKey("widgets_json")
         val WIDGET_STACK_HEIGHT = stringPreferencesKey("widget_stack_height")
+        val WIDGET_STACK_PLACEMENT = stringPreferencesKey("widget_stack_placement")
         val CALENDAR_ENABLED = booleanPreferencesKey("calendar_enabled")
         val CALENDAR_SELECTION_INITIALIZED = booleanPreferencesKey("calendar_selection_initialized")
         val CALENDAR_IDS = stringSetPreferencesKey("calendar_ids")

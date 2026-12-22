@@ -79,6 +79,10 @@ search-first Android launcher for modern devices (primary target: Samsung Galaxy
 - **Unified typography** lives in `ui/theme/Type.kt` (`TypewayTypography`) and is applied by
   `TypewayTheme`: `headlineMedium`/`headlineSmall` screen titles, `labelLarge` primary-colored
   section headers, `bodyLarge` row titles, `bodyMedium` subtitles and `labelMedium` value badges.
+- The Home **Now Playing media card** is a rounded 24 dp translucent Material You surface
+  (`surfaceContainerHigh` + subtle `primaryContainer` tint at ~90% alpha, AMOLED hairline border)
+  with 56 dp rounded artwork, title/artist, thin linear progress and expressive animated
+  play/pause squircle/pill button; it lives inside the unified Home panel and adapts to all palettes.
 - Settings cards use rounded 24 dp `SettingsGroupCard` surfaces (AMOLED `#121212`), generous
   60 dp row touch targets, subtle hairline dividers inset `56.dp` when rows have leading icons,
   and tinted 40 dp squircle icon badges. Keep the APK lean: avoid unnecessary libraries, let R8
@@ -106,14 +110,28 @@ The Home screen is one vertical page with three zones:
     refresh TTL, and `mi. Weather` auto-detection as preferred tap target.
   - A clean **`WeatherProvider` interface** allows future local broadcast providers without
     touching UI or ViewModel code.
-- **Native widgets** via a dedicated `AppWidgetHost` (`HOST_ID = 1024`) in a single transparent
-  **swipeable widget stack** (`HorizontalPager`) between At a Glance and Favorites: one widget per
-  page, no card/black background or extra dead padding, rounded 20 dp clipping, exact dp bounds
-  pushed via `updateAppWidgetSize` + `updateAppWidgetOptions`, subtle pager dots for 2+ widgets and
-  the whole stack hidden (0 dp) when no widgets are configured. Long-press remove sheet, full
-  picker + bind + configure flow with leaked-ID cleanup, persisted order in DataStore and reorder
-  (earlier/later) + remove controls in Settings → Home Screen & Widgets. Global stack height setting
-  `widgetStackHeight`: `COMPACT` 84 dp (default), `MEDIUM` 124 dp, `LARGE` 164 dp.
+  - No standalone Now Playing strip lives in At a Glance; media controls are exclusively in the
+    unified panel page so the header never pushes widgets or favorites down.
+- **Unified media & widget panel** ("`HomeWidgetStackPanel`"): a single transparent left-right
+  `HorizontalPager` combines the Material You **Now Playing** media card (when
+  `nowPlayingEnabled` and a media session is displayable) with native Android widgets hosted by a
+  dedicated `AppWidgetHost` (`HOST_ID = 1024`). Pages are modeled as a sealed `StackItem`
+  (`MediaPlayer(state)` first, then `AppWidget(widgetId, slot)` in persisted order) with stable
+  page keys; there is **no vertical widget list** and no standalone Now Playing strip under At a
+  Glance, so the panel reserves 0 dp when neither media nor widgets exist (zero space pushing).
+  Media page exposes downsampled ~128 px album artwork, title/artist, app label, playback progress
+  (updated while playing), previous/next, an expressive animated play/pause button (14 dp squircle
+  while playing → 24 dp pill while paused) and tap-to-open-player. Widget pages use rounded 20 dp
+  clipping, no card/black background or extra padding, and exact dp bounds pushed via
+  `updateAppWidgetSize` + `updateAppWidgetOptions`. Subtle pager dots show for 2+ pages, widget
+  pages support long-press remove, and Settings provides the full picker + bind + configure flow
+  with leaked-ID cleanup, reorder (earlier/later) + remove controls.
+- **Panel placement & sizing:** `widgetStackPlacement` places the unified panel
+  `ABOVE_FAVORITES` or `BELOW_FAVORITES` (default: below, lower and closer to the apps/search bar).
+  Global height setting `widgetStackHeight`: `COMPACT` 84 dp (default), `MEDIUM` 124 dp,
+  `LARGE` 164 dp; the panel is clamped within the remaining middle budget and hidden entirely below
+  its 64 dp minimum visible height. Panel width uses 16 dp side insets and an 8 dp gap when adjacent
+  to Favorites for clean proportions.
 
 ### 5.2 Middle — Thumb Zone
 - When idle: frameless **Favorites** apps and folders anchored above the search bar, default
@@ -121,8 +139,8 @@ The Home screen is one vertical page with three zones:
   **horizontally** (`LazyHorizontalGrid`) in fully intact fixed-height rows (icon + optional
   1-line label + padding) with a tiny overflow indicator; the Home `Column` is height-aware using
   `BoxWithConstraints` above the search bar + IME so Search bar, Favorites, At a Glance (compact
-  spacing when the IME is open / space is tight) and the clamped Widget Stack never overlap or
-  clip. Configurable in Settings: display mode (icons+labels vs compact pills), icon size
+  spacing when the IME is open / space is tight) and the clamped unified media & widget panel
+  (above or below Favorites) never overlap or clip. Configurable in Settings: display mode (icons+labels vs compact pills), icon size
   (32–56 dp), columns (4/5/6), rows (1/2), labels on/off.
   Folders use a subtle translucent badge around their mini icon grid. Folders open a Material 3
   bottom sheet with quick launch and inline editing. Long-press menus surface native App
@@ -175,8 +193,9 @@ The Home screen is one vertical page with three zones:
     App List (A–Z) & Hidden Apps.
   - **System & app:** Gestures & Permissions, Backup & Updates, About Typeway.
 - Each category row has a tinted leading icon badge, title, dynamic one-line summary (palette +
-  theme/AMOLED, favorites rows + widget stack height, web engine + active search sources, top
-  strip + rail size, Home action + gestures status, version, license) and chevron. Deep links pass
+  theme/AMOLED, favorites rows + panel height + Above/Below Favorites placement, web engine +
+  active search sources, top strip + rail size, Home action + gestures status, version, license)
+  and chevron. Deep links pass
   a `SettingsCategory` through `LauncherViewModel.settingsCategoryRequest`; the request is consumed
   once by SettingsScreen (Home shade Snackbar → Gestures & Permissions; update banner → Backup &
   Updates).
@@ -184,8 +203,8 @@ The Home screen is one vertical page with three zones:
   `SettingsGroupCard`, `SettingsCategoryRow`, `SettingsToggleRow`, `SettingsValueRow`,
   `SettingsChoiceGroup` / `SettingsChoiceSetting`, `SettingsSliderRow`, `SettingsLeadingIcon`,
   `SettingsValueBadge`, compact chip/radio rows. All sub-screens reuse existing localized section
-  composables (Appearance, Home, Widgets, A–Z, Search sources, Permissions & Status, Backup,
-  Updates, Calendar, Weather, Clock) without changing DataStore keys.
+  composables (Appearance, Home, Widgets & media panel placement/sizing, A–Z, Search sources,
+  Permissions & Status, Backup, Updates, Calendar, Weather, Clock) without changing DataStore keys.
 - **Gestures & Permissions** includes gesture toggles (swipe-down shade, double-tap lock, swipe-up
   drawer, haptics, Home-button action), the Accessibility permission dialog triggered when enabling
   swipe-down notifications or double-tap lock while the service is off, live Permissions & Status
@@ -310,9 +329,9 @@ Backup & Restore. v0.5.0 release hardening adds consistent release signing, R8 r
 - Includes keyboard/search settings (incl. web engine, contacts toggle, files mode + SAF folder
   URIs, plus the retired `hideKeyboardOnAllApps` field round-tripped for compatibility), home/visual
   settings (At a Glance, wallpaper dim, favorites display mode/icon size/columns/rows/labels,
-  `widgetStackHeight`, themed icons, `aToZRailSize`, `aToZRailSide`, and M9 gesture toggles
-  `swipeDownNotificationsEnabled` default `true`, `swipeUpDrawerEnabled` default `true`,
-  `doubleTapLockEnabled` default `false`),
+  `widgetStackHeight`, `widgetStackPlacement` default `BELOW_FAVORITES`, themed icons,
+  `aToZRailSize`, `aToZRailSide`, and M9 gesture toggles `swipeDownNotificationsEnabled` default
+  `true`, `swipeUpDrawerEnabled` default `true`, `doubleTapLockEnabled` default `false`),
   favorites & folders in exact order, custom aliases & hidden apps, provider/app selections
   (calendar, weather city/coords/mode, clock), a `supportReminder` section with the 4 support
   reminder fields (missing section/fields in older schemaVersion 1 backups default to stage 0 /
@@ -356,7 +375,7 @@ Backup & Restore. v0.5.0 release hardening adds consistent release signing, R8 r
   HTTPS hosts only, ZIP magic check), exposes it via `FileProvider` (`cache-path updates/`), and
   launches the package installer with `FLAG_GRANT_READ_URI_PERMISSION | FLAG_ACTIVITY_NEW_TASK`
   after the `canRequestPackageInstalls()` / `ACTION_MANAGE_UNKNOWN_APP_SOURCES` flow.
-- **Version:** `versionCode = 10`, `versionName = "0.9.0"` (Milestone 9).
+- **Version:** `versionCode = 11`, `versionName = "0.10.0"` (Milestone 10).
 - **Serialization dependency:** `kotlinx-serialization-json` (1.8.1) with the Kotlin serialization
   Gradle plugin (same version as Kotlin); used for favorites, widget slots, weather place/cache,
   launch usage/frecency, and app customization (aliases + hidden apps). No Room/KSP plugins.
@@ -398,7 +417,7 @@ gradle testDebugUnitTest assembleDebug
 gradle assembleRelease
 ```
 
-## 10. Current Architecture (Milestone 9)
+## 10. Current Architecture (Milestone 10)
 
 ```
 app/src/main/java/com/typeway/launcher/
@@ -407,8 +426,8 @@ app/src/main/java/com/typeway/launcher/
 │                                # onNewIntent Home reset tick + IME show callback, A–Z overlay mirror
 │                                # for pre-IME Back interception
 ├── LauncherViewModel.kt         # Search (apps+contacts+files), favorites, calendar, weather, widgets,
-│                                # updates, shortcuts, usage/customization, SAF backup export/import,
-│                                # support-reminder evaluation, Settings deep-link category request
+│                                # media state, updates, shortcuts, usage/customization, SAF backup
+│                                # export/import, support-reminder evaluation, Settings deep-link request
 ├── backup/BackupManager.kt      # @Serializable TypewayBackup (schemaVersion 1), pretty JSON codec, validation
 ├── calendar/                    # CalendarContract repository + pure CalendarEventLogic
 ├── data/
@@ -419,9 +438,10 @@ app/src/main/java/com/typeway/launcher/
 │   ├── AppShortcutsRepository.kt # static/dynamic shortcuts via LauncherApps (permission-guarded)
 │   ├── SupportReminderManager.kt # pure 2-day / 90-day / quarterly support-reminder schedule
 │   ├── UserSettings.kt / SettingsRepository.kt # all settings incl. contacts/files modes, themed icons,
-│   │                                           # layout/rail/support-reminder fields, backup apply
+│   │                                           # layout/rail/support-reminder fields, panel placement,
+│   │                                           # backup apply
 ├── SettingsActivity.kt          # Standalone Typeway Settings LAUNCHER activity (onboarding gate, widget flow)
-├── network/SimpleHttpClient.kt  # HttpURLConnection GET + GitHub APK download, User-Agent (0.9.0)
+├── network/SimpleHttpClient.kt  # HttpURLConnection GET + GitHub APK download, User-Agent (0.10.0)
 ├── search/
 │   ├── SearchNormalizer.kt / AppSearchMatcher.kt / FuzzyMatcher.kt
 │   ├── InlineCalculator.kt / WebSearch.kt
@@ -438,8 +458,8 @@ app/src/main/java/com/typeway/launcher/
 │   ├── IconPackParser.kt        # pure appfilter.xml parser (ComponentInfo/Package fallback)
 │   └── IconPackManager.kt       # pack discovery, res/xml + assets parsing, LRU bitmap cache
 ├── media/
-│   ├── NowPlayingModels.kt      # pure NowPlayingState + formatting helpers
-│   ├── NowPlayingController.kt  # MediaSessionManager sessions, callbacks, transport controls
+│   ├── NowPlayingModels.kt      # NowPlayingState (artwork, app label, progress) + pure helpers
+│   ├── NowPlayingController.kt  # MediaSessionManager observer, IO-downsampled ~128 px artwork, progress ticker
 │   └── NotificationAccess.kt    # Notification Access status + settings deep link
 ├── permissions/DeviceStatus.kt  # default-launcher / app-details / all-files deep links
 ├── security/HiddenAppsAuth.kt   # framework BiometricPrompt + KeyguardManager fallback
@@ -453,15 +473,16 @@ app/src/main/java/com/typeway/launcher/
 ├── widget/                      # LauncherWidgetHost (HOST_ID 1024), catalog, serializable slot models,
 │                                # WidgetStackHeight (84/124/164 dp)
 └── ui/
-    ├── HomeScreen.kt            # wallpaper scrim, height-aware At a Glance + clamped widget stack +
-    │                            # horizontal favorites, swipe-down shade/hide-IME, support reminder dialog
+    ├── HomeScreen.kt            # wallpaper scrim, height-aware At a Glance + unified media/widget panel
+    │                            # (above/below favorites, clamped), horizontal favorites, gestures, reminders
     ├── SettingsScreen.kt        # SettingsRoute/SettingsScreen: categorized hub + 7 focused sub-screens
     │                            # (consumes SettingsCategory deep links)
     ├── components/AppIcon.kt    # LocalThemedIconsEnabled + monochrome-tinted Material You icons
     ├── components/Haptics.kt    # LocalHapticsEnabled + gated TypewayHaptics helper
-    ├── home/                    # AtAGlanceSection (with Now Playing), FavoritesSection (horizontal 1–2 rows),
-    │                            # FolderSheet, ContextSheets, WidgetsSection (swipeable transparent stack),
-    │                            # UniversalResults, AppDrawerOverlay (instant A–Z rail + letter bubble),
+    ├── home/                    # AtAGlanceSection (clock/date/weather/events), FavoritesSection (horizontal
+    │                            # 1–2 rows), FolderSheet, ContextSheets, WidgetsSection (HomeWidgetStackPanel),
+    │                            # NowPlayingWidgetCard (Material You media card), HomeStackModels (StackItem,
+    │                            # planner, layout budget), UniversalResults, AppDrawerOverlay (A–Z rail),
     │                            # AToZIndexMapper, SupportReminderDialog, HomeFocusPolicy (focus/keyboard gating)
     ├── onboarding/OnboardingScreen.kt # skippable 3-step first-run guide
     ├── settings/                # SettingsComponents (Scaffold/GroupCard/Category/Toggle/Value/Choice/Slider),
@@ -609,6 +630,20 @@ an earlier one unless explicitly asked.
   gesture fields (legacy backups default safely); tests added for Settings navigation/summaries,
   Home focus/keyboard suppression transitions and Backup legacy `hideKeyboardOnAllApps` handling.
   `versionCode = 10`.
+- **Milestone 10 — Material You Media Card, Unified Left-Right Panel, Lower Placement & Proportions (done, v0.10.0):**
+  Removed the standalone At a Glance Now Playing strip; added polished Material You
+  `NowPlayingWidgetCard` (rounded 24 dp translucent tonal card, 56 dp album art, bold title/artist,
+  thin linear progress, compact previous/next and expressive animated play/pause squircle/pill
+  button, tap-to-open-player, haptics, theme/AMOLED aware). Upgraded `NowPlayingController` /
+  `NowPlayingState` with IO-downsampled ~128 px album artwork from album art/art/display icon
+  metadata, app label and live playback position/duration while playing (500 ms ticker). Replaced
+  the widget-only pager with `HomeWidgetStackPanel` over a sealed `StackItem` list
+  (`MediaPlayer` + `AppWidget`), stable page keys and dots, zero space when empty, widget-only
+  long-press removal and exact bounds. Added `widgetStackPlacement` (`ABOVE_FAVORITES` /
+  `BELOW_FAVORITES`, default below) with DataStore + Backup schema 1 compatibility, Settings
+  choice, hub summary and height-aware lower placement on Home with 16 dp insets and clamped
+  proportions. EN/PL strings, unit tests (`HomeStackModelsTest`, extended `NowPlayingStateTest`,
+  `SettingsNavigationTest` and `BackupManagerTest`). `versionCode = 11`.
 - **Future work** (only when explicitly requested as a new milestone):
   - Further home-screen/widget enhancements, performance polish, additional gesture customization.
 

@@ -26,6 +26,7 @@ import com.typeway.launcher.weather.WeatherPlace
 import com.typeway.launcher.widget.WidgetHeight
 import com.typeway.launcher.widget.WidgetSlot
 import com.typeway.launcher.widget.WidgetStackHeight
+import com.typeway.launcher.widget.WidgetStackPlacement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -81,6 +82,7 @@ class BackupManagerTest {
         favoritesRowCount = 2,
         showFavoriteLabels = false,
         widgetStackHeight = WidgetStackHeight.LARGE,
+        widgetStackPlacement = WidgetStackPlacement.ABOVE_FAVORITES,
         themedIconsEnabled = true,
         iconPackPackage = "com.example.iconpack",
         widgets = listOf(WidgetSlot(appWidgetId = 77, height = WidgetHeight.TALL)),
@@ -145,7 +147,7 @@ class BackupManagerTest {
         settings: UserSettings = sampleSettings,
         includeUsage: Boolean = true,
     ): TypewayBackup = BackupManager.createBackup(
-        appVersion = "0.9.0",
+        appVersion = "0.10.0",
         exportedAtEpochMs = exportedAt,
         settings = settings,
         favorites = sampleFavorites,
@@ -162,7 +164,7 @@ class BackupManagerTest {
         // Human-readable pretty JSON with required version metadata.
         assertTrue(encoded.contains("\n"))
         assertTrue(encoded.contains("\"schemaVersion\": 1"))
-        assertTrue(encoded.contains("\"appVersion\": \"0.9.0\""))
+        assertTrue(encoded.contains("\"appVersion\": \"0.10.0\""))
         assertTrue(encoded.contains("\"exportedAtEpochMs\": $exportedAt"))
         assertTrue(encoded.contains("\"usage\""))
 
@@ -210,6 +212,7 @@ class BackupManagerTest {
         assertEquals(2, restored.homeAndVisual.favoritesRowCount)
         assertEquals(false, restored.homeAndVisual.showFavoriteLabels)
         assertEquals(WidgetStackHeight.LARGE, restored.homeAndVisual.widgetStackHeight)
+        assertEquals(WidgetStackPlacement.ABOVE_FAVORITES, restored.homeAndVisual.widgetStackPlacement)
         assertEquals(true, restored.homeAndVisual.themedIconsEnabled)
         assertEquals(FavoritesDisplayMode.COMPACT_PILLS, restored.homeAndVisual.favoritesDisplayMode)
         assertEquals(1_700_000_000_000L, restored.supportReminder.firstInstallOrUseTimestampMs)
@@ -326,6 +329,7 @@ class BackupManagerTest {
         assertEquals(false, restored.homeAndVisual.doubleTapLockEnabled)
         assertEquals(1, restored.homeAndVisual.favoritesRowCount)
         assertEquals(WidgetStackHeight.COMPACT, restored.homeAndVisual.widgetStackHeight)
+        assertEquals(WidgetStackPlacement.BELOW_FAVORITES, restored.homeAndVisual.widgetStackPlacement)
         assertEquals(0L, restored.supportReminder.firstInstallOrUseTimestampMs)
         assertEquals(0, restored.supportReminder.supportReminderStage)
         assertEquals(0L, restored.supportReminder.lastSupportReminderShownMs)
@@ -339,6 +343,7 @@ class BackupManagerTest {
         assertEquals(AToZRailSide.RIGHT, imported.aToZRailSide)
         assertEquals(1, imported.favoritesRowCount)
         assertEquals(WidgetStackHeight.COMPACT, imported.widgetStackHeight)
+        assertEquals(WidgetStackPlacement.BELOW_FAVORITES, imported.widgetStackPlacement)
         assertEquals(0L, imported.firstInstallOrUseTimestampMs)
         assertEquals(0, imported.supportReminderStage)
         assertEquals(false, imported.supportReminderNeverShowAgain)
@@ -402,7 +407,7 @@ class BackupManagerTest {
         val encoded = BackupManager.encode(backup())
         assertEquals(BackupParseResult.Invalid, BackupManager.parse(encoded.take(encoded.length / 2)))
         // Blank appVersion fails validation.
-        val blankVersion = encoded.replace("\"appVersion\": \"0.9.0\"", "\"appVersion\": \"\"")
+        val blankVersion = encoded.replace("\"appVersion\": \"0.10.0\"", "\"appVersion\": \"\"")
         assertEquals(BackupParseResult.Invalid, BackupManager.parse(blankVersion))
     }
 

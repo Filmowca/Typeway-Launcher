@@ -1,14 +1,7 @@
 package com.typeway.launcher.ui.home
 
 import android.text.format.DateFormat
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,13 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,9 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -58,11 +43,8 @@ import com.typeway.launcher.calendar.UpcomingEvent
 import com.typeway.launcher.data.AtAGlanceAlignment
 import com.typeway.launcher.data.ClockFontWeightOption
 import com.typeway.launcher.data.UserSettings
-import com.typeway.launcher.media.NowPlayingFormat
-import com.typeway.launcher.media.NowPlayingState
 import com.typeway.launcher.ui.theme.LocalHomeOverlayPalette
 import com.typeway.launcher.ui.weather.icon
-import com.typeway.launcher.weather.WeatherCondition
 import com.typeway.launcher.weather.WeatherError
 import com.typeway.launcher.weather.WeatherMode
 import com.typeway.launcher.weather.WeatherSnapshot
@@ -94,11 +76,6 @@ fun AtAGlanceSection(
     onWeatherClick: () -> Unit,
     onWeatherRefresh: () -> Unit,
     onWeatherSettingsClick: () -> Unit,
-    nowPlaying: NowPlayingState?,
-    onNowPlayingOpen: () -> Unit,
-    onNowPlayingPrevious: () -> Unit,
-    onNowPlayingToggle: () -> Unit,
-    onNowPlayingNext: () -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
@@ -208,25 +185,6 @@ fun AtAGlanceSection(
             }
         }
 
-        val currentNowPlaying = nowPlaying
-        AnimatedVisibility(
-            visible = currentNowPlaying != null,
-            enter = fadeIn(tween(180)) + expandVertically(tween(200)),
-            exit = fadeOut(tween(120)) + shrinkVertically(tween(160)),
-        ) {
-            if (currentNowPlaying != null) {
-                NowPlayingInlineRow(
-                    state = currentNowPlaying,
-                    centered = centered,
-                    onOpen = onNowPlayingOpen,
-                    onPrevious = onNowPlayingPrevious,
-                    onTogglePlayPause = onNowPlayingToggle,
-                    onNext = onNowPlayingNext,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-        }
-
         if (showCalendar) {
             CalendarInlineEvents(
                 events = calendarEvents,
@@ -237,122 +195,6 @@ fun AtAGlanceSection(
                 onEventClick = { event -> onCalendarClick(event.beginMillis) },
             )
         }
-    }
-}
-
-@Composable
-private fun NowPlayingInlineRow(
-    state: NowPlayingState,
-    centered: Boolean,
-    onOpen: () -> Unit,
-    onPrevious: () -> Unit,
-    onTogglePlayPause: () -> Unit,
-    onNext: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val palette = LocalHomeOverlayPalette.current
-    val line = NowPlayingFormat.formatLine(state.title, state.artist)
-    if (centered) {
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(Color.Black.copy(alpha = 0.18f))
-                .clickable(onClick = onOpen)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = line,
-                style = MaterialTheme.typography.titleSmall.copy(
-                    color = palette.textColor,
-                    fontWeight = FontWeight.Medium,
-                    shadow = palette.shadow,
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                NowPlayingControlButton(
-                    icon = Icons.Filled.SkipPrevious,
-                    contentDescription = stringResource(R.string.now_playing_previous),
-                    onClick = onPrevious,
-                )
-                NowPlayingControlButton(
-                    icon = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = stringResource(
-                        if (state.isPlaying) R.string.now_playing_pause else R.string.now_playing_play,
-                    ),
-                    onClick = onTogglePlayPause,
-                )
-                NowPlayingControlButton(
-                    icon = Icons.Filled.SkipNext,
-                    contentDescription = stringResource(R.string.now_playing_next),
-                    onClick = onNext,
-                )
-            }
-        }
-        return
-    }
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(Color.Black.copy(alpha = 0.18f))
-            .clickable(onClick = onOpen)
-            .padding(start = 12.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = line,
-            style = MaterialTheme.typography.titleSmall.copy(
-                color = palette.textColor,
-                fontWeight = FontWeight.Medium,
-                shadow = palette.shadow,
-            ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(modifier = Modifier.width(4.dp))
-        NowPlayingControlButton(
-            icon = Icons.Filled.SkipPrevious,
-            contentDescription = stringResource(R.string.now_playing_previous),
-            onClick = onPrevious,
-        )
-        NowPlayingControlButton(
-            icon = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-            contentDescription = stringResource(
-                if (state.isPlaying) R.string.now_playing_pause else R.string.now_playing_play,
-            ),
-            onClick = onTogglePlayPause,
-        )
-        NowPlayingControlButton(
-            icon = Icons.Filled.SkipNext,
-            contentDescription = stringResource(R.string.now_playing_next),
-            onClick = onNext,
-        )
-    }
-}
-
-@Composable
-private fun NowPlayingControlButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-) {
-    val palette = LocalHomeOverlayPalette.current
-    IconButton(
-        onClick = onClick,
-        modifier = Modifier.size(34.dp),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = palette.textColor,
-            modifier = Modifier.size(21.dp),
-        )
     }
 }
 

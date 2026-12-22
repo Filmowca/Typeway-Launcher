@@ -19,6 +19,7 @@ import com.typeway.launcher.search.WebSearchEngine
 import com.typeway.launcher.weather.WeatherMode
 import com.typeway.launcher.weather.WeatherPlace
 import com.typeway.launcher.widget.WidgetStackHeight
+import com.typeway.launcher.widget.WidgetStackPlacement
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -87,6 +88,7 @@ data class BackupHomeAndVisual(
     val favoritesRowCount: Int = UserSettings.DEFAULT_FAVORITE_ROWS,
     val showFavoriteLabels: Boolean = true,
     val widgetStackHeight: WidgetStackHeight = WidgetStackHeight.COMPACT,
+    val widgetStackPlacement: WidgetStackPlacement = WidgetStackPlacement.BELOW_FAVORITES,
     val themedIconsEnabled: Boolean = false,
     val iconPackPackage: String? = null,
     // Defaults to true so restoring an older backup (missing field) doesn't re-trigger onboarding.
@@ -202,6 +204,7 @@ object BackupManager {
             favoritesRowCount = settings.favoritesRowCount,
             showFavoriteLabels = settings.showFavoriteLabels,
             widgetStackHeight = settings.widgetStackHeight,
+            widgetStackPlacement = settings.widgetStackPlacement,
             themedIconsEnabled = settings.themedIconsEnabled,
             iconPackPackage = settings.iconPackPackage,
             onboardingCompleted = settings.onboardingCompleted,
@@ -323,6 +326,7 @@ object BackupManager {
             ),
             showFavoriteLabels = visual.showFavoriteLabels,
             widgetStackHeight = visual.widgetStackHeight,
+            widgetStackPlacement = visual.widgetStackPlacement,
             themedIconsEnabled = visual.themedIconsEnabled,
             iconPackPackage = visual.iconPackPackage?.takeIf { it.isNotBlank() },
             widgets = emptyList(),

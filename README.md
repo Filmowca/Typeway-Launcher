@@ -47,7 +47,7 @@ Get the signed **`typeway-v<version>-release.apk`** from the [latest GitHub Rele
 - **Obtainium support** — paste `https://github.com/Filmowca/Typeway-Launcher` into [Obtainium](https://github.com/ImranR98/Obtainium) to track GitHub Releases automatically.
 - **Fallback builds** — if a release is built without signing secrets, a `-debug.apk` fallback is published instead. Signed release builds are recommended so each update installs cleanly over the previous one.
 
-> **Current source version:** `0.9.0` (`versionCode = 10`) · Android 8.0+ (`minSdk 26`) · `targetSdk 35`
+> **Current source version:** `0.10.0` (`versionCode = 11`) · Android 8.0+ (`minSdk 26`) · `targetSdk 35`
 
 ---
 
@@ -111,9 +111,9 @@ Get the signed **`typeway-v<version>-release.apk`** from the [latest GitHub Rele
 - **Seamless inline At a Glance** — large clock, localized date, weather icon and temperature on one line with independently tappable segments, plus the next 1–2 local calendar events in the next 48 hours.
 - **Typography & alignment** — Home text color (Auto with wallpaper luminance adaptation / Light / Dark), left or centered At a Glance alignment, and four clock font weights (Light, Regular, Medium, Bold).
 - **Weather your way** — built-in **Open-Meteo** with manual city search (no location permission needed), **MET Norway** Locationforecast 2.0 compact, or **mi. Weather** widget-only mode; optional coarse location; local cache with 30-minute refresh TTL and offline fallback.
-- **Swipeable widget stack** — one compact, completely transparent `HorizontalPager` stack between At a Glance and Favorites: no black card or dead margins, exact widget bounds, subtle pager dots for 2+ widgets, reorder/remove in Settings → Home Screen & Widgets, and a global stack height (Compact 84 dp / Medium 124 dp / Large 164 dp). Hidden (0 dp) when no widgets are added.
-- **Zero-clipping height-aware layout** — `BoxWithConstraints` above the search bar + IME guarantees the search bar, Favorites (1 or 2 rows), compacted At a Glance and a smoothly clamped widget stack never overlap or clip.
-- **Subtle "Now Playing" media bar** — compact previous / play-pause / next controls under the clock using existing Notification Access and `MediaSessionManager`; tap to open the playing app. Hides smoothly when no session is active or while typing.
+- **Unified media & widget panel** — one transparent left-right `HorizontalPager` combines a polished **Material You Now Playing card** with your native Android `AppWidgetHost` widgets (no vertical list, no standalone strip under the clock). The media card shows 56 dp album art (safely downsampled to ~128 px), title, artist, thin progress bar, previous/next and an animated expressive play/pause button; tap the artwork or title to open the playing app. Pager pages appear only when relevant, so the panel reserves 0 dp when neither media nor widgets are present.
+- **Lower, closer-to-apps placement** — choose **Above Favorites** or **Below Favorites** (default: below, directly under your apps near the search bar) in **Settings → Home Screen & Widgets**, alongside panel height (Compact 84 dp / Medium 124 dp / Large 164 dp), widget reorder/remove and add-widget controls.
+- **Zero-clipping height-aware layout** — `BoxWithConstraints` above the search bar + IME guarantees the search bar, Favorites (1 or 2 rows), compacted At a Glance and the clamped media & widget panel never overlap or clip.
 - **Horizontal favorites & folders** — frameless dock anchored above the search bar with 1 or 2 fully intact rows (`LazyHorizontalGrid`), horizontal scrolling, a tiny overflow indicator, configurable icon size (32–56 dp), 4/5/6 columns, labels on/off, or compact pills. Folders open a Material 3 sheet with quick launch and inline editing; long-press menus surface native App Shortcuts first.
 - **Gentle first-run onboarding** — skippable 3-step guide (welcome + default launcher, starter favorites picker, optional Open-Meteo city), replayable from Settings → About Typeway.
 - **Standalone "Typeway Settings" app icon** — open Settings from any Android app drawer, the APK installer's Open button, Typeway search (`settings` / `ustawienia`) or the A–Z drawer.
@@ -191,7 +191,7 @@ Only features that need a permission ask for it, at the moment you enable them. 
 Yes. Apps from all available user profiles are listed with work/cloned badges, launch and shortcuts target the exact profile, and favorites/aliases/hidden-app keys remain backward compatible with older local data and backups.
 
 **What is the current version?**
-Source version **`0.9.0`** (`versionCode = 10`). The Latest Release badge at the top always reflects the newest published GitHub Release.
+Source version **`0.10.0`** (`versionCode = 11`). The Latest Release badge at the top always reflects the newest published GitHub Release.
 
 ---
 

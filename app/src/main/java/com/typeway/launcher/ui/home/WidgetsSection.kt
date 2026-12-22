@@ -58,9 +58,6 @@ import com.typeway.launcher.widget.WidgetStackHeight
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-/** Space reserved below the pager for the minimal pager indicator dots (5 dp gap + 6 dp dots). */
-val WIDGET_STACK_INDICATOR_SPACE: Dp = 11.dp
-
 /** Label string resource for a widget stack height preset. */
 fun WidgetStackHeight.labelRes(): Int = when (this) {
     WidgetStackHeight.COMPACT -> R.string.widget_stack_height_compact
@@ -69,28 +66,47 @@ fun WidgetStackHeight.labelRes(): Int = when (this) {
 }
 
 /**
- * Compact, transparent, swipeable widget stack on Home. One widget per page; no card/black
- * background, no extra vertical padding, rounded clipping and exact dp bounds pushed into the
- * hosted AppWidgetHostView so widgets size themselves to the slot.
+ * Unified, transparent, left-right swipeable Home panel. Media Player (when enabled and playing/
+ * paused) and hosted AppWidget pages share ONE HorizontalPager; there is no vertical widget list
+ * and no reserved space when no pages are available. Each page is clipped and widget pages get
+ * exact dp bounds pushed into the hosted AppWidgetHostView.
  */
 @Composable
-fun WidgetStack(
-    slots: List<WidgetSlot>,
+fun HomeWidgetStackPanel(
+    items: List<StackItem>,
     pagerHeight: Dp,
     widgetHost: LauncherWidgetHost,
     onLongPressWidget: (WidgetSlot) -> Unit,
     onInvalidSlot: (Int) -> Unit,
+    onOpenMediaPlayer: () -> Unit,
+    onNowPlayingPrevious: () -> Unit,
+    onNowPlayingToggle: () -> Unit,
+    onNowPlayingNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (slots.isEmpty() || pagerHeight <= 0.dp) return
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { slots.size })
-    LaunchedEffect(slots.size) {
-        if (slots.isEmpty()) return@LaunchedEffect
-        if (pagerState.currentPage >= slots.size) {
-            pagerState.scrollToPage(0)
+    if (items.isEmpty() || pagerHeight <= 0.dp) return
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { items.size })
+    val itemKeys = remember(items) { items.map { it.key } }
+    val previousKeys = remember { mutableStateOf(itemKeys) }
+    LaunchedEffect(itemKeys) {
+        if (items.isEmpty()) {
+            previousKeys.value = itemKeys
+            return@LaunchedEffect
         }
+        val oldKeys = previousKeys.value
+        val oldKey = oldKeys.getOrNull(pagerState.currentPage)
+        val preservedIndex = if (oldKey != null) itemKeys.indexOf(oldKey) else -1
+        val targetPage = if (preservedIndex >= 0) {
+            preservedIndex
+        } else {
+            pagerState.currentPage.coerceIn(0, items.lastIndex)
+        }
+        if (pagerState.currentPage != targetPage) {
+            pagerState.scrollToPage(targetPage)
+        }
+        previousKeys.value = itemKeys
     }
-    val showDots = slots.size >= 2
+    val showDots = items.size >= 2
     val palette = LocalHomeOverlayPalette.current
     val totalHeight = pagerHeight + if (showDots) WIDGET_STACK_INDICATOR_SPACE else 0.dp
 
@@ -107,17 +123,31 @@ fun WidgetStack(
                 .height(pagerHeight),
             pageSpacing = 12.dp,
             beyondViewportPageCount = 1,
-            key = { page -> slots[page].appWidgetId },
+            key = { page -> items[page].key },
         ) { page ->
-            val slot = slots[page]
-            key(slot.appWidgetId) {
-                WidgetSlotPage(
-                    slot = slot,
-                    widgetHost = widgetHost,
-                    onLongPress = { onLongPressWidget(slot) },
-                    onInvalidSlot = onInvalidSlot,
-                    modifier = Modifier.fillMaxSize(),
-                )
+            when (val item = items[page]) {
+                is StackItem.MediaPlayer -> {
+                    NowPlayingWidgetCard(
+                        state = item.state,
+                        onOpen = onOpenMediaPlayer,
+                        onPrevious = onNowPlayingPrevious,
+                        onTogglePlayPause = onNowPlayingToggle,
+                        onNext = onNowPlayingNext,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+
+                is StackItem.AppWidget -> {
+                    key(item.widgetId) {
+                        WidgetSlotPage(
+                            slot = item.slot,
+                            widgetHost = widgetHost,
+                            onLongPress = { onLongPressWidget(item.slot) },
+                            onInvalidSlot = onInvalidSlot,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
             }
         }
         if (showDots) {
@@ -126,7 +156,7 @@ fun WidgetStack(
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                repeat(slots.size) { index ->
+                repeat(items.size) { index ->
                     val selected = pagerState.currentPage == index
                     Box(
                         modifier = Modifier

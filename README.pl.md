@@ -47,7 +47,7 @@ Pobierz podpisany plik **`typeway-v<version>-release.apk`** z [najnowszego wydan
 - **Wsparcie Obtainium** — wklej `https://github.com/Filmowca/Typeway-Launcher` w [Obtainium](https://github.com/ImranR98/Obtainium), aby automatycznie śledzić wydania GitHub.
 - **Wydania zapasowe** — jeśli wydanie zostanie zbudowane bez sekretów podpisywania, publikowany jest zapasowy plik `-debug.apk`. Zalecane są podpisane wydania release, dzięki którym każda aktualizacja instaluje się czysto na poprzedniej wersji.
 
-> **Aktualna wersja źródeł:** `0.9.0` (`versionCode = 10`) · Android 8.0+ (`minSdk 26`) · `targetSdk 35`
+> **Aktualna wersja źródeł:** `0.10.0` (`versionCode = 11`) · Android 8.0+ (`minSdk 26`) · `targetSdk 35`
 
 ---
 
@@ -111,9 +111,9 @@ Pobierz podpisany plik **`typeway-v<version>-release.apk`** z [najnowszego wydan
 - **Bezkartowy nagłówek At a Glance** — duży zegar, zlokalizowana data, ikona pogody i temperatura w jednej linii z niezależnie klikalnymi segmentami oraz 1–2 najbliższe lokalne wydarzenia kalendarza z kolejnych 48 godzin.
 - **Typografia i wyrównanie** — kolor tekstu pulpitu (Auto dopasowujące się do jasności tapety / Jasny / Ciemny), wyrównanie nagłówka do lewej lub środka oraz cztery grubości czcionki zegara (Lekka, Zwykła, Średnia, Pogrubiona).
 - **Pogoda po Twojemu** — wbudowane **Open-Meteo** z wyszukiwaniem miasta (bez uprawnienia do lokalizacji), **MET Norway** Locationforecast 2.0 compact albo tryb samego widżetu **mi. Weather**; opcjonalna przybliżona lokalizacja; lokalny cache z odświeżaniem co 30 minut i działaniem offline.
-- **Przesuwany stos widżetów** — jeden kompaktowy, całkowicie przezroczysty stos `HorizontalPager` między At a Glance i Ulubionymi: bez czarnej karty i zbędnych marginesów, dokładne granice widżetów, subtelne kropki stron dla 2+ widżetów, zmiana kolejności/usuwanie w Ustawienia → Pulpit i widżety oraz globalna wysokość stosu (Kompaktowy 84 dp / Średni 124 dp / Duży 164 dp). Ukryty (0 dp), gdy nie dodano widżetów.
-- **Układ bez przycinania** — `BoxWithConstraints` nad paskiem wyszukiwania + IME gwarantuje, że pasek wyszukiwania, Ulubione (1 lub 2 rzędy), skompaktowane At a Glance i płynnie ograniczany stos widżetów nigdy się nie nakładają ani nie są przycinane.
-- **Subtelny pasek „Teraz odtwarzane”** — kompaktowe przyciski poprzedni / odtwarzaj-pauzuj / następny pod zegarem, korzystające z istniejącego dostępu do powiadomień i `MediaSessionManager`; dotknięcie otwiera odtwarzającą aplikację. Pasek znika płynnie przy braku aktywnej sesji i podczas pisania.
+- **Zunifikowany panel multimediów i widżetów** — jeden przezroczysty, przesuwany w lewo i w prawo `HorizontalPager` łączy dopracowaną **kartę Teraz odtwarzane w stylu Material You** z natywnymi widżetami Androida (`AppWidgetHost`) — bez pionowej listy i bez osobnego paska pod zegarem. Karta pokazuje okładkę 56 dp (bezpiecznie zmniejszoną do ~128 px), tytuł, wykonawcę, cienki pasek postępu, poprzedni/następny oraz animowany, wyrazisty przycisk odtwarzania/pauzy; dotknięcie okładki lub tytułu otwiera odtwarzającą aplikację. Strony pojawiają się tylko wtedy, gdy są potrzebne, więc panel zajmuje 0 dp, gdy nie ma multimediów ani widżetów.
+- **Niżej, bliżej aplikacji** — wybierz **Nad ulubionymi** lub **Pod ulubionymi** (domyślnie pod ulubionymi, tuż nad paskiem wyszukiwania) w **Ustawienia → Pulpit i widżety**, obok wysokości panelu (Kompaktowy 84 dp / Średni 124 dp / Duży 164 dp), zmiany kolejności/usuwania widżetów i dodawania widżetów.
+- **Układ bez przycinania** — `BoxWithConstraints` nad paskiem wyszukiwania + IME gwarantuje, że pasek wyszukiwania, Ulubione (1 lub 2 rzędy), skompaktowane At a Glance i płynnie ograniczany panel multimediów i widżetów nigdy się nie nakładają ani nie są przycinane.
 - **Poziome ulubione i foldery** — bezramkowy dock nad paskiem wyszukiwania z 1 lub 2 w pełni widocznymi rzędami (`LazyHorizontalGrid`), poziomym przewijaniem, drobnym wskaźnikiem przewijania, regulowanym rozmiarem ikon (32–56 dp), 4/5/6 kolumnami, włączanymi/wyłączanymi nazwami lub kompaktowymi pigułkami. Foldery otwierają arkusz Material 3 z szybkim uruchamianiem i edycją w miejscu; menu długiego naciśnięcia pokazuje najpierw natywne skróty aplikacji.
 - **Delikatny przewodnik pierwszego uruchomienia** — pomijalny 3-krokowy przewodnik (powitanie + domyślny launcher, wybór startowych ulubionych, opcjonalne miasto Open-Meteo), który można uruchomić ponownie z Ustawienia → O Typeway.
 - **Osobna ikona „Ustawienia Typeway”** — Ustawienia otworzysz z listy aplikacji dowolnego launchera Androida, z przycisku Otwórz instalatora APK, z wyszukiwania Typeway (`settings` / `ustawienia`) oraz z listy A–Z.
@@ -191,7 +191,7 @@ Tylko funkcje, które naprawdę ich potrzebują, proszą o nie w momencie włąc
 Tak. Aplikacje ze wszystkich dostępnych profili użytkownika są widoczne z oznaczeniami służbowymi/sklonowanymi, uruchamianie i skróty trafiają w dokładny profil, a klucze ulubionych, aliasów i ukrytych apek zachowują zgodność wsteczną ze starszymi danymi i kopiami zapasowymi.
 
 **Jaka jest aktualna wersja?**
-Wersja źródeł **`0.9.0`** (`versionCode = 10`). Odznaka najnowszego wydania na górze zawsze pokazuje najświeższe wydanie opublikowane na GitHubie.
+Wersja źródeł **`0.10.0`** (`versionCode = 11`). Odznaka najnowszego wydania na górze zawsze pokazuje najświeższe wydanie opublikowane na GitHubie.
 
 ---
 

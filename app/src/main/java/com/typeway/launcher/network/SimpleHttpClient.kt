@@ -17,7 +17,7 @@ object SimpleHttpClient {
      * Compliant User-Agent required by MET Norway's terms and also used for Open-Meteo / GitHub.
      * Keep the version in sync with `versionName` in app/build.gradle.kts.
      */
-    const val USER_AGENT = "TypewayLauncher/0.9.0 (https://github.com/Filmowca/typeway-launcher)"
+    const val USER_AGENT = "TypewayLauncher/0.10.0 (https://github.com/Filmowca/typeway-launcher)"
 
     private const val MAX_REDIRECTS = 5
     private const val BUFFER_SIZE = 64 * 1024

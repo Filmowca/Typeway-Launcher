@@ -17,12 +17,19 @@ enum class WidgetHeight(val heightDp: Int) {
     }
 }
 
-/** Global height of the swipeable widget stack on Home (compact / medium / large). */
+/** Global height of the swipeable media & widget panel on Home (compact / medium / large). */
 @Serializable
 enum class WidgetStackHeight(val heightDp: Int) {
     COMPACT(84),
     MEDIUM(124),
     LARGE(164),
+}
+
+/** Vertical placement of the unified media & widget panel relative to Favorites on Home. */
+@Serializable
+enum class WidgetStackPlacement {
+    ABOVE_FAVORITES,
+    BELOW_FAVORITES,
 }
 
 /** Persisted binding of an allocated AppWidgetHost ID to a chosen height preset. */

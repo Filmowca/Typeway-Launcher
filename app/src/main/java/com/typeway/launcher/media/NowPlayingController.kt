@@ -3,13 +3,25 @@ package com.typeway.launcher.media
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import com.typeway.launcher.service.TypewayNotificationListenerService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +30,9 @@ import kotlinx.coroutines.flow.asStateFlow
  * Lifecycle-aware "Now Playing" observer using the existing opt-in Notification Access permission
  * and [MediaSessionManager.getActiveSessions]. Never requests a new Android permission; any
  * [SecurityException] (access not granted or revoked) is handled gracefully by clearing state.
+ *
+ * Exposes a downsampled album artwork bitmap (decoded on [Dispatchers.IO], max ~128 px) and live
+ * playback progress while playing, in addition to the existing title/artist/state metadata.
  */
 class NowPlayingController(context: Context) {
 
@@ -26,6 +41,7 @@ class NowPlayingController(context: Context) {
         appContext.getSystemService(MediaSessionManager::class.java)
     private val listenerComponent = ComponentName(appContext, TypewayNotificationListenerService::class.java)
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val _state = MutableStateFlow<NowPlayingState?>(null)
     val state: StateFlow<NowPlayingState?> = _state.asStateFlow()
@@ -33,6 +49,17 @@ class NowPlayingController(context: Context) {
     private var started = false
     private var listenerRegistered = false
     private var activeController: MediaController? = null
+
+    private var artworkJob: Job? = null
+    private var progressJob: Job? = null
+    private var artworkKey: String? = null
+    private var cachedArtwork: ImageBitmap? = null
+    private var artworkGeneration = 0
+
+    private var basePositionMs = 0L
+    private var lastPositionUpdateTimeMs = 0L
+    private var playbackSpeed = 1f
+    private var durationMs = 0L
 
     private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { controllers ->
         onSessionsChanged(controllers)
@@ -234,20 +261,24 @@ class NowPlayingController(context: Context) {
     private fun updateFromActiveController() {
         val controller = activeController
         if (controller == null) {
+            clearPlaybackJobs()
             _state.value = null
             return
         }
         val metadata = runCatching { controller.metadata }.getOrNull()
         val title = metadataTitle(metadata)
         if (title.isBlank()) {
+            clearPlaybackJobs()
             _state.value = null
             return
         }
-        val playbackStatus = runCatching { controller.playbackState?.state }.getOrNull()
+        val playbackState = runCatching { controller.playbackState }.getOrNull()
+        val playbackStatus = playbackState?.state
         if (playbackStatus == PlaybackState.STATE_STOPPED ||
             playbackStatus == PlaybackState.STATE_NONE ||
             playbackStatus == PlaybackState.STATE_ERROR
         ) {
+            clearPlaybackJobs()
             _state.value = null
             return
         }
@@ -259,12 +290,111 @@ class NowPlayingController(context: Context) {
             .ifEmpty { metadataString(metadata, MediaMetadata.METADATA_KEY_ALBUM_ARTIST) }
             .ifEmpty { metadataString(metadata, MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE) }
         val artist = NowPlayingFormat.displayArtist(rawArtist, appLabel)
+        val isPlaying = playbackStatus == PlaybackState.STATE_PLAYING
+
+        durationMs = metadataLong(metadata, MediaMetadata.METADATA_KEY_DURATION).coerceAtLeast(0L)
+        basePositionMs = (playbackState?.position ?: 0L).coerceAtLeast(0L)
+        val nowElapsed = SystemClock.elapsedRealtime()
+        val updateTime = playbackState?.lastPositionUpdateTime?.takeIf { it > 0L } ?: nowElapsed
+        lastPositionUpdateTimeMs = updateTime
+        playbackSpeed = playbackState?.playbackSpeed?.takeIf { it.isFinite() && it > 0f } ?: 1f
+        val positionMs = if (isPlaying) {
+            NowPlayingFormat.advancePosition(
+                playbackPositionMs = basePositionMs,
+                lastPositionUpdateTimeMs = updateTime,
+                playbackSpeed = playbackSpeed,
+                nowElapsedRealtimeMs = nowElapsed,
+                durationMs = durationMs,
+            )
+        } else {
+            NowPlayingFormat.clampPosition(basePositionMs, durationMs)
+        }
+
+        val metadataArtworkKey = buildString {
+            append(title)
+            append('|')
+            append(artist)
+            append('|')
+            append(metadataString(metadata, MediaMetadata.METADATA_KEY_ALBUM))
+            append('|')
+            append(durationMs)
+        }
+        val albumArt: ImageBitmap?
+        if (metadataArtworkKey == artworkKey) {
+            albumArt = cachedArtwork
+        } else {
+            artworkGeneration += 1
+            artworkJob?.cancel()
+            artworkJob = null
+            artworkKey = metadataArtworkKey
+            cachedArtwork = null
+            albumArt = null
+            val artSource = metadataBitmap(metadata)
+            if (artSource != null) {
+                val generation = artworkGeneration
+                val sessionToken = controller.sessionToken
+                artworkJob = scope.launch {
+                    val scaled = decodeScaledArtwork(artSource)
+                    if (generation == artworkGeneration &&
+                        activeController?.sessionToken == sessionToken &&
+                        scaled != null
+                    ) {
+                        cachedArtwork = scaled
+                        _state.value = _state.value?.copy(albumArt = scaled)
+                    }
+                }
+            }
+        }
+
         _state.value = NowPlayingState(
             title = title,
             artist = artist,
             sourcePackage = sourcePackage,
-            isPlaying = playbackStatus == PlaybackState.STATE_PLAYING,
+            isPlaying = isPlaying,
+            albumArt = albumArt,
+            appLabel = appLabel,
+            positionMs = positionMs,
+            durationMs = durationMs,
         )
+        updateProgressTicker(controller, isPlaying)
+    }
+
+    private fun updateProgressTicker(controller: MediaController, isPlaying: Boolean) {
+        progressJob?.cancel()
+        progressJob = null
+        if (!isPlaying) return
+        val sessionToken = controller.sessionToken
+        progressJob = scope.launch {
+            while (isActive) {
+                delay(PROGRESS_TICK_MS)
+                val current = _state.value ?: break
+                if (activeController?.sessionToken != sessionToken) break
+                val position = NowPlayingFormat.advancePosition(
+                    playbackPositionMs = basePositionMs,
+                    lastPositionUpdateTimeMs = lastPositionUpdateTimeMs,
+                    playbackSpeed = playbackSpeed,
+                    nowElapsedRealtimeMs = SystemClock.elapsedRealtime(),
+                    durationMs = durationMs,
+                )
+                if (position != current.positionMs) {
+                    _state.value = current.copy(positionMs = position)
+                }
+            }
+        }
+    }
+
+    private fun clearPlaybackJobs() {
+        artworkJob?.cancel()
+        artworkJob = null
+        progressJob?.cancel()
+        progressJob = null
+        artworkGeneration += 1
+        artworkKey = null
+        cachedArtwork = null
+        basePositionMs = 0L
+        lastPositionUpdateTimeMs = 0L
+        playbackSpeed = 1f
+        durationMs = 0L
     }
 
     private fun metadataTitle(metadata: MediaMetadata?): String {
@@ -278,16 +408,60 @@ class NowPlayingController(context: Context) {
     private fun metadataString(metadata: MediaMetadata?, key: String): String =
         NowPlayingFormat.clean(runCatching { metadata?.getString(key) }.getOrNull())
 
+    private fun metadataLong(metadata: MediaMetadata?, key: String): Long =
+        runCatching { metadata?.getLong(key) }.getOrNull() ?: 0L
+
+    private fun metadataBitmap(metadata: MediaMetadata?): Bitmap? {
+        if (metadata == null) return null
+        for (key in ARTWORK_KEYS) {
+            val bitmap = runCatching { metadata.getBitmap(key) }.getOrNull() ?: continue
+            if (!bitmap.isRecycled && bitmap.width > 0 && bitmap.height > 0) return bitmap
+        }
+        return null
+    }
+
+    /** Decodes and downsizes artwork on [Dispatchers.IO]; only the small result is retained. */
+    private suspend fun decodeScaledArtwork(source: Bitmap?): ImageBitmap? = withContext(Dispatchers.IO) {
+        if (source == null) return@withContext null
+        runCatching {
+            if (source.isRecycled) return@runCatching null
+            val (targetWidth, targetHeight) = NowPlayingFormat.scaledArtworkSize(
+                width = source.width,
+                height = source.height,
+                maxDimensionPx = NowPlayingFormat.MAX_ARTWORK_DIMENSION_PX,
+            ) ?: return@runCatching null
+            val resized = if (targetWidth == source.width && targetHeight == source.height) {
+                // Copy small artwork too so we never hold onto the media session's bitmap.
+                runCatching { source.copy(Bitmap.Config.ARGB_8888, false) }.getOrNull()
+            } else {
+                runCatching {
+                    Bitmap.createScaledBitmap(source, targetWidth, targetHeight, true)
+                }.getOrNull()
+            }
+            resized?.asImageBitmap()
+        }.getOrNull()
+    }
+
     private fun resolveAppLabel(packageName: String): String = runCatching {
         val info = appContext.packageManager.getApplicationInfo(packageName, 0)
         appContext.packageManager.getApplicationLabel(info)?.toString()?.trim()
     }.getOrNull()?.takeIf { it.isNotEmpty() } ?: packageName
 
     private fun detachActiveController() {
+        clearPlaybackJobs()
         val controller = activeController
         activeController = null
         if (controller != null) {
             runCatching { controller.unregisterCallback(controllerCallback) }
         }
+    }
+
+    private companion object {
+        const val PROGRESS_TICK_MS = 500L
+        val ARTWORK_KEYS = listOf(
+            MediaMetadata.METADATA_KEY_ALBUM_ART,
+            MediaMetadata.METADATA_KEY_ART,
+            MediaMetadata.METADATA_KEY_DISPLAY_ICON,
+        )
     }
 }

@@ -73,7 +73,7 @@ class SettingsNavigationTest {
     }
 
     @Test
-    fun `home layout summary joins favorites rows and widget stack height`() {
+    fun `home layout summary joins favorites rows, panel height and placement`() {
         assertEquals(
             "1 rząd ulubionych • Kompaktowy stos",
             SettingsSummaryFormatter.homeLayout("1 rząd ulubionych", "Kompaktowy stos"),
@@ -81,6 +81,22 @@ class SettingsNavigationTest {
         assertEquals(
             "2 rows of favorites • Large stack",
             SettingsSummaryFormatter.homeLayout("2 rows of favorites", "Large stack"),
+        )
+        assertEquals(
+            "2 rows of favorites • Large panel • Below Favorites",
+            SettingsSummaryFormatter.homeLayout(
+                "2 rows of favorites",
+                "Large panel",
+                "Below Favorites",
+            ),
+        )
+        assertEquals(
+            "1 rząd ulubionych • Kompaktowy panel • Nad ulubionymi",
+            SettingsSummaryFormatter.homeLayout(
+                "1 rząd ulubionych",
+                "Kompaktowy panel",
+                "Nad ulubionymi",
+            ),
         )
     }
 
@@ -99,7 +115,7 @@ class SettingsNavigationTest {
             "Home: reset & keyboard • Gestures ON",
             SettingsSummaryFormatter.gestures("Home: reset & keyboard", "Gestures ON"),
         )
-        assertEquals("Version 0.9.0", SettingsSummaryFormatter.backupAndUpdates("Version 0.9.0"))
+        assertEquals("Version 0.10.0", SettingsSummaryFormatter.backupAndUpdates("Version 0.10.0"))
         assertEquals(
             "Free for Personal Use — All Rights Reserved",
             SettingsSummaryFormatter.about("Free for Personal Use — All Rights Reserved"),

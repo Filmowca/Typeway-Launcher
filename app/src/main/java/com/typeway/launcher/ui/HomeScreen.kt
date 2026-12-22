@@ -163,8 +163,10 @@ import com.typeway.launcher.ui.home.SystemActionResultRow
 import com.typeway.launcher.ui.home.TextInputDialog
 import com.typeway.launcher.ui.home.WIDGET_STACK_INDICATOR_SPACE
 import com.typeway.launcher.ui.home.WeatherWidgetOnlyPrompt
+import com.typeway.launcher.ui.home.HomeStackPlanner
+import com.typeway.launcher.ui.home.HomeWidgetStackPanel
 import com.typeway.launcher.ui.home.WidgetOptionsSheet
-import com.typeway.launcher.ui.home.WidgetStack
+import com.typeway.launcher.ui.home.computeHomeStackLayout
 import com.typeway.launcher.ui.home.computeFavoritesLayoutMetrics
 import com.typeway.launcher.ui.settings.SettingsCategory
 import com.typeway.launcher.ui.system.KeyboardUtils
@@ -174,6 +176,7 @@ import com.typeway.launcher.ui.theme.rememberHomeOverlayPalette
 import com.typeway.launcher.weather.WeatherError
 import com.typeway.launcher.weather.WeatherMode
 import com.typeway.launcher.weather.WeatherSnapshot
+import com.typeway.launcher.widget.WidgetStackPlacement
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -763,7 +766,6 @@ fun HomeScreen(
     val isSearching = query.isNotBlank()
     val showTopArea = !isSearching && (
         settings.showAtAGlance ||
-            settings.widgets.isNotEmpty() ||
             settings.weatherMode == WeatherMode.WIDGET_ONLY
         )
 
@@ -874,30 +876,41 @@ fun HomeScreen(
                     0.dp
                 }
 
-                // Height-aware layout: search bar + favorites are always fully rendered; the widget
-                // stack is clamped to the remaining space so nothing is ever clipped or overlapped.
-                val compactTop = imeVisible ||
-                    (maxHeight - searchBarHeightDp - favoritesZoneHeight) < 250.dp
-                val topPadding = if (compactTop) 6.dp else 14.dp
-                val topBottomPadding = if (compactTop) 2.dp else 4.dp
-                val stackSlots = settings.widgets
-                val stackIndicatorSpace = if (stackSlots.size >= 2) WIDGET_STACK_INDICATOR_SPACE else 0.dp
-                val maxTopBudget = (maxHeight - searchBarHeightDp - favoritesZoneHeight).coerceAtLeast(0.dp)
-                val stackGap = if (stackSlots.isNotEmpty() && effectiveHeaderHeight > 0.dp) 8.dp else 0.dp
-                val remainingForStack = (
-                    maxTopBudget - topPadding - topBottomPadding - effectiveHeaderHeight - stackGap
-                    ).coerceAtLeast(0.dp)
-                val desiredStackTotal = settings.widgetStackHeight.heightDp.dp + stackIndicatorSpace
-                val availableStackTotal = minOf(desiredStackTotal, remainingForStack)
-                val minStackVisibleTotal = 44.dp + stackIndicatorSpace
-                val showWidgetStack = stackSlots.isNotEmpty() &&
-                    remainingForStack > 0.dp &&
-                    availableStackTotal >= minStackVisibleTotal
-                val stackPagerHeight = if (showWidgetStack) {
-                    (availableStackTotal - stackIndicatorSpace).coerceAtLeast(0.dp)
+                // Unified left-right Home panel: Now Playing + native widgets share one pager.
+                // Its items never reserve space when empty, and its height clamps safely inside the
+                // remaining middle budget so Favorites and the search bar are never pushed out.
+                val homeStackItems = remember(nowPlaying, settings.nowPlayingEnabled, settings.widgets) {
+                    HomeStackPlanner.plan(
+                        nowPlaying = nowPlaying,
+                        nowPlayingEnabled = settings.nowPlayingEnabled,
+                        widgetSlots = settings.widgets,
+                    )
+                }
+                val desiredStackIndicatorSpace =
+                    if (homeStackItems.size >= 2) WIDGET_STACK_INDICATOR_SPACE else 0.dp
+                val desiredPanelTotal = if (homeStackItems.isNotEmpty()) {
+                    settings.widgetStackHeight.heightDp.dp + desiredStackIndicatorSpace
                 } else {
                     0.dp
                 }
+                val compactTop = imeVisible ||
+                    (maxHeight - searchBarHeightDp - favoritesZoneHeight - desiredPanelTotal) < 250.dp
+                val topPadding = if (compactTop) 6.dp else 14.dp
+                val topBottomPadding = if (compactTop) 2.dp else 4.dp
+                val headerTotalHeight = if (showTopArea) {
+                    topPadding + effectiveHeaderHeight + topBottomPadding
+                } else {
+                    0.dp
+                }
+                val middleBudget = (maxHeight - searchBarHeightDp - headerTotalHeight).coerceAtLeast(0.dp)
+                val panelGap = if (favoritesZoneHeight > 0.dp && homeStackItems.isNotEmpty()) 8.dp else 0.dp
+                val panelBudget = (middleBudget - favoritesZoneHeight - panelGap).coerceAtLeast(0.dp)
+                val stackLayout = computeHomeStackLayout(
+                    itemCount = homeStackItems.size,
+                    desiredHeight = settings.widgetStackHeight.heightDp.dp,
+                    availableHeight = panelBudget,
+                    indicatorSpace = WIDGET_STACK_INDICATOR_SPACE,
+                )
 
                 Column(modifier = Modifier.fillMaxSize()) {
                     AnimatedVisibility(
@@ -932,11 +945,6 @@ fun HomeScreen(
                                             onWeatherClick = viewModel::openWeatherApp,
                                             onWeatherRefresh = viewModel::refreshWeatherNow,
                                             onWeatherSettingsClick = openSettingsAction,
-                                            nowPlaying = if (settings.nowPlayingEnabled) nowPlaying else null,
-                                            onNowPlayingOpen = viewModel::openNowPlayingPlayer,
-                                            onNowPlayingPrevious = viewModel::nowPlayingPrevious,
-                                            onNowPlayingToggle = viewModel::nowPlayingToggle,
-                                            onNowPlayingNext = viewModel::nowPlayingNext,
                                             compact = compactTop,
                                         )
                                     }
@@ -947,21 +955,6 @@ fun HomeScreen(
                                         )
                                     }
                                 }
-                            }
-                            if (showWidgetStack) {
-                                if (hasHeaderContent) {
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                }
-                                WidgetStack(
-                                    slots = stackSlots,
-                                    pagerHeight = stackPagerHeight,
-                                    widgetHost = viewModel.widgetHost,
-                                    onLongPressWidget = { slot ->
-                                        prepareOverlay()
-                                        widgetOptionsId = slot.appWidgetId
-                                    },
-                                    onInvalidSlot = { invalidId -> viewModel.removeWidgetSlot(invalidId) },
-                                )
                             }
                         }
                     }
@@ -1011,29 +1004,85 @@ fun HomeScreen(
                                 onOpenFile = viewModel::openIndexedFile,
                             )
                         } else {
-                            FavoritesIdleZone(
-                                items = resolvedFavorites,
-                                displayMode = settings.favoritesDisplayMode,
-                                iconSize = settings.favoriteIconSizeDp.dp,
-                                columns = settings.favoriteColumns,
-                                rowCount = favoritesRows,
-                                showLabels = settings.showFavoriteLabels,
-                                resetTick = homeResetTick,
-                                onLaunchApp = { app -> viewModel.launchApp(app) },
-                                onOpenFolder = { folderItem ->
-                                    typewayHaptics.contextClick()
-                                    prepareOverlay()
-                                    folderSheetRequest = FolderSheetRequest(folderItem.folder.id, startEditing = false)
-                                },
-                                onLongPressApp = { appItem ->
-                                    prepareOverlay()
-                                    favoriteMenuTarget = FavoriteMenuTarget(appItem.itemId)
-                                },
-                                onLongPressFolder = { folderItem ->
-                                    prepareOverlay()
-                                    favoriteMenuTarget = FavoriteMenuTarget(folderItem.itemId)
-                                },
-                            )
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.Bottom,
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                val favoritesModifier = if (favoritesZoneHeight > 0.dp) {
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(favoritesZoneHeight)
+                                } else {
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f)
+                                }
+                                val renderFavorites: @Composable () -> Unit = {
+                                    FavoritesIdleZone(
+                                        items = resolvedFavorites,
+                                        displayMode = settings.favoritesDisplayMode,
+                                        iconSize = settings.favoriteIconSizeDp.dp,
+                                        columns = settings.favoriteColumns,
+                                        rowCount = favoritesRows,
+                                        showLabels = settings.showFavoriteLabels,
+                                        resetTick = homeResetTick,
+                                        onLaunchApp = { app -> viewModel.launchApp(app) },
+                                        onOpenFolder = { folderItem ->
+                                            typewayHaptics.contextClick()
+                                            prepareOverlay()
+                                            folderSheetRequest = FolderSheetRequest(folderItem.folder.id, startEditing = false)
+                                        },
+                                        onLongPressApp = { appItem ->
+                                            prepareOverlay()
+                                            favoriteMenuTarget = FavoriteMenuTarget(appItem.itemId)
+                                        },
+                                        onLongPressFolder = { folderItem ->
+                                            prepareOverlay()
+                                            favoriteMenuTarget = FavoriteMenuTarget(folderItem.itemId)
+                                        },
+                                        modifier = favoritesModifier,
+                                    )
+                                }
+                                val renderPanel: @Composable () -> Unit = {
+                                    HomeWidgetStackPanel(
+                                        items = homeStackItems,
+                                        pagerHeight = stackLayout.pagerHeight,
+                                        widgetHost = viewModel.widgetHost,
+                                        onLongPressWidget = { slot ->
+                                            prepareOverlay()
+                                            widgetOptionsId = slot.appWidgetId
+                                        },
+                                        onInvalidSlot = { invalidId -> viewModel.removeWidgetSlot(invalidId) },
+                                        onOpenMediaPlayer = viewModel::openNowPlayingPlayer,
+                                        onNowPlayingPrevious = viewModel::nowPlayingPrevious,
+                                        onNowPlayingToggle = viewModel::nowPlayingToggle,
+                                        onNowPlayingNext = viewModel::nowPlayingNext,
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                    )
+                                }
+                                when (settings.widgetStackPlacement) {
+                                    WidgetStackPlacement.ABOVE_FAVORITES -> {
+                                        if (stackLayout.visible) {
+                                            renderPanel()
+                                            if (favoritesZoneHeight > 0.dp) {
+                                                Spacer(modifier = Modifier.height(8.dp))
+                                            }
+                                        }
+                                        renderFavorites()
+                                    }
+
+                                    WidgetStackPlacement.BELOW_FAVORITES -> {
+                                        renderFavorites()
+                                        if (stackLayout.visible) {
+                                            if (favoritesZoneHeight > 0.dp) {
+                                                Spacer(modifier = Modifier.height(8.dp))
+                                            }
+                                            renderPanel()
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
 

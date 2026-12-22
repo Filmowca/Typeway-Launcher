@@ -57,8 +57,11 @@ object SettingsSummaryFormatter {
     fun appearance(paletteLabel: String, themeLabel: String, amoledBlack: Boolean): String =
         join(paletteLabel, if (amoledBlack) "$themeLabel (AMOLED)" else themeLabel)
 
-    fun homeLayout(favoritesRowsLabel: String, widgetStackHeightLabel: String): String =
-        join(favoritesRowsLabel, widgetStackHeightLabel)
+    fun homeLayout(
+        favoritesRowsLabel: String,
+        widgetStackHeightLabel: String,
+        placementLabel: String? = null,
+    ): String = join(favoritesRowsLabel, widgetStackHeightLabel, placementLabel)
 
     fun searchAndKeyboard(webEngineLabel: String, activeSourcesLabel: String? = null): String =
         join(webEngineLabel, activeSourcesLabel)

@@ -36,7 +36,7 @@
 
     <!-- Ekran główny i ulubione -->
     <string name="settings_show_at_a_glance_title">Pokazuj At a Glance</string>
-    <string name="settings_show_at_a_glance_summary">Zegar, lokalne wydarzenia z kalendarza i pogoda na górze ekranu głównego. Wyłącz, aby zastąpić ten obszar widżetami.</string>
+    <string name="settings_show_at_a_glance_summary">Zegar, lokalne wydarzenia z kalendarza i pogoda na górze ekranu głównego. Wyłącz, aby zastąpić ten obszar panelem multimediów i widżetów.</string>
     <string name="settings_favorites_style_title">Wygląd ulubionych</string>
     <string name="settings_favorites_style_summary">Wybierz, jak przypięte aplikacje i foldery mają wyglądać w strefie kciuka.</string>
     <string name="favorites_style_icons">Ikony i etykiety</string>
@@ -184,19 +184,19 @@
     <string name="app_picker_default">Domyślny systemowy</string>
 
     <!-- Widżety -->
-    <string name="settings_widgets_title">Widżety</string>
-    <string name="settings_widgets_summary">Hostuj natywne widżety Androida, np. mi. Weather lub Google Calendar, w przesuwanym stosie na ekranie głównym.</string>
+    <string name="settings_widgets_title">Panel multimediów i widżetów</string>
+    <string name="settings_widgets_summary">Zunifikowany, przesuwany w lewo i w prawo panel pulpitu dla karty Teraz odtwarzane oraz natywnych widżetów Androida, takich jak mi. Weather czy Kalendarz Google.</string>
     <string name="settings_widgets_empty">Nie dodano jeszcze widżetów. Dotknij „Dodaj widżet”, aby wybrać.</string>
     <string name="settings_add_widget">Dodaj widżet</string>
     <string name="widget_unknown_label">Widżet #%1$d</string>
     <string name="widget_remove">Usuń</string>
-    <string name="settings_widget_stack_height_title">Wysokość stosu widżetów</string>
-    <string name="settings_widget_stack_height_summary">Wysokość przesuwanego stosu widżetów na pulpicie. Kompaktowy 84 dp, Średni 124 dp, Duży 164 dp.</string>
+    <string name="settings_widget_stack_height_title">Wysokość panelu</string>
+    <string name="settings_widget_stack_height_summary">Wysokość zunifikowanego panelu multimediów i widżetów na pulpicie. Kompaktowy 84 dp, Średni 124 dp, Duży 164 dp.</string>
     <string name="widget_stack_height_compact">Kompaktowy</string>
     <string name="widget_stack_height_medium">Średni</string>
     <string name="widget_stack_height_large">Duży</string>
     <string name="widget_options_title">Opcje widżetu</string>
-    <string name="widget_home_hint">Przesuń w lewo lub w prawo na pulpicie, aby zmieniać widżety. Przytrzymaj widżet, aby go usunąć.</string>
+    <string name="widget_home_hint">Przesuwaj w lewo lub w prawo na pulpicie, aby przełączać między odtwarzaczem a widżetami. Przytrzymaj widżet, aby go usunąć.</string>
     <string name="widget_picker_title">Dodaj widżet</string>
     <string name="widget_picker_refresh">Odśwież listę widżetów</string>
     <string name="widget_picker_filter_hint">Filtruj widżety (np. mi. Weather, kalendarz)</string>
@@ -374,14 +374,14 @@
     <string name="support_link_failed">Brak aplikacji przeglądarki do otwarcia tego linku.</string>
 
     <!-- Teraz odtwarzane -->
-    <string name="settings_now_playing_title">Pokazuj „Teraz odtwarzane”</string>
-    <string name="settings_now_playing_summary">Kompaktowe przyciski poprzedni / odtwarzaj-pauzuj / następny pod zegarem, gdy multimedia są odtwarzane lub wstrzymane. Korzysta z istniejącego dostępu do powiadomień i nie wysyła nic poza urządzenie.</string>
+    <string name="settings_now_playing_title">Pokazuj kartę odtwarzacza</string>
+    <string name="settings_now_playing_summary">Dodaje materiałową kartę Teraz odtwarzane do przesuwanego panelu pulpitu, gdy multimedia są odtwarzane lub wstrzymane. Korzysta z istniejącego dostępu do powiadomień i nie wysyła nic poza urządzenie.</string>
     <string name="now_playing_previous">Poprzedni utwór</string>
     <string name="now_playing_next">Następny utwór</string>
     <string name="now_playing_play">Odtwarzaj</string>
     <string name="now_playing_pause">Wstrzymaj</string>
     <string name="now_playing_permission_title">Potrzebny dostęp do powiadomień</string>
-    <string name="now_playing_privacy_note">Teraz odtwarzane odczytuje lokalnie tylko tytuł, wykonawcę i stan odtwarzania aktywnej sesji multimedialnej przez dostęp do powiadomień. Typeway nie odczytuje ani nie zapisuje Twoich powiadomień, a nic nie opuszcza urządzenia.</string>
+    <string name="now_playing_privacy_note">Teraz odtwarzane odczytuje lokalnie tylko tytuł, wykonawcę, okładkę albumu, nazwę aplikacji, stan odtwarzania i postęp aktywnej sesji multimedialnej przez dostęp do powiadomień. Typeway nie odczytuje ani nie zapisuje Twoich powiadomień, a nic nie opuszcza urządzenia.</string>
     <string name="now_playing_open_settings">Otwórz dostęp do powiadomień</string>
 
     <!-- Paczka ikon -->
@@ -554,9 +554,9 @@
 
     <string name="settings_summary_favorites_rows_one">1 rząd ulubionych</string>
     <string name="settings_summary_favorites_rows_two">2 rzędy ulubionych</string>
-    <string name="settings_summary_widget_stack_compact">Kompaktowy stos</string>
-    <string name="settings_summary_widget_stack_medium">Średni stos</string>
-    <string name="settings_summary_widget_stack_large">Duży stos</string>
+    <string name="settings_summary_widget_stack_compact">Kompaktowy panel</string>
+    <string name="settings_summary_widget_stack_medium">Średni panel</string>
+    <string name="settings_summary_widget_stack_large">Duży panel</string>
     <string name="settings_summary_sources_contacts">Kontakty</string>
     <string name="settings_summary_sources_files">Pliki lokalne</string>
     <string name="settings_summary_sources_contacts_files">Kontakty i pliki</string>
@@ -576,7 +576,7 @@
     <string name="settings_section_theme_display">Motyw i ekran</string>
     <string name="settings_section_icons">Paczki ikon i ikony tematyczne</string>
     <string name="settings_section_home_layout">At a Glance i pulpit</string>
-    <string name="settings_section_widget_stack">Stos widżetów</string>
+    <string name="settings_section_widget_stack">Panel multimediów i widżetów</string>
     <string name="settings_section_typing_results">Pisanie i wyniki</string>
     <string name="settings_section_web_search">Wyszukiwanie w sieci</string>
     <string name="settings_section_search_sources">Kontakty i pliki lokalne</string>
@@ -615,4 +615,11 @@
     <string name="about_version_details">Wersja %1$s (versionCode %2$d)</string>
     <string name="about_github_title">Repozytorium GitHub</string>
     <string name="about_github_summary">Kod źródłowy, wydania i zgłaszanie problemów</string>
+
+    <!-- Milestone 10: zunifikowany panel multimediów i widżetów, położenie oraz karta multimedialna Material You -->
+    <string name="settings_widget_stack_placement_title">Położenie panelu</string>
+    <string name="settings_widget_stack_placement_summary">Umieść zunifikowany panel multimediów i widżetów nad ulubionymi albo niżej — bezpośrednio pod ulubionymi, bliżej paska wyszukiwania.</string>
+    <string name="widget_placement_above_favorites">Nad ulubionymi</string>
+    <string name="widget_placement_below_favorites">Pod ulubionymi</string>
+    <string name="now_playing_open_player">Otwórz odtwarzacz</string>
 </resources>

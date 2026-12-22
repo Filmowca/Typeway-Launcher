@@ -69,6 +69,7 @@ import com.typeway.launcher.ui.home.labelRes
 import com.typeway.launcher.update.UpdateInstallState
 import com.typeway.launcher.update.UpdateState
 import com.typeway.launcher.widget.WidgetStackHeight
+import com.typeway.launcher.widget.WidgetStackPlacement
 import kotlin.math.roundToInt
 
 /** Banner shown only when Typeway is not currently the default home app. */
@@ -110,6 +111,12 @@ fun DefaultLauncherBanner(modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/** Label for the unified Home panel placement setting. */
+internal fun widgetPlacementLabelRes(placement: WidgetStackPlacement): Int = when (placement) {
+    WidgetStackPlacement.ABOVE_FAVORITES -> R.string.widget_placement_above_favorites
+    WidgetStackPlacement.BELOW_FAVORITES -> R.string.widget_placement_below_favorites
 }
 
 /** Home Screen, At a Glance, Now Playing, wallpaper dim and Favorites controls. */
@@ -345,6 +352,18 @@ fun WidgetsSettingsCard(
 
         SettingsDivider()
 
+        SettingsChoiceSetting(
+            title = stringResource(R.string.settings_widget_stack_placement_title),
+            description = stringResource(R.string.settings_widget_stack_placement_summary),
+            options = WidgetStackPlacement.entries,
+            selected = settings.widgetStackPlacement,
+            onSelect = viewModel::setWidgetStackPlacement,
+            columns = 2,
+            label = { stringResource(widgetPlacementLabelRes(it)) },
+        )
+
+        SettingsDivider()
+
         if (settings.widgets.isEmpty()) {
             Text(
                 text = stringResource(R.string.settings_widgets_empty),
@@ -541,7 +560,7 @@ fun ClockSettingsSection(
 /** Installed app versionName with a defensive fallback matching the current milestone. */
 fun installedAppVersionName(context: Context): String = runCatching {
     context.packageManager.getPackageInfo(context.packageName, 0).versionName
-}.getOrNull()?.takeIf { it.isNotBlank() } ?: "0.9.0"
+}.getOrNull()?.takeIf { it.isNotBlank() } ?: "0.10.0"
 
 /** Installed app versionCode (API 28+ longVersionCode, legacy fallback). */
 @Suppress("DEPRECATION")
@@ -552,7 +571,7 @@ fun installedAppVersionCode(context: Context): Int = runCatching {
     } else {
         info.versionCode
     }
-}.getOrDefault(10)
+}.getOrDefault(11)
 
 /** Manual GitHub release updater (checks only when the user taps the button). */
 @Composable

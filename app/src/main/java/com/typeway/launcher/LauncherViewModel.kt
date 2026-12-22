@@ -92,6 +92,7 @@ import com.typeway.launcher.widget.WidgetCatalog
 import com.typeway.launcher.widget.WidgetHeight
 import com.typeway.launcher.widget.WidgetProviderEntry
 import com.typeway.launcher.widget.WidgetStackHeight
+import com.typeway.launcher.widget.WidgetStackPlacement
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -755,6 +756,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setWidgetStackHeight(height: WidgetStackHeight) {
         viewModelScope.launch { settingsRepository.setWidgetStackHeight(height) }
+    }
+
+    fun setWidgetStackPlacement(placement: WidgetStackPlacement) {
+        viewModelScope.launch { settingsRepository.setWidgetStackPlacement(placement) }
     }
 
     fun setShowFavoriteLabels(show: Boolean) {
@@ -1821,7 +1826,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         const val AUTO_LAUNCH_DEBOUNCE_MS = 320L
         const val LAUNCH_GUARD_MS = 1_200L
         const val WEATHER_CACHE_TTL_MS = 30L * 60L * 1000L
-        const val FALLBACK_VERSION_NAME = "0.9.0"
+        const val FALLBACK_VERSION_NAME = "0.10.0"
         const val CONTACT_RESULT_LIMIT = 4
         const val FILE_RESULT_LIMIT = 5
         const val TOP_STRIP_LIMIT = 5
