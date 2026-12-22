@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Typeway</string>
+
+    <!-- Home / search -->
+    <string name="search_hint">Search apps</string>
+    <string name="clear_search">Clear search</string>
+    <string name="idle_hint">Start typing to find an app</string>
+    <string name="no_results">No apps match “%1$s”</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="back">Back</string>
+    <string name="settings_section_keyboard">Keyboard &amp; search</string>
+    <string name="settings_allow_hiding_keyboard_title">Allow hiding keyboard</string>
+    <string name="settings_allow_hiding_keyboard_summary">Back gesture or swipe down hides the keyboard. Tap the search bar to bring it back.</string>
+    <string name="settings_auto_launch_title">Auto-launch single match</string>
+    <string name="settings_auto_launch_summary">Open the app automatically when only one result matches your search.</string>
+
+    <!-- About &amp; Support -->
+    <string name="about_and_support">About &amp; Support</string>
+    <string name="about_foss_title">100% Free &amp; Open Source</string>
+    <string name="about_foss_message">Typeway is free and open source forever. No ads, no trackers, no analytics, and no paid tiers. Your data stays on your device.</string>
+    <string name="support_the_project">Support the project</string>
+    <!-- Placeholder support link. Replace with the official project support page when available. -->
+    <string name="support_url" translatable="false">https://github.com/sponsors</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Typeway</string>
+
+    <!-- Ekran główny / wyszukiwanie -->
+    <string name="search_hint">Szukaj aplikacji</string>
+    <string name="clear_search">Wyczyść wyszukiwanie</string>
+    <string name="idle_hint">Zacznij pisać, aby znaleźć aplikację</string>
+    <string name="no_results">Brak aplikacji pasujących do „%1$s”</string>
+
+    <!-- Ustawienia -->
+    <string name="settings_title">Ustawienia</string>
+    <string name="back">Wstecz</string>
+    <string name="settings_section_keyboard">Klawiatura i wyszukiwanie</string>
+    <string name="settings_allow_hiding_keyboard_title">Pozwól chować klawiaturę</string>
+    <string name="settings_allow_hiding_keyboard_summary">Gest wstecz lub przesunięcie w dół chowa klawiaturę. Dotknij paska wyszukiwania, aby ją przywrócić.</string>
+    <string name="settings_auto_launch_title">Automatyczne uruchamianie jedynego wyniku</string>
+    <string name="settings_auto_launch_summary">Automatycznie otwieraj aplikację, gdy wyszukiwaniu odpowiada tylko jeden wynik.</string>
+
+    <!-- O aplikacji i wsparcie -->
+    <string name="about_and_support">O aplikacji i wsparcie</string>
+    <string name="about_foss_title">W 100% darmowy i otwarty</string>
+    <string name="about_foss_message">Typeway jest darmowy i otwarty na zawsze. Bez reklam, trackerów, analityki i płatnych planów. Twoje dane pozostają na Twoim urządzeniu.</string>
+    <string name="support_the_project">Wesprzyj projekt</string>
+</resources>
