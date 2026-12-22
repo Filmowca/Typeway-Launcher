@@ -34,6 +34,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,6 +61,7 @@ import com.typeway.launcher.data.FavoritesDisplayMode
 import com.typeway.launcher.data.UserSettings
 import com.typeway.launcher.ui.home.WidgetHeightControl
 import com.typeway.launcher.update.UpdateState
+import kotlin.math.roundToInt
 
 private fun isTypewayDefaultLauncher(context: Context): Boolean {
     val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
@@ -143,6 +145,50 @@ fun HomeAndWidgetsSettingsSection(
             SettingsDivider()
 
             Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 2.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_wallpaper_scrim_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.wallpaper_scrim_value,
+                            (settings.wallpaperScrimAlpha * 100f).roundToInt(),
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.settings_wallpaper_scrim_summary, 0),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+                Slider(
+                    value = settings.wallpaperScrimAlpha.coerceIn(
+                        UserSettings.MIN_WALLPAPER_SCRIM_ALPHA,
+                        UserSettings.MAX_WALLPAPER_SCRIM_ALPHA,
+                    ),
+                    onValueChange = { raw ->
+                        val snapped = (raw.coerceIn(0f, UserSettings.MAX_WALLPAPER_SCRIM_ALPHA) * 100f).roundToInt() / 100f
+                        if (snapped != settings.wallpaperScrimAlpha) {
+                            viewModel.setWallpaperScrimAlpha(snapped)
+                        }
+                    },
+                    valueRange = UserSettings.MIN_WALLPAPER_SCRIM_ALPHA..UserSettings.MAX_WALLPAPER_SCRIM_ALPHA,
+                    steps = 6,
+                )
+            }
+
+            SettingsDivider()
+
+            Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 2.dp)) {
                 Text(
                     text = stringResource(R.string.settings_favorites_style_title),
                     style = MaterialTheme.typography.titleMedium,
@@ -173,6 +219,93 @@ fun HomeAndWidgetsSettingsSection(
                     )
                 }
             }
+
+            SettingsDivider()
+
+            Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 2.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_favorite_icon_size_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.favorite_icon_size_value,
+                            settings.favoriteIconSizeDp,
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.settings_favorite_icon_size_summary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+                Slider(
+                    value = settings.favoriteIconSizeDp.toFloat().coerceIn(
+                        UserSettings.MIN_FAVORITE_ICON_SIZE_DP.toFloat(),
+                        UserSettings.MAX_FAVORITE_ICON_SIZE_DP.toFloat(),
+                    ),
+                    onValueChange = { raw ->
+                        val snapped = raw.roundToInt().coerceIn(
+                            UserSettings.MIN_FAVORITE_ICON_SIZE_DP,
+                            UserSettings.MAX_FAVORITE_ICON_SIZE_DP,
+                        )
+                        if (snapped != settings.favoriteIconSizeDp) {
+                            viewModel.setFavoriteIconSizeDp(snapped)
+                        }
+                    },
+                    valueRange = UserSettings.MIN_FAVORITE_ICON_SIZE_DP.toFloat()..
+                        UserSettings.MAX_FAVORITE_ICON_SIZE_DP.toFloat(),
+                    steps = UserSettings.MAX_FAVORITE_ICON_SIZE_DP - UserSettings.MIN_FAVORITE_ICON_SIZE_DP - 1,
+                )
+            }
+
+            SettingsDivider()
+
+            Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 2.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_favorite_columns_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.settings_favorite_columns_summary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+                Spacer(modifier = Modifier.size(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    for (columns in UserSettings.MIN_FAVORITE_COLUMNS..UserSettings.MAX_FAVORITE_COLUMNS) {
+                        SettingsChoiceChip(
+                            label = columns.toString(),
+                            selected = settings.favoriteColumns == columns,
+                            onClick = { viewModel.setFavoriteColumns(columns) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_show_favorite_labels_title),
+                description = stringResource(R.string.settings_show_favorite_labels_summary),
+                checked = settings.showFavoriteLabels,
+                onCheckedChange = viewModel::setShowFavoriteLabels,
+            )
 
             SettingsDivider()
 

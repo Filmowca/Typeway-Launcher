@@ -1,7 +1,6 @@
 package com.typeway.launcher.ui.home
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CreateNewFolder
@@ -28,8 +28,10 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -53,8 +55,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.typeway.launcher.R
 import com.typeway.launcher.data.AppEntry
+import com.typeway.launcher.data.AppShortcut
 import com.typeway.launcher.data.FavoriteFolder
 import com.typeway.launcher.data.FavoritesConfig
 import com.typeway.launcher.data.FavoritesOps
@@ -111,7 +115,7 @@ private fun SheetActionRow(
         color = Color.Transparent,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -130,14 +134,120 @@ private fun SheetActionRow(
     }
 }
 
-/** Long-press menu for an app from search results. */
+/** Up to four native App Shortcuts shown at the top of app long-press sheets. */
+@Composable
+private fun ShortcutsSection(
+    shortcuts: List<AppShortcut>,
+    loading: Boolean,
+    onShortcutClick: (AppShortcut) -> Unit,
+) {
+    when {
+        loading -> {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp,
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.shortcuts_loading),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 4.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+            )
+        }
+
+        shortcuts.isNotEmpty() -> {
+            Text(
+                text = stringResource(R.string.shortcuts_section_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            )
+            shortcuts.forEach { shortcut ->
+                ShortcutActionRow(
+                    shortcut = shortcut,
+                    onClick = { onShortcutClick(shortcut) },
+                )
+            }
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 4.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+            )
+        }
+
+        else -> HorizontalDivider(
+            modifier = Modifier.padding(vertical = 4.dp),
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+        )
+    }
+}
+
+@Composable
+private fun ShortcutActionRow(
+    shortcut: AppShortcut,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = Color.Transparent,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppIcon(
+                bitmap = shortcut.icon,
+                label = shortcut.shortLabel,
+                size = 28.dp,
+                cornerPercent = 30,
+                fallbackTextSize = 11.sp,
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = shortcut.shortLabel,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!shortcut.longLabel.isNullOrBlank()) {
+                    Text(
+                        text = shortcut.longLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Long-press menu for an app from search results (shortcuts, favorites, folders, aliases, hide). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppContextMenuSheet(
     app: AppEntry,
     isFavorite: Boolean,
+    shortcuts: List<AppShortcut>,
+    shortcutsLoading: Boolean,
+    onShortcutClick: (AppShortcut) -> Unit,
     onToggleFavorite: () -> Unit,
     onAddToFolder: () -> Unit,
+    onEditAliases: () -> Unit,
+    onHideApp: () -> Unit,
     onAppInfo: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -150,6 +260,7 @@ fun AppContextMenuSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp),
         ) {
@@ -157,6 +268,11 @@ fun AppContextMenuSheet(
                 title = app.label,
                 subtitle = app.packageName,
                 leading = { AppIcon(app = app, size = 48.dp) },
+            )
+            ShortcutsSection(
+                shortcuts = shortcuts,
+                loading = shortcutsLoading,
+                onShortcutClick = onShortcutClick,
             )
             SheetActionRow(
                 icon = if (isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder,
@@ -170,6 +286,16 @@ fun AppContextMenuSheet(
                 icon = Icons.Filled.CreateNewFolder,
                 label = stringResource(R.string.action_add_to_folder),
                 onClick = onAddToFolder,
+            )
+            SheetActionRow(
+                icon = Icons.AutoMirrored.Filled.Label,
+                label = stringResource(R.string.action_edit_aliases),
+                onClick = onEditAliases,
+            )
+            SheetActionRow(
+                icon = Icons.Filled.VisibilityOff,
+                label = stringResource(R.string.action_hide_app),
+                onClick = onHideApp,
             )
             SheetActionRow(
                 icon = Icons.Filled.Info,
@@ -196,6 +322,13 @@ fun FavoriteItemActionsSheet(
     onEditFolderApps: (() -> Unit)?,
     onRemove: () -> Unit,
     onDismiss: () -> Unit,
+    shortcuts: List<AppShortcut> = emptyList(),
+    shortcutsLoading: Boolean = false,
+    onShortcutClick: (AppShortcut) -> Unit = {},
+    onAddToFolder: (() -> Unit)? = null,
+    onEditAliases: (() -> Unit)? = null,
+    onHideApp: (() -> Unit)? = null,
+    onAppInfo: (() -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -206,10 +339,23 @@ fun FavoriteItemActionsSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp),
         ) {
             SheetHeader(title = title, subtitle = subtitle, leading = leading)
+            if (!isFolder) {
+                ShortcutsSection(
+                    shortcuts = shortcuts,
+                    loading = shortcutsLoading,
+                    onShortcutClick = onShortcutClick,
+                )
+            } else {
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 4.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                )
+            }
             SheetActionRow(
                 icon = Icons.AutoMirrored.Filled.ArrowBack,
                 label = stringResource(R.string.action_move_left),
@@ -236,6 +382,40 @@ fun FavoriteItemActionsSheet(
                     onClick = onEditFolderApps,
                 )
             }
+            if (!isFolder) {
+                if (onAddToFolder != null) {
+                    SheetActionRow(
+                        icon = Icons.Filled.CreateNewFolder,
+                        label = stringResource(R.string.action_add_to_folder),
+                        onClick = onAddToFolder,
+                    )
+                }
+                if (onEditAliases != null) {
+                    SheetActionRow(
+                        icon = Icons.AutoMirrored.Filled.Label,
+                        label = stringResource(R.string.action_edit_aliases),
+                        onClick = onEditAliases,
+                    )
+                }
+                if (onHideApp != null) {
+                    SheetActionRow(
+                        icon = Icons.Filled.VisibilityOff,
+                        label = stringResource(R.string.action_hide_app),
+                        onClick = onHideApp,
+                    )
+                }
+                if (onAppInfo != null) {
+                    SheetActionRow(
+                        icon = Icons.Filled.Info,
+                        label = stringResource(R.string.action_app_info),
+                        onClick = onAppInfo,
+                    )
+                }
+            }
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 4.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+            )
             SheetActionRow(
                 icon = Icons.Filled.DeleteOutline,
                 label = stringResource(R.string.action_remove_from_favorites),
@@ -422,6 +602,60 @@ fun TextInputDialog(
             ) {
                 Text(
                     text = confirmLabel,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.cancel))
+            }
+        },
+    )
+}
+
+/** Dialog for editing comma-separated custom aliases/tags for an app. */
+@Composable
+fun EditAliasesDialog(
+    app: AppEntry,
+    initialAliases: List<String>,
+    onSave: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var value by remember(app.id) { mutableStateOf(initialAliases.joinToString(", ")) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.edit_aliases_title)) },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppIcon(app = app, size = 32.dp)
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = app.label,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { value = it },
+                    label = { Text(text = stringResource(R.string.edit_aliases_label)) },
+                    supportingText = { Text(text = stringResource(R.string.edit_aliases_hint)) },
+                    maxLines = 3,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(value) }) {
+                Text(
+                    text = stringResource(R.string.save),
                     fontWeight = FontWeight.SemiBold,
                 )
             }

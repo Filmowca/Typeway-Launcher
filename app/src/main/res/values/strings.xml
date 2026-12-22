@@ -220,4 +220,60 @@
     <string name="support_the_project">Support the project</string>
     <!-- Placeholder support link. Replace with the official project support page when available. -->
     <string name="support_url" translatable="false">https://github.com/sponsors</string>
+    <!-- Milestone 3: wallpaper, favorites customization, smart search -->
+    <string name="weather_loading_short">Weather…</string>
+    <string name="weather_short_not_configured">Set up weather</string>
+    <string name="weather_short_permission">Allow location</string>
+    <string name="weather_short_unavailable">Weather unavailable</string>
+
+    <string name="shortcuts_loading">Loading shortcuts…</string>
+    <string name="shortcuts_section_label">Shortcuts</string>
+    <string name="action_edit_aliases">Edit aliases</string>
+    <string name="action_hide_app">Hide app</string>
+    <string name="edit_aliases_title">Edit aliases</string>
+    <string name="edit_aliases_label">Aliases &amp; tags (comma-separated)</string>
+    <string name="edit_aliases_hint">For example: bank, transfer</string>
+
+    <string name="web_pill_search">Search web</string>
+    <string name="web_pill_maps">Maps</string>
+    <string name="web_pill_store">Play Store</string>
+    <string name="calculator_copied_to_clipboard">Result copied to clipboard</string>
+    <string name="calculator_copy">Copy result</string>
+
+    <string name="settings_web_search_engine_title">Web search engine</string>
+    <string name="settings_web_search_engine_summary">Pills shown while searching: web search, Maps and Play Store.</string>
+    <string name="web_engine_duckduckgo">DuckDuckGo</string>
+    <string name="web_engine_google">Google</string>
+    <string name="web_engine_startpage">Startpage</string>
+    <string name="web_engine_brave">Brave Search</string>
+    <string name="web_engine_off">Off</string>
+
+    <string name="settings_section_search_privacy">Search &amp; privacy</string>
+    <string name="settings_hidden_aliases_title">Hidden Apps &amp; Aliases</string>
+    <string name="settings_hidden_aliases_summary">%1$d hidden · %2$d with aliases</string>
+    <string name="settings_clear_history_title">Clear search &amp; usage history</string>
+    <string name="settings_clear_history_summary">Removes local launch counts, frecency ranking and recent search picks. Custom aliases are kept.</string>
+    <string name="clear_history_confirm_title">Clear usage history?</string>
+    <string name="clear_history_confirm_message">This resets local frecency ranking and recent search picks on this device. Hidden apps and aliases are kept.</string>
+    <string name="clear_history_confirm_button">Clear</string>
+    <string name="history_cleared">Usage history cleared</string>
+
+    <string name="hidden_apps_manager_title">Hidden apps &amp; aliases</string>
+    <string name="hidden_apps_manager_search_hint">Search apps or aliases</string>
+    <string name="hidden_apps_manager_empty">No apps match your search.</string>
+    <string name="hidden_app_badge">Hidden</string>
+    <string name="aliases_none">No aliases</string>
+    <string name="cd_show_app">Show app in search</string>
+    <string name="cd_hide_app">Hide app from search</string>
+
+    <string name="settings_wallpaper_scrim_title">Wallpaper dim</string>
+    <string name="wallpaper_scrim_value">%1$d%%</string>
+    <string name="settings_wallpaper_scrim_summary">Darkens the wallpaper behind Home for better readability. At %1$d%% the wallpaper is shown unchanged.</string>
+    <string name="settings_favorite_icon_size_title">Favorite icon size</string>
+    <string name="favorite_icon_size_value">%1$d dp</string>
+    <string name="settings_favorite_icon_size_summary">Size of app and folder icons in the Favorites dock (32–56 dp).</string>
+    <string name="settings_favorite_columns_title">Favorites per row</string>
+    <string name="settings_favorite_columns_summary">Number of columns in the icon dock (4, 5 or 6).</string>
+    <string name="settings_show_favorite_labels_title">Show favorite labels</string>
+    <string name="settings_show_favorite_labels_summary">Show single-line app and folder names under icons. Turn off for an icon-only dock.</string>
 </resources>

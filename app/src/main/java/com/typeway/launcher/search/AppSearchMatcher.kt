@@ -1,8 +1,8 @@
 package com.typeway.launcher.search
 
 /**
- * A searchable item. In Milestone 1 every installed app is a candidate with an empty alias list;
- * aliases and tags will be populated from Room in a later milestone.
+ * A searchable item. Every installed app is a candidate; custom aliases/tags are populated from
+ * [com.typeway.launcher.data.AppCustomizationRepository].
  */
 data class SearchCandidate(
     val id: String,
@@ -10,41 +10,74 @@ data class SearchCandidate(
     val aliases: List<String> = emptyList(),
 )
 
-/** A candidate with the score class it matched at. Higher [score] means a stronger match. */
+/**
+ * A candidate with its base match [score] and an optional time-decayed [frecencyBonus] from local
+ * launch history. [rankingScore] is the blended value used for ordering.
+ */
 data class SearchResult(
     val candidate: SearchCandidate,
     val score: Int,
-)
+    val frecencyBonus: Double = 0.0,
+) {
+    val rankingScore: Double
+        get() = score + frecencyBonus
+}
 
 /**
- * Pure-Kotlin app search matcher with deterministic ranking.
+ * Pure-Kotlin app search matcher with deterministic ranking and typo tolerance.
  *
- * Matching classes (highest score first):
- * 1. Exact normalized label match (1000)
- * 2. Label prefix (900)
- * 3. Word-start prefix; every query token prefixes a distinct label word (820)
+ * Match classes (highest first):
+ * 1. Exact normalized label/alias match (1000)
+ * 2. Label/alias prefix (900)
+ * 3. Word-start prefix (820)
  * 4. Acronym exact (800) / acronym prefix (780)
  * 5. Substring (650)
+ * 6. Fuzzy typo edit distance (600 / 560 for 1–2 edits)
+ * 7. Ordered subsequence (520 base, penalized by gaps)
  *
- * Alias matches use the same classes with a small penalty so label matches win ties.
- * Ties are broken by: shorter label, normalized label, raw label, candidate id.
+ * Alias matches use the same classes with a small 20-point penalty. Typo tolerance only applies to
+ * queries of 3+ characters. Frecency adds a bounded local bonus (max 75) blended into
+ * [SearchResult.rankingScore]; exact matches still outrank bonus-boosted prefixes.
+ *
+ * Ties are broken deterministically by: shorter label, normalized label, raw label, candidate id.
  */
 class AppSearchMatcher {
 
-    fun search(query: String, candidates: List<SearchCandidate>): List<SearchResult> {
+    fun search(
+        query: String,
+        candidates: List<SearchCandidate>,
+        frecencyBonuses: Map<String, Double> = emptyMap(),
+    ): List<SearchResult> {
         val normalizedQuery = SearchNormalizer.normalize(query)
         if (normalizedQuery.isEmpty()) return emptyList()
 
         val compactQuery = compact(normalizedQuery)
         if (compactQuery.isEmpty()) return emptyList()
-
+        val fuzzyQuery = compactQuery.filter { it.isLetterOrDigit() }
         val queryTokens = normalizedQuery.split(' ').filter { it.isNotEmpty() }
 
         return candidates.mapNotNull { candidate ->
-            val score = scoreCandidate(candidate, normalizedQuery, compactQuery, queryTokens)
-            if (score > 0) SearchResult(candidate = candidate, score = score) else null
+            val baseScore = scoreCandidate(
+                candidate = candidate,
+                normalizedQuery = normalizedQuery,
+                compactQuery = compactQuery,
+                fuzzyQuery = fuzzyQuery,
+                queryTokens = queryTokens,
+            )
+            if (baseScore <= 0) {
+                null
+            } else {
+                val rawBonus = frecencyBonuses[candidate.id] ?: 0.0
+                val bonus = if (rawBonus.isFinite() && rawBonus > 0.0) {
+                    rawBonus.coerceAtMost(MAX_FRECENCY_BONUS)
+                } else {
+                    0.0
+                }
+                SearchResult(candidate = candidate, score = baseScore, frecencyBonus = bonus)
+            }
         }.sortedWith(
-            compareByDescending<SearchResult> { it.score }
+            compareByDescending<SearchResult> { it.rankingScore }
+                .thenByDescending { it.score }
                 .thenBy { it.candidate.label.length }
                 .thenBy { SearchNormalizer.normalize(it.candidate.label) }
                 .thenBy { it.candidate.label }
@@ -56,12 +89,14 @@ class AppSearchMatcher {
         candidate: SearchCandidate,
         normalizedQuery: String,
         compactQuery: String,
+        fuzzyQuery: String,
         queryTokens: List<String>,
     ): Int {
         var best = scoreText(
             text = candidate.label,
             normalizedQuery = normalizedQuery,
             compactQuery = compactQuery,
+            fuzzyQuery = fuzzyQuery,
             queryTokens = queryTokens,
             penalty = 0,
         )
@@ -71,6 +106,7 @@ class AppSearchMatcher {
                 text = alias,
                 normalizedQuery = normalizedQuery,
                 compactQuery = compactQuery,
+                fuzzyQuery = fuzzyQuery,
                 queryTokens = queryTokens,
                 penalty = ALIAS_PENALTY,
             )
@@ -83,6 +119,7 @@ class AppSearchMatcher {
         text: String,
         normalizedQuery: String,
         compactQuery: String,
+        fuzzyQuery: String,
         queryTokens: List<String>,
         penalty: Int,
     ): Int {
@@ -99,7 +136,7 @@ class AppSearchMatcher {
             }
         }
 
-        return when {
+        val classScore = when {
             normalizedText == normalizedQuery || compactText == compactQuery ->
                 SCORE_EXACT - penalty
 
@@ -120,6 +157,44 @@ class AppSearchMatcher {
 
             else -> 0
         }
+        if (classScore > 0) return classScore
+
+        // Typo tolerance is disabled for queries shorter than 3 characters.
+        if (fuzzyQuery.length < 3) return 0
+
+        val fuzzyBest = fuzzyScore(
+            fuzzyQuery = fuzzyQuery,
+            normalizedText = normalizedText,
+            tokens = tokens,
+            singleTokenQuery = queryTokens.size == 1,
+        )
+        return if (fuzzyBest > 0) (fuzzyBest - penalty).coerceAtLeast(1) else 0
+    }
+
+    private fun fuzzyScore(
+        fuzzyQuery: String,
+        normalizedText: String,
+        tokens: List<String>,
+        singleTokenQuery: Boolean,
+    ): Int {
+        val fuzzyText = normalizedText.filter { it.isLetterOrDigit() }
+        if (fuzzyText.isEmpty()) return 0
+
+        var best = 0
+        // Whole label/alias: catches multi-word typos such as "gogle maps".
+        FuzzyMatcher.typoScore(fuzzyQuery, fuzzyText)?.let { best = maxOf(best, it) }
+        FuzzyMatcher.subsequenceScore(fuzzyQuery, fuzzyText)?.let { best = maxOf(best, it) }
+
+        // Single-token typo against individual words: catches typos on one word of multi-word labels.
+        if (singleTokenQuery) {
+            for (token in tokens) {
+                val fuzzyToken = token.filter { it.isLetterOrDigit() }
+                if (fuzzyToken.isEmpty()) continue
+                FuzzyMatcher.typoScore(fuzzyQuery, fuzzyToken)?.let { best = maxOf(best, it) }
+                FuzzyMatcher.subsequenceScore(fuzzyQuery, fuzzyToken)?.let { best = maxOf(best, it) }
+            }
+        }
+        return best
     }
 
     /**
@@ -162,6 +237,7 @@ class AppSearchMatcher {
         const val SCORE_ACRONYM_EXACT = 800
         const val SCORE_ACRONYM_PREFIX = 780
         const val SCORE_SUBSTRING = 650
-        const val ALIAS_PENALTY = 40
+        const val ALIAS_PENALTY = 20
+        const val MAX_FRECENCY_BONUS = 75.0
     }
 }

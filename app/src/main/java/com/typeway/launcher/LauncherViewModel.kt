@@ -14,17 +14,29 @@ import androidx.lifecycle.viewModelScope
 import com.typeway.launcher.calendar.CalendarRepository
 import com.typeway.launcher.calendar.LocalCalendarInfo
 import com.typeway.launcher.calendar.UpcomingEvent
+import com.typeway.launcher.data.AppCustomization
+import com.typeway.launcher.data.AppCustomizationCodec
+import com.typeway.launcher.data.AppCustomizationOps
+import com.typeway.launcher.data.AppCustomizationRepository
 import com.typeway.launcher.data.AppEntry
 import com.typeway.launcher.data.AppRepository
+import com.typeway.launcher.data.AppShortcut
+import com.typeway.launcher.data.AppShortcutsRepository
 import com.typeway.launcher.data.FavoriteApp
 import com.typeway.launcher.data.FavoritesConfig
 import com.typeway.launcher.data.FavoritesOps
 import com.typeway.launcher.data.FavoritesRepository
 import com.typeway.launcher.data.FavoritesDisplayMode
+import com.typeway.launcher.data.FrecencyCalculator
 import com.typeway.launcher.data.SettingsRepository
+import com.typeway.launcher.data.ShortcutsUiState
+import com.typeway.launcher.data.UsageData
+import com.typeway.launcher.data.UsageRepository
 import com.typeway.launcher.data.UserSettings
 import com.typeway.launcher.search.AppSearchMatcher
 import com.typeway.launcher.search.SearchCandidate
+import com.typeway.launcher.search.SearchNormalizer
+import com.typeway.launcher.search.WebSearchEngine
 import com.typeway.launcher.update.UpdateChecker
 import com.typeway.launcher.update.UpdateState
 import com.typeway.launcher.weather.CoarseLocationProvider
@@ -65,6 +77,7 @@ enum class LauncherScreen {
     Home,
     Settings,
     FavoritesManager,
+    HiddenAppsManager,
 }
 
 data class CitySearchUiState(
@@ -84,6 +97,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val favoritesRepository = FavoritesRepository(application)
     private val calendarRepository = CalendarRepository(application)
     private val locationProvider = CoarseLocationProvider(application)
+    private val usageRepository = UsageRepository(application)
+    private val customizationRepository = AppCustomizationRepository(application)
+    private val shortcutsRepository = AppShortcutsRepository(application)
     private val matcher = AppSearchMatcher()
 
     val widgetHost: LauncherWidgetHost = LauncherWidgetHost(application)
@@ -116,14 +132,46 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         initialValue = FavoritesConfig(),
     )
 
+    val usageData: StateFlow<UsageData> = usageRepository.usageData.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = UsageData(),
+    )
+
+    val customization: StateFlow<AppCustomization> = customizationRepository.customization.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = AppCustomization(),
+    )
+
+    private val _shortcutsState = MutableStateFlow<ShortcutsUiState?>(null)
+    val shortcutsState: StateFlow<ShortcutsUiState?> = _shortcutsState.asStateFlow()
+
     /** Top-to-bottom ranked results for the current query; #1 match is first. */
-    val searchResults: StateFlow<List<AppEntry>> = combine(appRepository.apps, _query) { apps, rawQuery ->
+    val searchResults: StateFlow<List<AppEntry>> = combine(
+        appRepository.apps,
+        _query,
+        customization,
+        usageData,
+    ) { apps, rawQuery, custom, usage ->
         if (rawQuery.isBlank()) {
             emptyList()
         } else {
             val byId = apps.associateBy { it.id }
-            val candidates = apps.map { SearchCandidate(id = it.id, label = it.label) }
-            matcher.search(rawQuery, candidates).mapNotNull { result -> byId[result.candidate.id] }
+            val candidates = apps.asSequence()
+                .filter { it.id !in custom.hiddenKeys }
+                .map { app ->
+                    SearchCandidate(
+                        id = app.id,
+                        label = app.label,
+                        aliases = custom.aliases[app.id].orEmpty(),
+                    )
+                }
+                .toList()
+            val normalizedQuery = SearchNormalizer.normalize(rawQuery)
+            val frecency = FrecencyCalculator.bonuses(usage, System.currentTimeMillis(), normalizedQuery)
+            matcher.search(rawQuery, candidates, frecency)
+                .mapNotNull { result -> byId[result.candidate.id] }
         }
     }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
@@ -132,6 +180,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     )
 
     private var lastAutoLaunchedQuery: String? = null
+    private var shortcutsJob: Job? = null
 
     // --- Calendar --------------------------------------------------------------------------
 
@@ -187,8 +236,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 appRepository.apps,
                 _query,
                 settingsRepository.settings,
-            ) { apps, rawQuery, userSettings ->
-                AutoLaunchInput(apps = apps, query = rawQuery, settings = userSettings)
+                customization,
+            ) { apps, rawQuery, userSettings, custom ->
+                AutoLaunchInput(
+                    apps = apps,
+                    query = rawQuery,
+                    settings = userSettings,
+                    customization = custom,
+                )
             }.collectLatest { input ->
                 maybeAutoLaunch(input)
             }
@@ -268,6 +323,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _screen.value = LauncherScreen.Settings
     }
 
+    fun openHiddenAppsManager() {
+        _screen.value = LauncherScreen.HiddenAppsManager
+    }
+
+    fun closeHiddenAppsManager() {
+        _screen.value = LauncherScreen.Settings
+    }
+
     /** Handles the system Home intent when Typeway is already the foreground launcher task. */
     fun handleHomeIntent() {
         _query.value = ""
@@ -283,6 +346,26 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setAutoLaunchSingleMatch(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setAutoLaunchSingleMatch(enabled) }
+    }
+
+    fun setWebSearchEngine(engine: WebSearchEngine) {
+        viewModelScope.launch { settingsRepository.setWebSearchEngine(engine) }
+    }
+
+    fun setWallpaperScrimAlpha(alpha: Float) {
+        viewModelScope.launch { settingsRepository.setWallpaperScrimAlpha(alpha) }
+    }
+
+    fun setFavoriteIconSizeDp(sizeDp: Int) {
+        viewModelScope.launch { settingsRepository.setFavoriteIconSizeDp(sizeDp) }
+    }
+
+    fun setFavoriteColumns(columns: Int) {
+        viewModelScope.launch { settingsRepository.setFavoriteColumns(columns) }
+    }
+
+    fun setShowFavoriteLabels(show: Boolean) {
+        viewModelScope.launch { settingsRepository.setShowFavoriteLabels(show) }
     }
 
     fun setShowAtAGlance(show: Boolean) {
@@ -312,6 +395,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * idle search bar. Launch failures are swallowed (never crash) and timers are reset.
      */
     fun launchApp(app: AppEntry) {
+        val querySnapshot = _query.value
         _query.value = ""
         _isLaunching.value = true
         val launched = appRepository.launch(app)
@@ -319,7 +403,92 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             _isLaunching.value = false
             return
         }
+        recordLaunch(app.id, querySnapshot)
         // Guards the locked-keyboard IME listener while the target app takes focus.
+        viewModelScope.launch {
+            delay(LAUNCH_GUARD_MS)
+            _isLaunching.value = false
+        }
+    }
+
+    private fun recordLaunch(componentKey: String, querySnapshot: String) {
+        viewModelScope.launch {
+            usageRepository.recordLaunch(
+                componentKey = componentKey,
+                query = querySnapshot.takeIf { it.isNotBlank() },
+            )
+        }
+    }
+
+    fun openWebUrl(url: String) {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { appContext.startActivity(intent) }
+    }
+
+    // --- Usage history, aliases, hidden apps & shortcuts -----------------------------------
+
+    fun clearUsageHistory() {
+        viewModelScope.launch { usageRepository.clearHistory() }
+    }
+
+    fun setAppAliases(componentKey: String, rawInput: String) {
+        val aliases = AppCustomizationCodec.parseAliases(rawInput)
+        updateCustomization { config -> AppCustomizationOps.setAliases(config, componentKey, aliases) }
+    }
+
+    fun hideApp(componentKey: String) {
+        updateCustomization { config -> AppCustomizationOps.hideApp(config, componentKey) }
+    }
+
+    fun unhideApp(componentKey: String) {
+        updateCustomization { config -> AppCustomizationOps.unhideApp(config, componentKey) }
+    }
+
+    fun toggleAppHidden(componentKey: String) {
+        updateCustomization { config -> AppCustomizationOps.toggleHidden(config, componentKey) }
+    }
+
+    private fun updateCustomization(transform: (AppCustomization) -> AppCustomization) {
+        viewModelScope.launch { customizationRepository.update(transform) }
+    }
+
+    fun loadShortcuts(app: AppEntry) {
+        shortcutsJob?.cancel()
+        if (!shortcutsRepository.canQueryShortcuts()) {
+            // Not the default Home app yet: never query shortcuts (avoids SecurityException).
+            _shortcutsState.value = ShortcutsUiState(appId = app.id, shortcuts = emptyList(), loading = false)
+            return
+        }
+        _shortcutsState.value = ShortcutsUiState(appId = app.id, loading = true)
+        shortcutsJob = viewModelScope.launch {
+            val loaded = shortcutsRepository.loadShortcuts(app)
+            if (_shortcutsState.value?.appId == app.id) {
+                _shortcutsState.value = ShortcutsUiState(
+                    appId = app.id,
+                    shortcuts = loaded,
+                    loading = false,
+                )
+            }
+        }
+    }
+
+    fun clearShortcuts() {
+        shortcutsJob?.cancel()
+        shortcutsJob = null
+        _shortcutsState.value = null
+    }
+
+    fun launchShortcut(app: AppEntry, shortcut: AppShortcut) {
+        val querySnapshot = _query.value
+        _query.value = ""
+        _isLaunching.value = true
+        val launched = shortcutsRepository.launchShortcut(shortcut)
+        if (!launched) {
+            _isLaunching.value = false
+            return
+        }
+        recordLaunch(app.id, querySnapshot)
         viewModelScope.launch {
             delay(LAUNCH_GUARD_MS)
             _isLaunching.value = false
@@ -732,7 +901,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         // Do not relaunch the same query if an unrelated flow emission (e.g. app refresh) occurs.
         if (rawQuery == lastAutoLaunchedQuery) return
 
-        val candidates = input.apps.map { SearchCandidate(id = it.id, label = it.label) }
+        val candidates = input.apps.asSequence()
+            .filter { it.id !in input.customization.hiddenKeys }
+            .map { app ->
+                SearchCandidate(
+                    id = app.id,
+                    label = app.label,
+                    aliases = input.customization.aliases[app.id].orEmpty(),
+                )
+            }
+            .toList()
         val matches = matcher.search(rawQuery, candidates)
         if (matches.size != 1) return
 
@@ -750,6 +928,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         citySearchJob?.cancel()
         widgetProvidersJob?.cancel()
         updateJob?.cancel()
+        shortcutsJob?.cancel()
         widgetHost.stopListeningSafely()
         appRepository.close()
         super.onCleared()
@@ -759,6 +938,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val apps: List<AppEntry>,
         val query: String,
         val settings: UserSettings,
+        val customization: AppCustomization,
     )
 
     private data class CalendarTrigger(

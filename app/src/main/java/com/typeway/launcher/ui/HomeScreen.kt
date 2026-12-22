@@ -1,5 +1,6 @@
 package com.typeway.launcher.ui
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -14,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,10 +45,14 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Shop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -65,14 +71,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -84,16 +96,22 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.typeway.launcher.LauncherViewModel
 import com.typeway.launcher.R
 import com.typeway.launcher.calendar.UpcomingEvent
+import com.typeway.launcher.data.AppCustomization
 import com.typeway.launcher.data.AppEntry
 import com.typeway.launcher.data.FavoriteFolder
 import com.typeway.launcher.data.FavoriteItemType
 import com.typeway.launcher.data.FavoritesConfig
 import com.typeway.launcher.data.FavoritesOps
 import com.typeway.launcher.data.UserSettings
+import com.typeway.launcher.search.InlineCalculator
+import com.typeway.launcher.search.InlineResult
+import com.typeway.launcher.search.WebSearch
+import com.typeway.launcher.search.WebSearchEngine
 import com.typeway.launcher.ui.components.AppIcon
 import com.typeway.launcher.ui.home.AddToFolderDialog
 import com.typeway.launcher.ui.home.AppContextMenuSheet
 import com.typeway.launcher.ui.home.AtAGlanceSection
+import com.typeway.launcher.ui.home.EditAliasesDialog
 import com.typeway.launcher.ui.home.FavoriteDisplayItem
 import com.typeway.launcher.ui.home.FavoriteItemActionsSheet
 import com.typeway.launcher.ui.home.FavoritesIdleZone
@@ -122,6 +140,7 @@ fun HomeRoute(
     val results by viewModel.searchResults.collectAsStateWithLifecycle()
     val apps by viewModel.apps.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val customization by viewModel.customization.collectAsStateWithLifecycle()
     val calendarEvents by viewModel.calendarEvents.collectAsStateWithLifecycle()
     val calendarPermissionGranted by viewModel.calendarPermissionGranted.collectAsStateWithLifecycle()
     val weather by viewModel.weather.collectAsStateWithLifecycle()
@@ -136,6 +155,7 @@ fun HomeRoute(
         results = results,
         apps = apps,
         favorites = favorites,
+        customization = customization,
         calendarEvents = calendarEvents,
         calendarPermissionGranted = calendarPermissionGranted,
         weather = weather,
@@ -167,6 +187,7 @@ fun HomeScreen(
     results: List<AppEntry>,
     apps: List<AppEntry>,
     favorites: FavoritesConfig,
+    customization: AppCustomization,
     calendarEvents: List<UpcomingEvent>,
     calendarPermissionGranted: Boolean,
     weather: WeatherSnapshot?,
@@ -185,12 +206,14 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     val currentOnResume by rememberUpdatedState(viewModel::onResume)
     val imeVisible = WindowInsets.isImeVisible
+    val shortcutsState by viewModel.shortcutsState.collectAsStateWithLifecycle()
 
     // --- Overlay state (sheets, dialogs). While any overlay is open we pause keyboard lock. ---
     var folderSheetRequest by remember { mutableStateOf<FolderSheetRequest?>(null) }
     var appMenuApp by remember { mutableStateOf<AppEntry?>(null) }
     var favoriteMenuTarget by remember { mutableStateOf<FavoriteMenuTarget?>(null) }
     var addToFolderApp by remember { mutableStateOf<AppEntry?>(null) }
+    var editAliasesApp by remember { mutableStateOf<AppEntry?>(null) }
     var renameFolderTarget by remember { mutableStateOf<FavoriteFolder?>(null) }
     var widgetOptionsId by remember { mutableStateOf<Int?>(null) }
 
@@ -198,6 +221,7 @@ fun HomeScreen(
         appMenuApp != null ||
         favoriteMenuTarget != null ||
         addToFolderApp != null ||
+        editAliasesApp != null ||
         renameFolderTarget != null ||
         widgetOptionsId != null
     val anyOverlayOpen = overlayOpen || rootOverlayOpen
@@ -212,6 +236,7 @@ fun HomeScreen(
         appMenuApp = null
         favoriteMenuTarget = null
         addToFolderApp = null
+        editAliasesApp = null
         renameFolderTarget = null
         widgetOptionsId = null
     }
@@ -347,6 +372,32 @@ fun HomeScreen(
         }
     }
 
+    // Shortcuts are queried for the app whose long-press sheet is currently open (if any).
+    val shortcutTargetApp: AppEntry? = appMenuApp ?: run {
+        val target = favoriteMenuTarget
+        val item = target?.let { t -> favorites.sortedItems.firstOrNull { it.id == t.itemId } }
+        if (item?.type == FavoriteItemType.APP) {
+            item.app?.let { fav -> appsById[fav.componentKey] }
+        } else {
+            null
+        }
+    }
+    LaunchedEffect(shortcutTargetApp?.id) {
+        if (shortcutTargetApp != null) {
+            viewModel.loadShortcuts(shortcutTargetApp)
+        } else {
+            viewModel.clearShortcuts()
+        }
+    }
+    val activeShortcuts = if (shortcutTargetApp != null && shortcutsState?.appId == shortcutTargetApp.id) {
+        shortcutsState?.shortcuts.orEmpty()
+    } else {
+        emptyList()
+    }
+    val shortcutsLoading = shortcutTargetApp != null &&
+        shortcutsState?.appId == shortcutTargetApp.id &&
+        shortcutsState?.loading == true
+
     val isSearching = query.isNotBlank()
     val showTopArea = !isSearching && (
         settings.showAtAGlance ||
@@ -365,79 +416,85 @@ fun HomeScreen(
         onAddWidget(filter)
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .imePadding()
-            .then(swipeDownToHideModifier),
-    ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val maxTopHeight = (maxHeight * 0.56f).coerceAtLeast(180.dp)
+    // Transparent root over the system wallpaper + a single configurable dim scrim.
+    Box(modifier = modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = settings.wallpaperScrimAlpha)),
+        )
 
-            Column(modifier = Modifier.fillMaxSize()) {
-                AnimatedVisibility(
-                    visible = showTopArea,
-                    enter = fadeIn(tween(180)) + expandVertically(tween(220)),
-                    exit = fadeOut(tween(120)) + shrinkVertically(tween(180)),
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = maxTopHeight)
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 20.dp)
-                            .padding(top = 14.dp, bottom = 4.dp),
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
+                .then(swipeDownToHideModifier),
+        ) {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val maxTopHeight = (maxHeight * 0.56f).coerceAtLeast(180.dp)
+
+                Column(modifier = Modifier.fillMaxSize()) {
+                    AnimatedVisibility(
+                        visible = showTopArea,
+                        enter = fadeIn(tween(180)) + expandVertically(tween(220)),
+                        exit = fadeOut(tween(120)) + shrinkVertically(tween(180)),
                     ) {
-                        if (settings.showAtAGlance) {
-                            AtAGlanceSection(
-                                settings = settings,
-                                calendarPermissionGranted = calendarPermissionGranted,
-                                calendarEvents = calendarEvents,
-                                weather = weather,
-                                weatherLoading = weatherLoading,
-                                weatherError = weatherError,
-                                onClockClick = viewModel::openClockApp,
-                                onCalendarClick = { millis -> viewModel.openCalendarApp(millis) },
-                                onWeatherClick = viewModel::openWeatherApp,
-                                onWeatherRefresh = viewModel::refreshWeatherNow,
-                                onWeatherSettingsClick = openSettingsAction,
-                            )
-                        }
-                        if (settings.widgets.isNotEmpty() || settings.weatherMode == WeatherMode.WIDGET_ONLY) {
-                            WidgetsTopArea(
-                                slots = settings.widgets,
-                                weatherMode = settings.weatherMode,
-                                widgetHost = viewModel.widgetHost,
-                                onAddWidget = openWidgetPickerFromHome,
-                                onLongPressWidget = { slot ->
-                                    prepareOverlay()
-                                    widgetOptionsId = slot.appWidgetId
-                                },
-                                onInvalidSlot = { invalidId -> viewModel.removeWidgetSlot(invalidId) },
-                            )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = maxTopHeight)
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 20.dp)
+                                .padding(top = 14.dp, bottom = 4.dp),
+                        ) {
+                            if (settings.showAtAGlance) {
+                                AtAGlanceSection(
+                                    settings = settings,
+                                    calendarPermissionGranted = calendarPermissionGranted,
+                                    calendarEvents = calendarEvents,
+                                    weather = weather,
+                                    weatherLoading = weatherLoading,
+                                    weatherError = weatherError,
+                                    onClockClick = viewModel::openClockApp,
+                                    onCalendarClick = { millis -> viewModel.openCalendarApp(millis) },
+                                    onWeatherClick = viewModel::openWeatherApp,
+                                    onWeatherRefresh = viewModel::refreshWeatherNow,
+                                    onWeatherSettingsClick = openSettingsAction,
+                                )
+                            }
+                            if (settings.widgets.isNotEmpty() || settings.weatherMode == WeatherMode.WIDGET_ONLY) {
+                                WidgetsTopArea(
+                                    slots = settings.widgets,
+                                    weatherMode = settings.weatherMode,
+                                    widgetHost = viewModel.widgetHost,
+                                    onAddWidget = openWidgetPickerFromHome,
+                                    onLongPressWidget = { slot ->
+                                        prepareOverlay()
+                                        widgetOptionsId = slot.appWidgetId
+                                    },
+                                    onInvalidSlot = { invalidId -> viewModel.removeWidgetSlot(invalidId) },
+                                )
+                            }
                         }
                     }
-                }
 
-                AnimatedContent(
-                    targetState = isSearching,
-                    transitionSpec = {
-                        fadeIn(tween(170)) togetherWith fadeOut(tween(110))
-                    },
-                    label = "middleZone",
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                ) { searching ->
-                    if (searching) {
-                        if (results.isEmpty()) {
-                            NoResults(query = query)
-                        } else {
-                            SearchResultsList(
+                    AnimatedContent(
+                        targetState = isSearching,
+                        transitionSpec = {
+                            fadeIn(tween(170)) togetherWith fadeOut(tween(110))
+                        },
+                        label = "middleZone",
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                    ) { searching ->
+                        if (searching) {
+                            SearchModeContent(
+                                query = query,
                                 results = results,
+                                webEngine = settings.webSearchEngine,
                                 onLaunchApp = { app ->
                                     focusManager.clearFocus()
                                     viewModel.launchApp(app)
@@ -446,58 +503,62 @@ fun HomeScreen(
                                     prepareOverlay()
                                     appMenuApp = app
                                 },
+                                onOpenWebUrl = viewModel::openWebUrl,
+                            )
+                        } else {
+                            FavoritesIdleZone(
+                                items = resolvedFavorites,
+                                displayMode = settings.favoritesDisplayMode,
+                                iconSize = settings.favoriteIconSizeDp.dp,
+                                columns = settings.favoriteColumns,
+                                showLabels = settings.showFavoriteLabels,
+                                onLaunchApp = { app -> viewModel.launchApp(app) },
+                                onOpenFolder = { folderItem ->
+                                    prepareOverlay()
+                                    folderSheetRequest = FolderSheetRequest(folderItem.folder.id, startEditing = false)
+                                },
+                                onLongPressApp = { appItem ->
+                                    prepareOverlay()
+                                    favoriteMenuTarget = FavoriteMenuTarget(appItem.itemId)
+                                },
+                                onLongPressFolder = { folderItem ->
+                                    prepareOverlay()
+                                    favoriteMenuTarget = FavoriteMenuTarget(folderItem.itemId)
+                                },
                             )
                         }
-                    } else {
-                        FavoritesIdleZone(
-                            items = resolvedFavorites,
-                            displayMode = settings.favoritesDisplayMode,
-                            onLaunchApp = { app -> viewModel.launchApp(app) },
-                            onOpenFolder = { folderItem ->
-                                prepareOverlay()
-                                folderSheetRequest = FolderSheetRequest(folderItem.folder.id, startEditing = false)
-                            },
-                            onLongPressApp = { appItem ->
-                                prepareOverlay()
-                                favoriteMenuTarget = FavoriteMenuTarget(appItem.itemId)
-                            },
-                            onLongPressFolder = { folderItem ->
-                                prepareOverlay()
-                                favoriteMenuTarget = FavoriteMenuTarget(folderItem.itemId)
-                            },
-                        )
                     }
-                }
 
-                SearchBar(
-                    query = query,
-                    onQueryChange = viewModel::onQueryChange,
-                    onSearchAction = {
-                        val topMatch = results.firstOrNull()
-                        if (topMatch != null) {
-                            focusManager.clearFocus()
-                            viewModel.launchApp(topMatch)
-                        }
-                    },
-                    onClear = {
-                        viewModel.clearQuery()
-                        runCatching { focusRequester.requestFocus() }
-                        keyboardController?.show()
-                    },
-                    onSettingsClick = openSettingsAction,
-                    onSearchBarTap = {
-                        scope.launch {
+                    SearchBar(
+                        query = query,
+                        onQueryChange = viewModel::onQueryChange,
+                        onSearchAction = {
+                            val topMatch = results.firstOrNull()
+                            if (topMatch != null) {
+                                focusManager.clearFocus()
+                                viewModel.launchApp(topMatch)
+                            }
+                        },
+                        onClear = {
+                            viewModel.clearQuery()
                             runCatching { focusRequester.requestFocus() }
-                            delay(KEYBOARD_DELAY_MS)
                             keyboardController?.show()
-                        }
-                    },
-                    focusRequester = focusRequester,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .padding(top = 6.dp, bottom = 10.dp),
-                )
+                        },
+                        onSettingsClick = openSettingsAction,
+                        onSearchBarTap = {
+                            scope.launch {
+                                runCatching { focusRequester.requestFocus() }
+                                delay(KEYBOARD_DELAY_MS)
+                                keyboardController?.show()
+                            }
+                        },
+                        focusRequester = focusRequester,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .padding(top = 6.dp, bottom = 10.dp),
+                    )
+                }
             }
         }
     }
@@ -538,6 +599,12 @@ fun HomeScreen(
         AppContextMenuSheet(
             app = menuApp,
             isFavorite = FavoritesOps.isPinned(favorites, menuApp.id),
+            shortcuts = activeShortcuts,
+            shortcutsLoading = shortcutsLoading,
+            onShortcutClick = { shortcut ->
+                closeOverlayForLaunch()
+                viewModel.launchShortcut(menuApp, shortcut)
+            },
             onToggleFavorite = {
                 viewModel.toggleFavorite(menuApp)
                 closeOverlayAndRestoreKeyboard()
@@ -545,6 +612,14 @@ fun HomeScreen(
             onAddToFolder = {
                 appMenuApp = null
                 addToFolderApp = menuApp
+            },
+            onEditAliases = {
+                appMenuApp = null
+                editAliasesApp = menuApp
+            },
+            onHideApp = {
+                closeOverlayAndRestoreKeyboard()
+                viewModel.hideApp(menuApp.id)
             },
             onAppInfo = {
                 closeOverlayForLaunch()
@@ -565,9 +640,10 @@ fun HomeScreen(
             val displayItem = resolvedFavorites.firstOrNull { it.itemId == favItem.id }
             val isFolder = favItem.type == FavoriteItemType.FOLDER
             val folder = favItem.folder
-            val title = when (val display = displayItem) {
-                is FavoriteDisplayItem.App -> display.app.label
-                is FavoriteDisplayItem.Folder -> display.folder.name
+            val favoriteApp = (displayItem as? FavoriteDisplayItem.App)?.app
+            val title = when (displayItem) {
+                is FavoriteDisplayItem.App -> displayItem.app.label
+                is FavoriteDisplayItem.Folder -> displayItem.folder.name
                 null -> when (favItem.type) {
                     FavoriteItemType.APP -> favItem.app?.packageName ?: favItem.id
                     FavoriteItemType.FOLDER -> favItem.folder?.name ?: favItem.id
@@ -637,8 +713,53 @@ fun HomeScreen(
                     viewModel.removeFavoriteItem(favItem.id)
                 },
                 onDismiss = { closeOverlayAndRestoreKeyboard() },
+                shortcuts = if (favoriteApp != null) activeShortcuts else emptyList(),
+                shortcutsLoading = favoriteApp != null && shortcutsLoading,
+                onShortcutClick = { shortcut ->
+                    favoriteApp?.let { app ->
+                        closeOverlayForLaunch()
+                        viewModel.launchShortcut(app, shortcut)
+                    }
+                },
+                onAddToFolder = favoriteApp?.let { app ->
+                    {
+                        favoriteMenuTarget = null
+                        addToFolderApp = app
+                    }
+                },
+                onEditAliases = favoriteApp?.let { app ->
+                    {
+                        favoriteMenuTarget = null
+                        editAliasesApp = app
+                    }
+                },
+                onHideApp = favoriteApp?.let { app ->
+                    {
+                        closeOverlayAndRestoreKeyboard()
+                        viewModel.hideApp(app.id)
+                    }
+                },
+                onAppInfo = favoriteApp?.let { app ->
+                    {
+                        closeOverlayForLaunch()
+                        viewModel.openAppInfo(app.packageName)
+                    }
+                },
             )
         }
+    }
+
+    val aliasApp = editAliasesApp
+    if (aliasApp != null) {
+        EditAliasesDialog(
+            app = aliasApp,
+            initialAliases = customization.aliases[aliasApp.id].orEmpty(),
+            onSave = { rawInput ->
+                viewModel.setAppAliases(aliasApp.id, rawInput)
+                closeOverlayAndRestoreKeyboard()
+            },
+            onDismiss = { closeOverlayAndRestoreKeyboard() },
+        )
     }
 
     val folderToRename = renameFolderTarget
@@ -687,6 +808,196 @@ fun HomeScreen(
 }
 
 @Composable
+private fun SearchModeContent(
+    query: String,
+    results: List<AppEntry>,
+    webEngine: WebSearchEngine,
+    onLaunchApp: (AppEntry) -> Unit,
+    onLongPressApp: (AppEntry) -> Unit,
+    onOpenWebUrl: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val inlineResult = remember(query) { InlineCalculator.evaluate(query) }
+
+    Column(modifier = modifier.fillMaxSize()) {
+        if (webEngine != WebSearchEngine.OFF) {
+            WebSearchPillsRow(
+                engine = webEngine,
+                query = query,
+                onOpenUrl = onOpenWebUrl,
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        ) {
+            when {
+                results.isNotEmpty() -> SearchResultsList(
+                    results = results,
+                    onLaunchApp = onLaunchApp,
+                    onLongPressApp = onLongPressApp,
+                )
+
+                inlineResult == null -> NoResults(query = query)
+                else -> Unit
+            }
+        }
+
+        if (inlineResult != null) {
+            InlineCalculatorCard(
+                result = inlineResult,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 4.dp, bottom = 6.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun WebSearchPillsRow(
+    engine: WebSearchEngine,
+    query: String,
+    onOpenUrl: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val searchUrl = remember(engine, query) { WebSearch.searchUrl(engine, query) }
+    val mapsUrl = remember(query) { WebSearch.mapsUrl(query) }
+    val storeUrl = remember(query) { WebSearch.playStoreUrl(query) }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (searchUrl != null) {
+            WebSearchPill(
+                icon = Icons.Filled.Search,
+                label = stringResource(R.string.web_pill_search),
+                onClick = { onOpenUrl(searchUrl) },
+            )
+        }
+        if (mapsUrl != null) {
+            WebSearchPill(
+                icon = Icons.Filled.Map,
+                label = stringResource(R.string.web_pill_maps),
+                onClick = { onOpenUrl(mapsUrl) },
+            )
+        }
+        if (storeUrl != null) {
+            WebSearchPill(
+                icon = Icons.Filled.Shop,
+                label = stringResource(R.string.web_pill_store),
+                onClick = { onOpenUrl(storeUrl) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun WebSearchPill(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun InlineCalculatorCard(
+    result: InlineResult,
+    modifier: Modifier = Modifier,
+) {
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    val copiedMessage = stringResource(R.string.calculator_copied_to_clipboard)
+
+    Surface(
+        onClick = {
+            clipboard.setText(AnnotatedString(result.clipboardValue))
+            Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
+        },
+        modifier = modifier,
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Calculate,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = result.expression,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = result.displayValue,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.Filled.ContentCopy,
+                contentDescription = stringResource(R.string.calculator_copy),
+                tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
 private fun NoResults(query: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
@@ -696,8 +1007,14 @@ private fun NoResults(query: String, modifier: Modifier = Modifier) {
     ) {
         Text(
             text = stringResource(R.string.no_results, query.trim()),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                color = Color.White.copy(alpha = 0.9f),
+                shadow = androidx.compose.ui.graphics.Shadow(
+                    color = Color.Black.copy(alpha = 0.55f),
+                    offset = androidx.compose.ui.geometry.Offset(0f, 2f),
+                    blurRadius = 8f,
+                ),
+            ),
             textAlign = TextAlign.Center,
         )
     }

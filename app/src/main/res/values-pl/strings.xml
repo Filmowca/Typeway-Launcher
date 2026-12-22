@@ -222,4 +222,60 @@
     <string name="about_foss_title">W 100% darmowy i otwarty</string>
     <string name="about_foss_message">Typeway jest darmowy i otwarty na zawsze. Bez reklam, trackerów, analityki i płatnych planów. Twoje dane pozostają na Twoim urządzeniu.</string>
     <string name="support_the_project">Wesprzyj projekt</string>
+    <!-- Milestone 3: tapeta, dostosowanie ulubionych, inteligentne wyszukiwanie -->
+    <string name="weather_loading_short">Pogoda…</string>
+    <string name="weather_short_not_configured">Ustaw pogodę</string>
+    <string name="weather_short_permission">Zezwól na lokalizację</string>
+    <string name="weather_short_unavailable">Pogoda niedostępna</string>
+
+    <string name="shortcuts_loading">Wczytywanie skrótów…</string>
+    <string name="shortcuts_section_label">Skróty</string>
+    <string name="action_edit_aliases">Edytuj aliasy</string>
+    <string name="action_hide_app">Ukryj aplikację</string>
+    <string name="edit_aliases_title">Edytuj aliasy</string>
+    <string name="edit_aliases_label">Aliasy i tagi (oddzielone przecinkami)</string>
+    <string name="edit_aliases_hint">Na przykład: bank, przelew</string>
+
+    <string name="web_pill_search">Szukaj w sieci</string>
+    <string name="web_pill_maps">Mapy</string>
+    <string name="web_pill_store">Sklep Play</string>
+    <string name="calculator_copied_to_clipboard">Skopiowano wynik do schowka</string>
+    <string name="calculator_copy">Kopiuj wynik</string>
+
+    <string name="settings_web_search_engine_title">Wyszukiwarka internetowa</string>
+    <string name="settings_web_search_engine_summary">Skróty widoczne podczas wyszukiwania: wyszukiwanie w sieci, Mapy i Sklep Play.</string>
+    <string name="web_engine_duckduckgo">DuckDuckGo</string>
+    <string name="web_engine_google">Google</string>
+    <string name="web_engine_startpage">Startpage</string>
+    <string name="web_engine_brave">Brave Search</string>
+    <string name="web_engine_off">Wyłączona</string>
+
+    <string name="settings_section_search_privacy">Wyszukiwanie i prywatność</string>
+    <string name="settings_hidden_aliases_title">Ukryte aplikacje i aliasy</string>
+    <string name="settings_hidden_aliases_summary">%1$d ukrytych · %2$d z aliasami</string>
+    <string name="settings_clear_history_title">Wyczyść historię wyszukiwania i użycia</string>
+    <string name="settings_clear_history_summary">Usuwa lokalne liczniki uruchomień, ranking i ostatnie wybory wyszukiwania. Aliasy pozostają.</string>
+    <string name="clear_history_confirm_title">Wyczyścić historię użycia?</string>
+    <string name="clear_history_confirm_message">Spowoduje to wyresetowanie lokalnego rankingu i ostatnich wyborów wyszukiwania na tym urządzeniu. Ukryte aplikacje i aliasy pozostają.</string>
+    <string name="clear_history_confirm_button">Wyczyść</string>
+    <string name="history_cleared">Historia użycia została wyczyszczona</string>
+
+    <string name="hidden_apps_manager_title">Ukryte aplikacje i aliasy</string>
+    <string name="hidden_apps_manager_search_hint">Szukaj aplikacji lub aliasów</string>
+    <string name="hidden_apps_manager_empty">Brak pasujących aplikacji.</string>
+    <string name="hidden_app_badge">Ukryta</string>
+    <string name="aliases_none">Brak aliasów</string>
+    <string name="cd_show_app">Pokaż aplikację w wyszukiwaniu</string>
+    <string name="cd_hide_app">Ukryj aplikację w wyszukiwaniu</string>
+
+    <string name="settings_wallpaper_scrim_title">Przyciemnienie tapety</string>
+    <string name="wallpaper_scrim_value">%1$d%%</string>
+    <string name="settings_wallpaper_scrim_summary">Przyciemnia tapetę pod ekranem głównym dla lepszej czytelności. Przy %1$d%% tapeta pozostaje bez zmian.</string>
+    <string name="settings_favorite_icon_size_title">Rozmiar ikon ulubionych</string>
+    <string name="favorite_icon_size_value">%1$d dp</string>
+    <string name="settings_favorite_icon_size_summary">Rozmiar ikon aplikacji i folderów w docku ulubionych (32–56 dp).</string>
+    <string name="settings_favorite_columns_title">Ikony w rzędzie</string>
+    <string name="settings_favorite_columns_summary">Liczba kolumn w docku ikon (4, 5 lub 6).</string>
+    <string name="settings_show_favorite_labels_title">Pokaż nazwy pod ikonami</string>
+    <string name="settings_show_favorite_labels_summary">Pokazuj jednolinijkowe nazwy aplikacji i folderów pod ikonami. Wyłącz, aby uzyskać dock tylko z ikonami.</string>
 </resources>

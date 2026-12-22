@@ -109,7 +109,8 @@ class AppSearchMatcherTest {
             app("notebook", "Notebook"),
         )
         assertEquals(listOf("note", "notes", "notebook", "notes_pro"), ids("note", apps))
-        assertEquals(listOf("notes", "notes_pro"), ids("notes", apps))
+        // Smart search typo tolerance also returns "Note" as a distance-1 fuzzy match last.
+        assertEquals(listOf("notes", "notes_pro", "note"), ids("notes", apps))
     }
 
     @Test
@@ -182,7 +183,7 @@ class AppSearchMatcherTest {
 
         assertEquals(listOf("chrome"), ids("przegladarka", listOf(chrome, browserX)))
         assertEquals(listOf("chrome"), ids("przegl", listOf(chrome, browserX)))
-        // Label prefix (900) beats alias prefix (860).
+        // Label prefix (900) beats alias prefix (880).
         assertEquals(listOf("browserx", "chrome"), ids("bro", listOf(chrome, browserX)))
     }
 

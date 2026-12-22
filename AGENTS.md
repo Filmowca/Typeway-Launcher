@@ -25,9 +25,11 @@ Android launcher for modern devices (primary target: Samsung Galaxy S25 / Androi
 ## 2. Privacy & Storage
 
 - **Strictly local storage only:**
-  - Jetpack **Preferences DataStore** for user settings.
-  - **Room** database for structured local data (frecency, aliases/tags, hidden apps, favorites,
-    etc. when those milestones land).
+  - Jetpack **Preferences DataStore** (+ `kotlinx.serialization` JSON where structured) for user
+    settings, favorites/folders, local launch usage/frecency, custom aliases and hidden apps,
+    widget slots and weather cache.
+  - **Room** remains an option for future structured data if genuinely needed; Milestone 3
+    deliberately uses DataStore + JSON so CI stays fast and the release APK stays ~1 MB.
 - No cloud sync, no remote config, no remote crash reporting, no advertising IDs.
 - **Sensitive permissions are opt-in** — Calendar, Contacts, Files, Location, and similar
   permissions may only be declared/enabled when the user explicitly enables the corresponding
@@ -50,21 +52,30 @@ Android launcher for modern devices (primary target: Samsung Galaxy S25 / Androi
 - **Material 3 (Material You)** with **dynamic color**:
   `dynamicDarkColorScheme(context)` / `dynamicLightColorScheme(context)` on Android 12+ (API 31+),
   with clean static fallback schemes for API 26–30.
+- **True wallpaper-first Home:** `windowShowWallpaper = true`, transparent window background, and
+  Home renders over `Color.Transparent` with a single configurable black scrim
+  (`wallpaperScrimAlpha`, 0–70%, default 30%). Settings, pickers, dialogs and bottom sheets stay
+  opaque Material 3 surfaces for readability. Overlay text on Home is white with a subtle shadow.
 - **Edge-to-edge rendering** via `enableEdgeToEdge()`; content respects system bars and IME insets
-  using Compose window insets (no manual status/nav bar offsets duplicated).
+  using Compose window insets (no manual status/nav bar offsets duplicated). System-bar icons are
+  light on Home and follow the theme on opaque screens.
 - **Single-page vertical layout** on the Home screen — **no horizontal pager**.
-- Clean, calm, low-chrome surfaces: the content (clock, results, search bar) is the interface.
-- Keep the APK lean: avoid heavy icon packs/libraries, let R8 shrink release builds.
+- Clean, calm, low-chrome surfaces: the content (clock/date/weather, favorites, results, search
+  bar) is the interface. Favorite apps/folders float frameless over the wallpaper; only folders use
+  a subtle translucent badge.
+- Keep the APK lean: avoid unnecessary libraries, let R8 shrink release builds (~1 MB target).
 
 ## 5. Screen Layout
 
 The Home screen is one vertical page with three zones:
 
 ### 5.1 Top — At a Glance
-- Material You **At a Glance** card (toggleable in Settings; collapses/fades with
-  `AnimatedVisibility` while typing):
-  - Digital clock (tappable → user-chosen Clock app, smart default
-    `AlarmClock.ACTION_SHOW_ALARMS`) and localized date (tappable → calendar).
+- Seamless **inline** Material You At a Glance header with **no card/box background** (toggleable
+  in Settings; collapses/fades with `AnimatedVisibility` while typing):
+  - Large clean digital clock (tappable → user-chosen Clock app, smart default
+    `AlarmClock.ACTION_SHOW_ALARMS`).
+  - Inline metadata line: localized short date (`•`) weather icon + temperature; each segment is
+    independently tappable (date → calendar, weather → `mi. Weather`/chosen app, clock → clock).
   - **Local calendar events** via `CalendarContract` (opt-in `READ_CALENDAR`, requested only when
     enabled): next 1–2 ongoing/upcoming events in the next 48 hours, refreshed on `ON_RESUME`;
     user chooses displayed calendars and target calendar app (fallback
@@ -81,15 +92,20 @@ The Home screen is one vertical page with three zones:
   full picker + bind + configure flow with leaked-ID cleanup, persisted in DataStore.
 
 ### 5.2 Middle — Thumb Zone
-- When idle: compact **Favorites** apps and folders anchored above the search bar, rendered as
-  icons + labels or compact pills (configurable), at most two rows with vertical scrolling.
-  Folders open a Material 3 bottom sheet with quick launch and inline editing. Long-press menus
-  manage favorites/folders (pin/unpin, add to folder, reorder, rename, app info). A
-  **Favorites & Folders** manager lives in Settings.
-- While typing: smoothly transitions into **bottom-up search results** using
-  `LazyColumn(reverseLayout = true)` so the **#1 match sits directly above the thumb**, right above
-  the search bar.
-- While searching, the top match is visually highlighted; actions/IME Search launch it.
+- When idle: frameless **Favorites** apps and folders anchored above the search bar, default
+  40 dp icons in 5 columns, at most two rows with vertical scrolling. Configurable in Settings:
+  icon size (32–56 dp), columns (4/5/6), labels on/off, and icons+labels vs compact pills.
+  Folders use a subtle translucent badge around their mini icon grid. Folders open a Material 3
+  bottom sheet with quick launch and inline editing. Long-press menus surface native App
+  Shortcuts first, then actions (pin/unpin, add to folder, edit aliases, hide app, app info,
+  move left/right, rename/edit/remove). A **Favorites & Folders** manager lives in Settings.
+- While typing: smoothly transitions into **search mode**:
+  - Compact web fallback pills (Search web / Maps / Play Store) at the top edge of the results.
+  - **Bottom-up search results** using `LazyColumn(reverseLayout = true)` so the **#1 match sits
+    directly above the thumb**, right above the search bar; the top match is highlighted.
+  - Offline calculator / unit-converter result card in the top-priority spot directly above the
+    search bar (tap copies to clipboard with localized confirmation).
+  - Actions/IME Search launch the top result.
 
 ### 5.3 Bottom — Search Bar
 - Docked directly above the IME using `WindowInsets.ime` / `imePadding()` together with
@@ -138,11 +154,23 @@ All search runs locally on-device. The complete target feature set:
 - **Opt-in Local Files search**.
 - **App Shortcuts** (`LauncherApps` shortcuts) shown alongside the owning app.
 - **Icon pack and themed icon support**.
-- **Configurable web search fallback pills** (only shown when no strong local match; opens browser).
+- **Configurable web search fallback pills** (shown while the search query is non-empty when an engine is selected; DuckDuckGo / Google / Startpage / Brave Search / Off; opens browser).
 
-M1 implements normalization + prefix/substring/acronym matching + deterministic ranking in pure
-Kotlin (`search/` package), covered by JVM unit tests. Later features build on this without
-regressing those guarantees.
+Current implementation (M1 + M3) in pure Kotlin `search/`:
+- `SearchNormalizer`: Polish/Latin diacritics + case folding, ASCII fast path, tokenization/acronyms.
+- `AppSearchMatcher`: exact, prefix, word-prefix, acronym, substring, Damerau-Levenshtein typo
+  tolerance + ordered subsequence, alias matching, bounded frecency blending, deterministic ties.
+- `FuzzyMatcher`: OSA Damerau-Levenshtein + subsequence scoring (typo tolerance only for 3+ chars).
+- `InlineCalculator`: safe recursive-descent math parser (+ - * / ^ % parentheses, comma decimals,
+  division-by-zero safe) and offline length/mass/temperature conversions.
+- `WebSearch`: pure URL builders for DuckDuckGo / Google / Startpage / Brave Search / Off.
+
+M3 adds local frecency (`UsageRepository`), custom aliases/hidden apps
+(`AppCustomizationRepository`), and native App Shortcuts (`AppShortcutsRepository`, guarded by
+`hasShortcutHostPermission()`). All are covered by JVM unit tests where pure.
+
+Remaining future search work: opt-in Contacts (Call/SMS/WhatsApp actions), opt-in Local Files,
+icon packs/themed icons, and Backup & Restore.
 
 ## 8. Backup & Restore
 
@@ -169,10 +197,10 @@ regressing those guarantees.
   - GitHub Secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
   - Gradle env vars: `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
   - Without all secrets, `assembleRelease` still builds an unsigned release APK.
-- **Version:** `versionCode = 3`, `versionName = "0.2.0"` (Milestone 2).
+- **Version:** `versionCode = 4`, `versionName = "0.3.0"` (Milestone 3).
 - **Serialization dependency:** `kotlinx-serialization-json` (1.8.1) with the Kotlin serialization
-  Gradle plugin (same version as Kotlin). Favorites, widget slots, weather place/cache use
-  `@Serializable` JSON.
+  Gradle plugin (same version as Kotlin); used for favorites, widget slots, weather place/cache,
+  launch usage/frecency, and app customization (aliases + hidden apps). No Room/KSP plugins.
 - **Icons:** `material-icons-core` plus `material-icons-extended` (needed for weather condition,
   calendar, folder and widget symbols; R8 strips unused icons in release).
 - **Tests:** JUnit 4 JVM unit tests under `app/src/test/java/...`.
@@ -198,42 +226,39 @@ gradle testDebugUnitTest assembleDebug
 gradle assembleRelease
 ```
 
-## 10. Current Architecture (Milestone 2)
+## 10. Current Architecture (Milestone 3)
 
 ```
 app/src/main/java/com/typeway/launcher/
-├── MainActivity.kt              # Single Activity; widget host lifecycle, picker dialog, bind/configure flow
-├── LauncherViewModel.kt         # StateFlows: search, favorites, calendar, weather, widgets, updates
-├── calendar/
-│   ├── CalendarModels.kt        # LocalCalendarInfo, UpcomingEvent, pure CalendarEventLogic
-│   └── CalendarRepository.kt    # CalendarContract queries on Dispatchers.IO (permission-guarded)
+├── MainActivity.kt              # Single Activity; transparent wallpaper window, widget host lifecycle,
+│                                # picker dialog, bind/configure flow, system-bar icon appearance
+├── LauncherViewModel.kt         # Search (fuzzy+frecency+aliases+hidden), favorites, calendar, weather,
+│                                # widgets, updates, shortcuts, usage history, settings
+├── calendar/                    # CalendarContract repository + pure CalendarEventLogic
 ├── data/
-│   ├── AppEntry.kt              # Immutable app model (label, component, icon)
-│   ├── AppRepository.kt         # LauncherApps enumeration, live Callback refresh, icon loading
-│   ├── FavoritesModels.kt       # @Serializable favorites/folders config + pure FavoritesOps + codec
-│   ├── FavoritesRepository.kt   # Preferences DataStore JSON persistence (typeway_favorites)
-│   ├── UserSettings.kt          # All settings incl. home/calendar/weather/clock/widget slots
-│   └── SettingsRepository.kt    # Preferences DataStore persistence + weather cache
-├── network/SimpleHttpClient.kt  # Minimal HttpURLConnection GET with compliant User-Agent
-├── search/                      # Pure-Kotlin normalization + deterministic matcher (M1)
-├── update/UpdateChecker.kt      # Manual GitHub release check + version comparison
-├── weather/
-│   ├── WeatherModels.kt         # WeatherMode/Condition/Place/Snapshot/Error, provider interface types
-│   ├── WeatherParsers.kt        # Open-Meteo + MET Norway parsers, code/symbol → condition mapping
-│   ├── WeatherProviders.kt      # WeatherProvider, OpenMeteoProvider, MetNorwayProvider, geocoding
-│   ├── CoarseLocationProvider.kt # Opt-in ACCESS_COARSE_LOCATION single-fix helper
-│   └── MiWeatherDetector.kt     # Auto-detect mi. Weather among installed apps
-├── widget/
-│   ├── WidgetModels.kt          # @Serializable WidgetSlot, WidgetHeight presets, picker entries
-│   ├── LauncherWidgetHost.kt    # AppWidgetHost (HOST_ID = 1024) with DeadObjectException-safe calls
-│   └── WidgetCatalog.kt         # Installed AppWidgetProviderInfo loader + grid-size estimation
+│   ├── AppEntry.kt / AppRepository.kt        # LauncherApps enumeration + live callback refresh
+│   ├── FavoritesModels.kt / FavoritesRepository.kt  # JSON favorites/folders in DataStore
+│   ├── UsageRepository.kt       # launchCount / lastLaunch / recent picks + FrecencyCalculator
+│   ├── AppCustomizationRepository.kt # @Serializable aliases/tags + hidden app keys
+│   ├── AppShortcutsRepository.kt # static/dynamic shortcuts via LauncherApps (permission-guarded)
+│   ├── UserSettings.kt / SettingsRepository.kt # all settings incl. scrim, favorites dock, web engine
+├── network/SimpleHttpClient.kt  # HttpURLConnection GET with compliant User-Agent
+├── search/
+│   ├── SearchNormalizer.kt / AppSearchMatcher.kt / FuzzyMatcher.kt
+│   ├── InlineCalculator.kt      # recursive-descent math + offline unit conversions
+│   └── WebSearch.kt             # WebSearchEngine + fallback URLs
+├── update/UpdateChecker.kt      # manual GitHub release check + version comparison
+├── weather/                     # providers, parsers, code mapping, coarse location, mi. Weather detect
+├── widget/                      # LauncherWidgetHost (HOST_ID 1024), catalog, serializable slot models
 └── ui/
-    ├── HomeScreen.kt            # At a Glance + widgets + favorites/results transition + search bar
-    ├── SettingsScreen.kt        # Sections 1–8; sub-sections in ui/settings/
+    ├── HomeScreen.kt            # wallpaper scrim, inline At a Glance + widgets, favorites/search transition,
+    │                            # web pills, calculator card, sheets & overlays, docked search bar
+    ├── SettingsScreen.kt        # 9 sections incl. Search & privacy, web engine, scrim/favorites controls
     ├── components/              # AppIcon, long-press observer
-    ├── home/                    # AtAGlanceSection, FavoritesSection, FolderSheet, ContextSheets, WidgetsSection
-    ├── settings/                # Settings components, Calendar/Weather/Home/Clock/Updates sections,
-    │                            # AppPickerSheet, WidgetPickerDialog, FavoritesManagerScreen
+    ├── home/                    # frameless AtAGlanceSection, FavoritesSection, FolderSheet, ContextSheets
+    │                            # (shortcuts, aliases, hide app, folders), WidgetsSection
+    ├── settings/                # Keyboard/Home/Calendar/Weather/Clock/Updates/Privacy/FavoritesManager/
+    │                            # HiddenAppsManager sections, AppPickerSheet, WidgetPickerDialog
     ├── system/                  # BackInterceptLayout (pre-IME API 26–32), OverlayBackHandler (API 33+)
     ├── theme/Theme.kt           # Dynamic Material 3 theme + fallbacks
     └── weather/WeatherUi.kt     # Condition → icon + localized description mapping
@@ -246,25 +271,27 @@ Key platform choices:
   `windowSoftInputMode="adjustResize|stateAlwaysVisible"`, `QUERY_ALL_PACKAGES`,
   `INTERNET`, opt-in-only `READ_CALENDAR` and `ACCESS_COARSE_LOCATION`, `allowBackup="false"`,
   `enableOnBackInvokedCallback="true"`. No permission is requested at app startup.
-- Apps are loaded asynchronously via `LauncherApps.getActivityList()`; a registered
-  `LauncherApps.Callback` refreshes the list live. Typeway excludes its own package.
-- Favorites & folders persist in a dedicated Preferences DataStore as versioned JSON
-  (`FavoritesCodec`, schemaVersion 1); pure operations live in `FavoritesOps`.
-- Calendar queries use `CalendarContract.Calendars` / `Instances`; pure filtering and ordering in
-  `CalendarEventLogic`.
-- Weather uses `HttpURLConnection` (`SimpleHttpClient`) with
-  `User-Agent: TypewayLauncher/0.2.0 (https://github.com/Filmowca/typeway-launcher)`, caches the
-  last snapshot in DataStore, and respects a 30-minute refresh TTL.
-- Widget binding in `MainActivity`: allocate ID → `bindAppWidgetIdIfAllowed` → (if needed)
+- Themes (`values/themes.xml`, `values-night/themes.xml`): `windowShowWallpaper=true`,
+  `windowBackground=@android:color/transparent`, `colorBackgroundCacheHint=@null`.
+- Apps via `LauncherApps` + `Callback`; shortcuts via `LauncherApps.getShortcuts()` only when
+  `hasShortcutHostPermission()` is true (silent empty list otherwise); launched with
+  `LauncherApps.startShortcut()`.
+- Favorites, usage, customization and settings each persist in dedicated Preferences DataStore
+  files as versioned JSON; pure operations are extracted for JVM tests.
+- Search results combine label/alias match score with a bounded time-decayed frecency bonus
+  (log frequency × 14-day half-life, max 75) so exact matches still win over boosted prefixes.
+- Inline calculator/converter is evaluated synchronously per query in the UI (pure, safe parser);
+  tapping copies the result; web pills build encoded HTTPS URLs and open the browser via ACTION_VIEW.
+- Widget binding in `MainActivity`: allocate ID → `bindAppWidgetIdIfAllowed` → optional
   `ACTION_APPWIDGET_BIND` → optional configure via
   `AppWidgetHost.startAppWidgetConfigureActivityForResult` (fallback `ACTION_APPWIDGET_CONFIGURE`) →
   persist slot. Any cancel/failure deletes the allocated ID. Pending flow survives configuration
-  changes via saved state; host listening follows `onStart`/`onStop`.
-- Home is a single vertical page: animated top area (At a Glance + widgets, height-capped and
-  scrollable, hidden while typing), middle zone (favorites idle / bottom-up results), docked search
-  bar. Favorites/open sheets pause keyboard lock handling and restore the keyboard on dismiss.
-- No DI framework, no navigation library: lightweight manual wiring with `AndroidViewModel` and
-  simple screen state (`Home`, `Settings`, `FavoritesManager`).
+  changes; host listening follows `onStart`/`onStop`.
+- Home is one vertical page over the wallpaper: scrim layer + content layer with insets/IME padding.
+  Animated top area (hidden while typing), middle zone (frameless favorites or search mode), docked
+  search bar. Open sheets/dialogs pause keyboard lock handling and restore the keyboard on dismiss.
+- No DI framework, no navigation library: manual wiring with `AndroidViewModel` and simple screen
+  state (`Home`, `Settings`, `FavoritesManager`, `HiddenAppsManager`).
 
 ## 11. Milestones & Roadmap
 
@@ -285,10 +312,18 @@ an earlier one unless explicitly asked.
   flow, sizing slider, removal, persistence); reorganized Settings sections, default-launcher
   banner, manual GitHub update check; full Polish/English localization; unit tests for favorites,
   weather parsing/mapping and calendar filtering/sorting.
+- **Milestone 3 — Visual Refinements + Spotlight Smart Search (done, v0.3.0):**
+  True wallpaper transparency + configurable wallpaper dim (0–70%, default 30%); frameless inline
+  At a Glance (clock + date • weather icon/temp with independent tap targets + lightweight events);
+  frameless Favorites dock with configurable icon size (32–56 dp, default 40), columns (4/5/6,
+  default 5), labels switch, and translucent folder badges. Smart search: Damerau-Levenshtein +
+  ordered subsequence typo tolerance (3+ chars), bounded time-decayed local frecency, custom
+  comma-separated aliases/tags, hidden apps, inline offline calculator + unit converter with
+  clipboard copy, native App Shortcuts in long-press sheets, web fallback pills + engine setting
+  (DuckDuckGo/Google/Startpage/Brave/Off), hidden apps/aliases manager and usage history clearing.
+  Unit tests cover fuzzy typos, diacritics, acronyms, aliases, frecency, calculator/conversions,
+  and the new data models.
 - **Future milestones** (incremental, each shipped complete):
-  - Universal search expansion: fuzzy/typo tolerance, Room frecency, aliases/tags, hidden apps,
-    offline calculator/unit converter, web search fallback pills.
-  - App Shortcuts.
   - Opt-in Contacts (Call/SMS/WhatsApp actions) and Local Files search.
   - Icon packs / themed icons.
   - Backup & Restore via SAF with `"schemaVersion": 1`.

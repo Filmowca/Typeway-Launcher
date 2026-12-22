@@ -1,7 +1,9 @@
 package com.typeway.launcher.ui.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,10 +30,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -43,6 +48,12 @@ import com.typeway.launcher.data.FavoriteFolder
 import com.typeway.launcher.data.FavoritesDisplayMode
 import com.typeway.launcher.ui.components.AppIcon
 import kotlin.math.ceil
+
+private val FavoriteLabelShadow = Shadow(
+    color = Color.Black.copy(alpha = 0.58f),
+    offset = Offset(0f, 1.5f),
+    blurRadius = 6f,
+)
 
 /** Resolved pinned item ready for display (missing/uninstalled apps are omitted). */
 sealed interface FavoriteDisplayItem {
@@ -61,13 +72,17 @@ sealed interface FavoriteDisplayItem {
 }
 
 /**
- * Idle thumb zone: compact Favorites & Folders anchored directly above the search bar.
- * Shows at most two rows and scrolls vertically when more items exist.
+ * Idle thumb zone: frameless Favorites & Folders floating directly over the wallpaper above the
+ * search bar. Only folders use a subtle translucent badge around their mini icon grid.
+ * At most two rows are visible; extra items scroll vertically.
  */
 @Composable
 fun FavoritesIdleZone(
     items: List<FavoriteDisplayItem>,
     displayMode: FavoritesDisplayMode,
+    iconSize: Dp,
+    columns: Int,
+    showLabels: Boolean,
     onLaunchApp: (AppEntry) -> Unit,
     onOpenFolder: (FavoriteDisplayItem.Folder) -> Unit,
     onLongPressApp: (FavoriteDisplayItem.App) -> Unit,
@@ -87,6 +102,9 @@ fun FavoritesIdleZone(
             when (displayMode) {
                 FavoritesDisplayMode.ICONS_WITH_LABELS -> FavoritesIconGrid(
                     items = items,
+                    iconSize = iconSize,
+                    columns = columns.coerceIn(4, 6),
+                    showLabels = showLabels,
                     onLaunchApp = onLaunchApp,
                     onOpenFolder = onOpenFolder,
                     onLongPressApp = onLongPressApp,
@@ -113,15 +131,19 @@ private fun EmptyFavoritesHint(modifier: Modifier = Modifier) {
     ) {
         Text(
             text = stringResource(R.string.idle_hint),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+            style = MaterialTheme.typography.bodyLarge.copy(
+                color = Color.White.copy(alpha = 0.9f),
+                shadow = FavoriteLabelShadow,
+            ),
             textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = stringResource(R.string.favorites_empty_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.58f),
+            style = MaterialTheme.typography.bodySmall.copy(
+                color = Color.White.copy(alpha = 0.72f),
+                shadow = FavoriteLabelShadow,
+            ),
             textAlign = TextAlign.Center,
         )
     }
@@ -130,14 +152,16 @@ private fun EmptyFavoritesHint(modifier: Modifier = Modifier) {
 @Composable
 private fun FavoritesIconGrid(
     items: List<FavoriteDisplayItem>,
+    iconSize: Dp,
+    columns: Int,
+    showLabels: Boolean,
     onLaunchApp: (AppEntry) -> Unit,
     onOpenFolder: (FavoriteDisplayItem.Folder) -> Unit,
     onLongPressApp: (FavoriteDisplayItem.App) -> Unit,
     onLongPressFolder: (FavoriteDisplayItem.Folder) -> Unit,
 ) {
-    val columns = 4
-    val cellHeight = 92.dp
-    val spacing = 6.dp
+    val spacing = 4.dp
+    val cellHeight = if (showLabels) iconSize + 38.dp else iconSize + 16.dp
     val rows = ceil(items.size / columns.toFloat()).toInt().coerceAtLeast(1)
     val visibleRows = rows.coerceAtMost(2)
     val gridHeight = cellHeight * visibleRows.toFloat() + spacing * (visibleRows - 1).toFloat()
@@ -148,19 +172,25 @@ private fun FavoritesIconGrid(
             .fillMaxWidth()
             .height(gridHeight),
         verticalArrangement = Arrangement.spacedBy(spacing),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
         userScrollEnabled = rows > 2,
     ) {
         items(items = items, key = { it.itemId }) { item ->
             when (item) {
                 is FavoriteDisplayItem.App -> FavoriteAppCell(
                     item = item,
+                    iconSize = iconSize,
+                    showLabel = showLabels,
+                    cellHeight = cellHeight,
                     onClick = { onLaunchApp(item.app) },
                     onLongClick = { onLongPressApp(item) },
                 )
 
                 is FavoriteDisplayItem.Folder -> FavoriteFolderCell(
                     item = item,
+                    iconSize = iconSize,
+                    showLabel = showLabels,
+                    cellHeight = cellHeight,
                     onClick = { onOpenFolder(item) },
                     onLongClick = { onLongPressFolder(item) },
                 )
@@ -173,6 +203,9 @@ private fun FavoritesIconGrid(
 @Composable
 private fun FavoriteAppCell(
     item: FavoriteDisplayItem.App,
+    iconSize: Dp,
+    showLabel: Boolean,
+    cellHeight: Dp,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
@@ -180,8 +213,8 @@ private fun FavoriteAppCell(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(92.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .height(cellHeight)
+            .clip(RoundedCornerShape(18.dp))
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = {
@@ -193,16 +226,21 @@ private fun FavoriteAppCell(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        AppIcon(app = item.app, size = 52.dp)
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = item.app.label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
+        AppIcon(app = item.app, size = iconSize)
+        if (showLabel) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = item.app.label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = Color.White,
+                    fontWeight = FontWeight.Medium,
+                    shadow = FavoriteLabelShadow,
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
@@ -210,6 +248,9 @@ private fun FavoriteAppCell(
 @Composable
 private fun FavoriteFolderCell(
     item: FavoriteDisplayItem.Folder,
+    iconSize: Dp,
+    showLabel: Boolean,
+    cellHeight: Dp,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
@@ -217,8 +258,8 @@ private fun FavoriteFolderCell(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(92.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .height(cellHeight)
+            .clip(RoundedCornerShape(18.dp))
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = {
@@ -230,34 +271,41 @@ private fun FavoriteFolderCell(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        FolderPreview(apps = item.apps, size = 52.dp)
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = item.folder.name,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
+        FolderPreview(apps = item.apps, size = iconSize)
+        if (showLabel) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = item.folder.name,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = Color.White,
+                    fontWeight = FontWeight.Medium,
+                    shadow = FavoriteLabelShadow,
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
+/** Subtle translucent badge around a folder's compact mini icon grid. */
 @Composable
 private fun FolderPreview(apps: List<AppEntry>, size: Dp, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(percent = 26)
+    val shape = RoundedCornerShape(percent = 28)
     Box(
         modifier = modifier
             .size(size)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            .background(Color.Black.copy(alpha = 0.30f))
+            .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)), shape),
         contentAlignment = Alignment.Center,
     ) {
         if (apps.isEmpty()) {
             Icon(
                 imageVector = Icons.Filled.Folder,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = Color.White,
                 modifier = Modifier.size(size * 0.5f),
             )
         } else {
@@ -376,7 +424,7 @@ private fun FavoritePill(
                 },
             ),
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
     ) {
         Row(
             modifier = Modifier

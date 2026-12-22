@@ -6,9 +6,12 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.typeway.launcher.search.WebSearchEngine
 import com.typeway.launcher.weather.WeatherMode
 import com.typeway.launcher.weather.WeatherPlace
 import com.typeway.launcher.weather.WeatherSnapshot
@@ -74,14 +77,46 @@ class SettingsRepository(context: Context) {
         dataStore.edit { preferences -> preferences[Keys.AUTO_LAUNCH_SINGLE_MATCH] = enabled }
     }
 
+    suspend fun setWebSearchEngine(engine: WebSearchEngine) {
+        dataStore.edit { preferences -> preferences[Keys.WEB_SEARCH_ENGINE] = engine.name }
+    }
+
     // --- Home screen & favorites -----------------------------------------------------------
 
     suspend fun setShowAtAGlance(show: Boolean) {
         dataStore.edit { preferences -> preferences[Keys.SHOW_AT_A_GLANCE] = show }
     }
 
+    suspend fun setWallpaperScrimAlpha(alpha: Float) {
+        val clamped = alpha.coerceIn(
+            UserSettings.MIN_WALLPAPER_SCRIM_ALPHA,
+            UserSettings.MAX_WALLPAPER_SCRIM_ALPHA,
+        )
+        dataStore.edit { preferences -> preferences[Keys.WALLPAPER_SCRIM_ALPHA] = clamped }
+    }
+
     suspend fun setFavoritesDisplayMode(mode: FavoritesDisplayMode) {
         dataStore.edit { preferences -> preferences[Keys.FAVORITES_DISPLAY_MODE] = mode.name }
+    }
+
+    suspend fun setFavoriteIconSizeDp(sizeDp: Int) {
+        val clamped = sizeDp.coerceIn(
+            UserSettings.MIN_FAVORITE_ICON_SIZE_DP,
+            UserSettings.MAX_FAVORITE_ICON_SIZE_DP,
+        )
+        dataStore.edit { preferences -> preferences[Keys.FAVORITE_ICON_SIZE_DP] = clamped }
+    }
+
+    suspend fun setFavoriteColumns(columns: Int) {
+        val clamped = columns.coerceIn(
+            UserSettings.MIN_FAVORITE_COLUMNS,
+            UserSettings.MAX_FAVORITE_COLUMNS,
+        )
+        dataStore.edit { preferences -> preferences[Keys.FAVORITE_COLUMNS] = clamped }
+    }
+
+    suspend fun setShowFavoriteLabels(show: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.SHOW_FAVORITE_LABELS] = show }
     }
 
     // --- Widgets ---------------------------------------------------------------------------
@@ -191,11 +226,26 @@ class SettingsRepository(context: Context) {
     private fun Preferences.toUserSettings(): UserSettings = UserSettings(
         allowHidingKeyboard = this[Keys.ALLOW_HIDING_KEYBOARD] ?: true,
         autoLaunchSingleMatch = this[Keys.AUTO_LAUNCH_SINGLE_MATCH] ?: false,
+        webSearchEngine = enumOrDefault(this[Keys.WEB_SEARCH_ENGINE], WebSearchEngine.DUCKDUCKGO),
         showAtAGlance = this[Keys.SHOW_AT_A_GLANCE] ?: true,
+        wallpaperScrimAlpha = (this[Keys.WALLPAPER_SCRIM_ALPHA] ?: UserSettings.DEFAULT_WALLPAPER_SCRIM_ALPHA)
+            .coerceIn(
+                UserSettings.MIN_WALLPAPER_SCRIM_ALPHA,
+                UserSettings.MAX_WALLPAPER_SCRIM_ALPHA,
+            ),
         favoritesDisplayMode = enumOrDefault(
             this[Keys.FAVORITES_DISPLAY_MODE],
             FavoritesDisplayMode.ICONS_WITH_LABELS,
         ),
+        favoriteIconSizeDp = (this[Keys.FAVORITE_ICON_SIZE_DP] ?: UserSettings.DEFAULT_FAVORITE_ICON_SIZE_DP)
+            .coerceIn(
+                UserSettings.MIN_FAVORITE_ICON_SIZE_DP,
+                UserSettings.MAX_FAVORITE_ICON_SIZE_DP,
+            ),
+        favoriteColumns = (this[Keys.FAVORITE_COLUMNS] ?: UserSettings.DEFAULT_FAVORITE_COLUMNS)
+            .takeIf { it in UserSettings.MIN_FAVORITE_COLUMNS..UserSettings.MAX_FAVORITE_COLUMNS }
+            ?: UserSettings.DEFAULT_FAVORITE_COLUMNS,
+        showFavoriteLabels = this[Keys.SHOW_FAVORITE_LABELS] ?: true,
         widgets = decodeWidgets(),
         calendarEnabled = this[Keys.CALENDAR_ENABLED] ?: false,
         calendarSelectionInitialized = this[Keys.CALENDAR_SELECTION_INITIALIZED] ?: false,
@@ -233,8 +283,13 @@ class SettingsRepository(context: Context) {
     private object Keys {
         val ALLOW_HIDING_KEYBOARD = booleanPreferencesKey("allow_hiding_keyboard")
         val AUTO_LAUNCH_SINGLE_MATCH = booleanPreferencesKey("auto_launch_single_match")
+        val WEB_SEARCH_ENGINE = stringPreferencesKey("web_search_engine")
         val SHOW_AT_A_GLANCE = booleanPreferencesKey("show_at_a_glance")
+        val WALLPAPER_SCRIM_ALPHA = floatPreferencesKey("wallpaper_scrim_alpha")
         val FAVORITES_DISPLAY_MODE = stringPreferencesKey("favorites_display_mode")
+        val FAVORITE_ICON_SIZE_DP = intPreferencesKey("favorite_icon_size_dp")
+        val FAVORITE_COLUMNS = intPreferencesKey("favorite_columns")
+        val SHOW_FAVORITE_LABELS = booleanPreferencesKey("show_favorite_labels")
         val WIDGETS_JSON = stringPreferencesKey("widgets_json")
         val CALENDAR_ENABLED = booleanPreferencesKey("calendar_enabled")
         val CALENDAR_SELECTION_INITIALIZED = booleanPreferencesKey("calendar_selection_initialized")

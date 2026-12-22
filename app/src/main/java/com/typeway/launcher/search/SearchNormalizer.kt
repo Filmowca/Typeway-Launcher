@@ -52,6 +52,12 @@ object SearchNormalizer {
         }
 
         for (ch in lowered) {
+            // Fast path for ASCII (the common case for app labels): no Normalizer allocation.
+            if (ch.code < 0x80) {
+                if (ch.isWhitespace()) appendSeparator() else appendText(ch.toString())
+                continue
+            }
+
             if (isSeparator(ch)) {
                 appendSeparator()
                 continue

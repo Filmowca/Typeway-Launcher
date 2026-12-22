@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Matches the light fallback ColorScheme background; shown before Compose draws. -->
-    <color name="launcher_window_background">#FFFFFBFE</color>
-</resources>

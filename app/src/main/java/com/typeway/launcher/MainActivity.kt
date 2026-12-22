@@ -16,15 +16,18 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.typeway.launcher.ui.settings.FavoritesManagerRoute
+import com.typeway.launcher.ui.settings.HiddenAppsManagerRoute
 import com.typeway.launcher.ui.HomeRoute
 import com.typeway.launcher.ui.SettingsRoute
 import com.typeway.launcher.ui.settings.WidgetPickerDialog
@@ -93,16 +96,31 @@ class MainActivity : ComponentActivity() {
                 val widgetProviders by viewModel.widgetProviders.collectAsStateWithLifecycle()
                 val widgetProvidersLoading by viewModel.widgetProvidersLoading.collectAsStateWithLifecycle()
                 val homeResetTick by viewModel.homeResetTick.collectAsStateWithLifecycle()
+                val darkTheme = isSystemInDarkTheme()
 
                 val openWidgetPicker: (String?) -> Unit = { filter ->
                     widgetPickerFilter = filter
                     showWidgetPicker = true
                 }
 
-                TypewayTheme(darkTheme = isSystemInDarkTheme()) {
+                // Home floats over the wallpaper (transparent window + white overlay text), so use
+                // light system-bar icons there; opaque settings screens follow the app theme.
+                SideEffect {
+                    val activityWindow = this@MainActivity.window
+                    val controller = WindowCompat.getInsetsController(activityWindow, activityWindow.decorView)
+                    val useDarkIcons = screen != LauncherScreen.Home && !darkTheme
+                    controller.isAppearanceLightStatusBars = useDarkIcons
+                    controller.isAppearanceLightNavigationBars = useDarkIcons
+                }
+
+                TypewayTheme(darkTheme = darkTheme) {
                     Surface(
                         modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.background,
+                        color = if (screen == LauncherScreen.Home) {
+                            Color.Transparent
+                        } else {
+                            MaterialTheme.colorScheme.background
+                        },
                     ) {
                         when (screen) {
                             LauncherScreen.Home -> HomeRoute(
@@ -120,6 +138,10 @@ class MainActivity : ComponentActivity() {
                             )
 
                             LauncherScreen.FavoritesManager -> FavoritesManagerRoute(
+                                viewModel = viewModel,
+                            )
+
+                            LauncherScreen.HiddenAppsManager -> HiddenAppsManagerRoute(
                                 viewModel = viewModel,
                             )
                         }

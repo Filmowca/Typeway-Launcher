@@ -1,5 +1,6 @@
 package com.typeway.launcher.data
 
+import com.typeway.launcher.search.WebSearchEngine
 import com.typeway.launcher.weather.WeatherMode
 import com.typeway.launcher.weather.WeatherPlace
 import com.typeway.launcher.widget.WidgetSlot
@@ -22,10 +23,15 @@ data class UserSettings(
     // Keyboard & search
     val allowHidingKeyboard: Boolean = true,
     val autoLaunchSingleMatch: Boolean = false,
+    val webSearchEngine: WebSearchEngine = WebSearchEngine.DUCKDUCKGO,
 
     // Home screen & favorites
     val showAtAGlance: Boolean = true,
+    val wallpaperScrimAlpha: Float = DEFAULT_WALLPAPER_SCRIM_ALPHA,
     val favoritesDisplayMode: FavoritesDisplayMode = FavoritesDisplayMode.ICONS_WITH_LABELS,
+    val favoriteIconSizeDp: Int = DEFAULT_FAVORITE_ICON_SIZE_DP,
+    val favoriteColumns: Int = DEFAULT_FAVORITE_COLUMNS,
+    val showFavoriteLabels: Boolean = true,
     val widgets: List<WidgetSlot> = emptyList(),
 
     // Calendar (opt-in)
@@ -42,4 +48,16 @@ data class UserSettings(
 
     // Clock
     val clockAppPackage: String? = null,
-)
+) {
+    companion object {
+        const val DEFAULT_WALLPAPER_SCRIM_ALPHA = 0.30f
+        const val MIN_WALLPAPER_SCRIM_ALPHA = 0.0f
+        const val MAX_WALLPAPER_SCRIM_ALPHA = 0.70f
+        const val DEFAULT_FAVORITE_ICON_SIZE_DP = 40
+        const val MIN_FAVORITE_ICON_SIZE_DP = 32
+        const val MAX_FAVORITE_ICON_SIZE_DP = 56
+        const val DEFAULT_FAVORITE_COLUMNS = 5
+        const val MIN_FAVORITE_COLUMNS = 4
+        const val MAX_FAVORITE_COLUMNS = 6
+    }
+}

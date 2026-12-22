@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,14 +37,17 @@ import com.typeway.launcher.R
 import com.typeway.launcher.data.UserSettings
 import com.typeway.launcher.ui.settings.CalendarSettingsSection
 import com.typeway.launcher.ui.settings.ClockSettingsSection
+import com.typeway.launcher.ui.settings.SearchPrivacySettingsSection
 import com.typeway.launcher.ui.settings.DefaultLauncherBanner
 import com.typeway.launcher.ui.settings.HomeAndWidgetsSettingsSection
 import com.typeway.launcher.ui.settings.SectionLabel
 import com.typeway.launcher.ui.settings.SettingsCard
+import com.typeway.launcher.ui.settings.SettingsChoiceChip
 import com.typeway.launcher.ui.settings.SettingsDivider
 import com.typeway.launcher.ui.settings.SettingsToggleRow
 import com.typeway.launcher.ui.settings.UpdatesSettingsSection
 import com.typeway.launcher.ui.settings.WeatherSettingsSection
+import com.typeway.launcher.search.WebSearchEngine
 
 @Composable
 fun SettingsRoute(
@@ -124,11 +128,75 @@ fun SettingsScreen(
                 checked = settings.autoLaunchSingleMatch,
                 onCheckedChange = viewModel::setAutoLaunchSingleMatch,
             )
+            SettingsDivider()
+            Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 2.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_web_search_engine_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.settings_web_search_engine_summary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SettingsChoiceChip(
+                        label = stringResource(R.string.web_engine_duckduckgo),
+                        selected = settings.webSearchEngine == WebSearchEngine.DUCKDUCKGO,
+                        onClick = { viewModel.setWebSearchEngine(WebSearchEngine.DUCKDUCKGO) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    SettingsChoiceChip(
+                        label = stringResource(R.string.web_engine_google),
+                        selected = settings.webSearchEngine == WebSearchEngine.GOOGLE,
+                        onClick = { viewModel.setWebSearchEngine(WebSearchEngine.GOOGLE) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SettingsChoiceChip(
+                        label = stringResource(R.string.web_engine_startpage),
+                        selected = settings.webSearchEngine == WebSearchEngine.STARTPAGE,
+                        onClick = { viewModel.setWebSearchEngine(WebSearchEngine.STARTPAGE) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    SettingsChoiceChip(
+                        label = stringResource(R.string.web_engine_brave),
+                        selected = settings.webSearchEngine == WebSearchEngine.BRAVE,
+                        onClick = { viewModel.setWebSearchEngine(WebSearchEngine.BRAVE) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                SettingsChoiceChip(
+                    label = stringResource(R.string.web_engine_off),
+                    selected = settings.webSearchEngine == WebSearchEngine.OFF,
+                    onClick = { viewModel.setWebSearchEngine(WebSearchEngine.OFF) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // 3. Home Screen & Favorites (+ Widgets management)
+        // 3. Search & Privacy (hidden apps, aliases, usage history)
+        SectionLabel(text = stringResource(R.string.settings_section_search_privacy))
+        Spacer(modifier = Modifier.height(8.dp))
+        SearchPrivacySettingsSection(viewModel = viewModel)
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // 4. Home Screen & Favorites (+ Widgets management)
         SectionLabel(text = stringResource(R.string.settings_section_home))
         Spacer(modifier = Modifier.height(8.dp))
         HomeAndWidgetsSettingsSection(
