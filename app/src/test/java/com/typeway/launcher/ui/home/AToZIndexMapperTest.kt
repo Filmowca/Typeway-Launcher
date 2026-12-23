@@ -79,6 +79,32 @@ class AToZIndexMapperTest {
     }
 
     @Test
+    fun `bottom section anchor is appended below Z and maps to bottom target`() {
+        val withBottom = AToZIndexMapper.railLetters(includeOther = false, includeBottomSection = true)
+        assertEquals(AToZIndexMapper.alphabet + AToZIndexMapper.BOTTOM_SECTION, withBottom)
+        assertEquals("★", withBottom.last())
+        assertEquals("Z", withBottom[withBottom.lastIndex - 1])
+
+        val withOtherAndBottom = AToZIndexMapper.railLetters(includeOther = true, includeBottomSection = true)
+        assertEquals(AToZIndexMapper.BOTTOM_SECTION, withOtherAndBottom.last())
+        assertEquals("#", withOtherAndBottom[withOtherAndBottom.lastIndex - 1])
+
+        val available = listOf("A", "Z", AToZIndexMapper.BOTTOM_SECTION)
+        assertEquals(
+            AToZIndexMapper.BOTTOM_SECTION,
+            AToZIndexMapper.nearestSectionLetter("★", available, withBottom),
+        )
+        assertEquals(
+            "Z",
+            AToZIndexMapper.nearestSectionLetter("Y", available, withBottom),
+        )
+        assertEquals(
+            AToZIndexMapper.BOTTOM_SECTION,
+            AToZIndexMapper.letterAtFraction(1f, withBottom),
+        )
+    }
+
+    @Test
     fun `rail letters always include a hash slot for nearest lookup`() {
         val letters = AToZIndexMapper.railLetters(false)
         assertTrue("#" !in letters)

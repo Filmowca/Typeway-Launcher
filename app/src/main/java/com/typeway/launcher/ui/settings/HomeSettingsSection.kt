@@ -8,11 +8,14 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
@@ -68,8 +72,10 @@ import com.typeway.launcher.permissions.DeviceStatus
 import com.typeway.launcher.ui.home.labelRes
 import com.typeway.launcher.update.UpdateInstallState
 import com.typeway.launcher.update.UpdateState
+import com.typeway.launcher.widget.WidgetSizePreset
 import com.typeway.launcher.widget.WidgetStackHeight
 import com.typeway.launcher.widget.WidgetStackPlacement
+import com.typeway.launcher.widget.resolveWidgetHeightDp
 import kotlin.math.roundToInt
 
 /** Banner shown only when Typeway is not currently the default home app. */
@@ -109,6 +115,55 @@ fun DefaultLauncherBanner(modifier: Modifier = Modifier) {
                     Text(text = stringResource(R.string.default_launcher_button))
                 }
             }
+        }
+    }
+}
+
+/** Label for each per-widget height preset chip. */
+private fun widgetSizePresetLabelRes(preset: WidgetSizePreset): Int = when (preset) {
+    WidgetSizePreset.COMPACT -> R.string.widget_size_compact
+    WidgetSizePreset.MEDIUM -> R.string.widget_size_medium
+    WidgetSizePreset.LARGE -> R.string.widget_size_large
+    WidgetSizePreset.EXTRA_LARGE -> R.string.widget_size_xl
+}
+
+@Composable
+private fun WidgetSizeChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(50)
+    Surface(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 36.dp),
+        shape = shape,
+        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+        border = if (selected) {
+            null
+        } else {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f))
+        },
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -381,49 +436,81 @@ fun WidgetsSettingsCard(
                     runCatching { it.loadLabel(packageManager).toString() }.getOrNull()
                 }?.trim()?.takeIf { it.isNotEmpty() }
                 val fallbackLabel = stringResource(R.string.widget_unknown_label, slot.appWidgetId)
+                val resolvedHeightDp = resolveWidgetHeightDp(slot, settings.widgetStackHeight.heightDp)
+                val selectedPreset = WidgetSizePreset.nearestTo(resolvedHeightDp)
 
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .padding(vertical = 6.dp),
                 ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = resolvedLabel ?: fallbackLabel,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = stringResource(R.string.widget_size_dp, resolvedHeightDp),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(
+                            onClick = { viewModel.moveWidgetSlot(slot.appWidgetId, -1) },
+                            enabled = index > 0,
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                contentDescription = stringResource(R.string.action_move_left),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        IconButton(
+                            onClick = { viewModel.moveWidgetSlot(slot.appWidgetId, 1) },
+                            enabled = index < settings.widgets.lastIndex,
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = stringResource(R.string.action_move_right),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        IconButton(onClick = { viewModel.removeWidgetSlot(slot.appWidgetId) }) {
+                            Icon(
+                                imageVector = Icons.Filled.DeleteOutline,
+                                contentDescription = stringResource(R.string.widget_remove),
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.size(2.dp))
                     Text(
-                        text = resolvedLabel ?: fallbackLabel,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
+                        text = stringResource(R.string.settings_widget_size_title),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    IconButton(
-                        onClick = { viewModel.moveWidgetSlot(slot.appWidgetId, -1) },
-                        enabled = index > 0,
+                    Spacer(modifier = Modifier.size(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                            contentDescription = stringResource(R.string.action_move_left),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                    IconButton(
-                        onClick = { viewModel.moveWidgetSlot(slot.appWidgetId, 1) },
-                        enabled = index < settings.widgets.lastIndex,
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = stringResource(R.string.action_move_right),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                    IconButton(onClick = { viewModel.removeWidgetSlot(slot.appWidgetId) }) {
-                        Icon(
-                            imageVector = Icons.Filled.DeleteOutline,
-                            contentDescription = stringResource(R.string.widget_remove),
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(20.dp),
-                        )
+                        WidgetSizePreset.entries.forEach { preset ->
+                            WidgetSizeChip(
+                                label = stringResource(widgetSizePresetLabelRes(preset)),
+                                selected = selectedPreset == preset,
+                                onClick = { viewModel.setWidgetHeightDp(slot.appWidgetId, preset.heightDp) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
                 }
             }
@@ -560,7 +647,7 @@ fun ClockSettingsSection(
 /** Installed app versionName with a defensive fallback matching the current milestone. */
 fun installedAppVersionName(context: Context): String = runCatching {
     context.packageManager.getPackageInfo(context.packageName, 0).versionName
-}.getOrNull()?.takeIf { it.isNotBlank() } ?: "0.10.0"
+}.getOrNull()?.takeIf { it.isNotBlank() } ?: "0.11.0"
 
 /** Installed app versionCode (API 28+ longVersionCode, legacy fallback). */
 @Suppress("DEPRECATION")
@@ -571,7 +658,7 @@ fun installedAppVersionCode(context: Context): Int = runCatching {
     } else {
         info.versionCode
     }
-}.getOrDefault(11)
+}.getOrDefault(12)
 
 /** Manual GitHub release updater (checks only when the user taps the button). */
 @Composable

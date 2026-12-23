@@ -250,6 +250,7 @@ fun AppContextMenuSheet(
     onHideApp: () -> Unit,
     onAppInfo: () -> Unit,
     onDismiss: () -> Unit,
+    onUninstall: (() -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -302,6 +303,14 @@ fun AppContextMenuSheet(
                 label = stringResource(R.string.action_app_info),
                 onClick = onAppInfo,
             )
+            if (onUninstall != null) {
+                SheetActionRow(
+                    icon = Icons.Filled.DeleteOutline,
+                    label = stringResource(R.string.action_uninstall),
+                    onClick = onUninstall,
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            }
         }
     }
 }
@@ -329,6 +338,7 @@ fun FavoriteItemActionsSheet(
     onEditAliases: (() -> Unit)? = null,
     onHideApp: (() -> Unit)? = null,
     onAppInfo: (() -> Unit)? = null,
+    onUninstall: (() -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -409,6 +419,14 @@ fun FavoriteItemActionsSheet(
                         icon = Icons.Filled.Info,
                         label = stringResource(R.string.action_app_info),
                         onClick = onAppInfo,
+                    )
+                }
+                if (onUninstall != null) {
+                    SheetActionRow(
+                        icon = Icons.Filled.DeleteOutline,
+                        label = stringResource(R.string.action_uninstall),
+                        onClick = onUninstall,
+                        tint = MaterialTheme.colorScheme.error,
                     )
                 }
             }

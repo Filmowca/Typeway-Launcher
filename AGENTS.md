@@ -119,19 +119,38 @@ The Home screen is one vertical page with three zones:
   (`MediaPlayer(state)` first, then `AppWidget(widgetId, slot)` in persisted order) with stable
   page keys; there is **no vertical widget list** and no standalone Now Playing strip under At a
   Glance, so the panel reserves 0 dp when neither media nor widgets exist (zero space pushing).
-  Media page exposes downsampled ~128 px album artwork, title/artist, app label, playback progress
-  (updated while playing), previous/next, an expressive animated play/pause button (14 dp squircle
-  while playing → 24 dp pill while paused) and tap-to-open-player. Widget pages use rounded 20 dp
-  clipping, no card/black background or extra padding, and exact dp bounds pushed via
-  `updateAppWidgetSize` + `updateAppWidgetOptions`. Subtle pager dots show for 2+ pages, widget
-  pages support long-press remove, and Settings provides the full picker + bind + configure flow
-  with leaked-ID cleanup, reorder (earlier/later) + remove controls.
-- **Panel placement & sizing:** `widgetStackPlacement` places the unified panel
+  Media page has a dedicated crisp ~104 dp height (`MEDIA_PLAYER_PAGE_HEIGHT_DP`), exposes
+  downsampled ~128 px album artwork, title/artist, app label, playback progress (updated while
+  playing), previous/next, an expressive animated play/pause button (14 dp squircle while playing
+  → 24 dp pill while paused) and tap-to-open-player. The whole card body (artwork, text and empty
+  area) is directly clickable with ripple while Previous / Play-Pause / Next stay independent
+  `IconButton`s consuming their own taps. `NowPlayingController.openPlayer(activityContext)` gets
+  the foreground Compose `LocalContext` and opens in strict fallback order (`NowPlayingOpenPlan`):
+  sessionActivity PendingIntent via `PendingIntent.send(..., ActivityOptions with
+  MODE_BACKGROUND_ACTIVITY_START_ALLOWED on API 34+)` → package launch intent with
+  `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_RESET_TASK_IF_NEEDED` → `LauncherApps.startMainActivity`
+  across all `UserManager` profiles (Work / Samsung Dual Messenger). Widget pages use rounded
+  20 dp clipping, no card/black background or extra padding, and exact dp min/max bounds pushed
+  via `updateAppWidgetSize` + `updateAppWidgetOptions` whenever bound or resized. Subtle pager
+  dots show for 2+ pages, widget pages support long-press remove, and Settings provides the full
+  picker + bind + configure flow with leaked-ID cleanup, reorder (earlier/later) + remove controls.
+- **Per-widget heights & smooth swipe animation:** each `WidgetSlot` stores its own
+  `heightDp` (clamped 76..260 dp); `WidgetSizing.kt` defines preset chips `COMPACT` 92 dp,
+  `MEDIUM` 136 dp, `LARGE` 184 dp, `EXTRA_LARGE`/XL 236 dp. New widgets get a smart default from
+  `AppWidgetProviderInfo` (`targetCellHeight` on API 31+, otherwise `minHeight`, clamped 92..220 dp)
+  instead of a shared smallest box; legacy slots with `heightDp == null` fall back to the previous
+  global `widgetStackHeight` (`COMPACT` 84 dp default, `MEDIUM` 124 dp, `LARGE` 164 dp), which
+  remains the fallback setting in Settings. `HomeWidgetStackPanel` resolves each page's desired
+  height (media 104 dp / widget own height), animates `animateDpAsState` smoothly between pages
+  while swiping, and always clamps to the remaining vertical budget measured via
+  `BoxWithConstraints` (panel visible only at ≥64 dp pager height) so Favorites and the Search
+  Bar never clip when the keyboard is open. Settings → Home Screen & Widgets → Widgets renders
+  independent Compact/Medium/Large/XL chips (plus dp readout) alongside reorder/remove for every
+  configured widget.
+- **Panel placement & proportions:** `widgetStackPlacement` places the unified panel
   `ABOVE_FAVORITES` or `BELOW_FAVORITES` (default: below, lower and closer to the apps/search bar).
-  Global height setting `widgetStackHeight`: `COMPACT` 84 dp (default), `MEDIUM` 124 dp,
-  `LARGE` 164 dp; the panel is clamped within the remaining middle budget and hidden entirely below
-  its 64 dp minimum visible height. Panel width uses 16 dp side insets and an 8 dp gap when adjacent
-  to Favorites for clean proportions.
+  Panel width uses 16 dp side insets and an 8 dp gap when adjacent to Favorites for clean
+  proportions.
 
 ### 5.2 Middle — Thumb Zone
 - When idle: frameless **Favorites** apps and folders anchored above the search bar, default
@@ -174,12 +193,25 @@ The Home screen is one vertical page with three zones:
   `doubleTapLockEnabled` (default OFF, Android 9+) is enabled via
   `GLOBAL_ACTION_LOCK_SCREEN`, falling back to a localized guidance toast if the Accessibility
   service is unavailable.
+- **A–Z drawer list, bottom section & context menu:** the list starts immediately at the first
+  alphabetical section (no top strip). The optional **Recently installed** (default) or **Most
+  used** section (`aToZTopStripMode`/backup enum name preserved for compatibility, now labeled
+  *Bottom section (below Z)* / *Sekcja na dole listy (pod Z)* in Settings) renders strictly at the
+  very bottom below `Z` as a regular section with A–Z-style header, subtle divider, 5–8 apps
+  (`AToZDrawerPlanner`, capped at 8), install-date subtle subtitle for Recently installed, and
+  the same tap/long-press behavior. Every A–Z row (alphabetical and bottom section) uses
+  `combinedClickable` with gated `CONTEXT_CLICK`/`LONG_PRESS` haptics: long-press opens the shared
+  complete `AppContextMenuSheet` rendered above the drawer, with native App Shortcuts (profile-
+  aware via `userHandle`), Pin/Remove Favorites, Add to Folder, Edit Aliases, Hide App, App Info
+  and **Uninstall** (non-system, non-Typeway packages via `ACTION_DELETE`); hide/aliases/folder
+  actions keep the drawer alive and update the A–Z list live.
 - **A–Z drawer alphabet rail:** full A–Z (+ `#` for digits/symbols) with Polish diacritics
-  folded to base letters via `AToZIndexMapper`; 44 dp standard / 58 dp large touch zone plus 10 dp
-  edge breathing room; zero-slop instant selection on finger-down + continuous scrub; nearest
-  available section snapping for empty letters; CLOCK_TICK haptics on letter changes; floating
-  Material 3 letter preview bubble beside the thumb. Settings: `aToZRailSize` (STANDARD/LARGE)
-  and `aToZRailSide` (RIGHT/LEFT).
+  folded to base letters via `AToZIndexMapper`; when the bottom section is visible a crisp `★`
+  anchor is appended at the very bottom below Z and jumps directly to the bottom section header;
+  44 dp standard / 58 dp large touch zone plus 10 dp edge breathing room; zero-slop instant
+  selection on finger-down + continuous scrub; nearest available section snapping for empty
+  letters; CLOCK_TICK haptics on letter changes; floating Material 3 letter preview bubble
+  beside the thumb. Settings: `aToZRailSize` (STANDARD/LARGE) and `aToZRailSide` (RIGHT/LEFT).
 
 ### 5.4 Settings Hub & Focused Sub-screens
 - `SettingsRoute` / `SettingsScreen` render a calm categorized hub using `LargeTopAppBar` and seven
@@ -194,7 +226,7 @@ The Home screen is one vertical page with three zones:
   - **System & app:** Gestures & Permissions, Backup & Updates, About Typeway.
 - Each category row has a tinted leading icon badge, title, dynamic one-line summary (palette +
   theme/AMOLED, favorites rows + panel height + Above/Below Favorites placement, web engine +
-  active search sources, top strip + rail size, Home action + gestures status, version, license)
+  active search sources, bottom section mode + rail size, Home action + gestures status, version, license)
   and chevron. Deep links pass
   a `SettingsCategory` through `LauncherViewModel.settingsCategoryRequest`; the request is consumed
   once by SettingsScreen (Home shade Snackbar → Gestures & Permissions; update banner → Backup &
@@ -333,7 +365,11 @@ Backup & Restore. v0.5.0 release hardening adds consistent release signing, R8 r
   `aToZRailSize`, `aToZRailSide`, and M9 gesture toggles `swipeDownNotificationsEnabled` default
   `true`, `swipeUpDrawerEnabled` default `true`, `doubleTapLockEnabled` default `false`),
   favorites & folders in exact order, custom aliases & hidden apps, provider/app selections
-  (calendar, weather city/coords/mode, clock), a `supportReminder` section with the 4 support
+  (calendar, weather city/coords/mode, clock), and `aToZTopStripMode`/navigation enum names kept
+  backward compatible even though the UI now labels the extra section as below Z. Per-widget
+  heights (`WidgetSlot.heightDp`) stay device-local like widget IDs and are not transferred in
+  backups; legacy widget slots/backups without per-widget heights fall back to the backed-up
+  global `widgetStackHeight`. A `supportReminder` section with the 4 support
   reminder fields (missing section/fields in older schemaVersion 1 backups default to stage 0 /
   no opt-out for backward compatibility), and optional usage/frecency stats controlled by an
   export/import toggle. Device-bound widget IDs are not transferred.
@@ -375,7 +411,7 @@ Backup & Restore. v0.5.0 release hardening adds consistent release signing, R8 r
   HTTPS hosts only, ZIP magic check), exposes it via `FileProvider` (`cache-path updates/`), and
   launches the package installer with `FLAG_GRANT_READ_URI_PERMISSION | FLAG_ACTIVITY_NEW_TASK`
   after the `canRequestPackageInstalls()` / `ACTION_MANAGE_UNKNOWN_APP_SOURCES` flow.
-- **Version:** `versionCode = 11`, `versionName = "0.10.0"` (Milestone 10).
+- **Version:** `versionCode = 12`, `versionName = "0.11.0"` (Milestone 11).
 - **Serialization dependency:** `kotlinx-serialization-json` (1.8.1) with the Kotlin serialization
   Gradle plugin (same version as Kotlin); used for favorites, widget slots, weather place/cache,
   launch usage/frecency, and app customization (aliases + hidden apps). No Room/KSP plugins.
@@ -417,7 +453,7 @@ gradle testDebugUnitTest assembleDebug
 gradle assembleRelease
 ```
 
-## 10. Current Architecture (Milestone 10)
+## 10. Current Architecture (Milestone 11)
 
 ```
 app/src/main/java/com/typeway/launcher/
@@ -441,7 +477,7 @@ app/src/main/java/com/typeway/launcher/
 │   │                                           # layout/rail/support-reminder fields, panel placement,
 │   │                                           # backup apply
 ├── SettingsActivity.kt          # Standalone Typeway Settings LAUNCHER activity (onboarding gate, widget flow)
-├── network/SimpleHttpClient.kt  # HttpURLConnection GET + GitHub APK download, User-Agent (0.10.0)
+├── network/SimpleHttpClient.kt  # HttpURLConnection GET + GitHub APK download, User-Agent (0.11.0)
 ├── search/
 │   ├── SearchNormalizer.kt / AppSearchMatcher.kt / FuzzyMatcher.kt
 │   ├── InlineCalculator.kt / WebSearch.kt
@@ -458,8 +494,8 @@ app/src/main/java/com/typeway/launcher/
 │   ├── IconPackParser.kt        # pure appfilter.xml parser (ComponentInfo/Package fallback)
 │   └── IconPackManager.kt       # pack discovery, res/xml + assets parsing, LRU bitmap cache
 ├── media/
-│   ├── NowPlayingModels.kt      # NowPlayingState (artwork, app label, progress) + pure helpers
-│   ├── NowPlayingController.kt  # MediaSessionManager observer, IO-downsampled ~128 px artwork, progress ticker
+│   ├── NowPlayingModels.kt      # NowPlayingState + pure helpers + NowPlayingOpenPlan fallback order
+│   ├── NowPlayingController.kt  # MediaSessionManager observer, artwork ticker, BAL-safe openPlayer fallbacks
 │   └── NotificationAccess.kt    # Notification Access status + settings deep link
 ├── permissions/DeviceStatus.kt  # default-launcher / app-details / all-files deep links
 ├── security/HiddenAppsAuth.kt   # framework BiometricPrompt + KeyguardManager fallback
@@ -471,7 +507,8 @@ app/src/main/java/com/typeway/launcher/
 │   └── AccessibilityStatus.kt                # enabled-service check + settings deep link
 ├── weather/                     # providers, parsers, code mapping, coarse location, mi. Weather detect
 ├── widget/                      # LauncherWidgetHost (HOST_ID 1024), catalog, serializable slot models,
-│                                # WidgetStackHeight (84/124/164 dp)
+│                                # WidgetSizing (per-widget dp 76..260, presets 92/136/184/236, smart defaults),
+│                                # WidgetStackHeight fallback (84/124/164 dp), placement
 └── ui/
     ├── HomeScreen.kt            # wallpaper scrim, height-aware At a Glance + unified media/widget panel
     │                            # (above/below favorites, clamped), horizontal favorites, gestures, reminders
@@ -480,15 +517,18 @@ app/src/main/java/com/typeway/launcher/
     ├── components/AppIcon.kt    # LocalThemedIconsEnabled + monochrome-tinted Material You icons
     ├── components/Haptics.kt    # LocalHapticsEnabled + gated TypewayHaptics helper
     ├── home/                    # AtAGlanceSection (clock/date/weather/events), FavoritesSection (horizontal
-    │                            # 1–2 rows), FolderSheet, ContextSheets, WidgetsSection (HomeWidgetStackPanel),
-    │                            # NowPlayingWidgetCard (Material You media card), HomeStackModels (StackItem,
-    │                            # planner, layout budget), UniversalResults, AppDrawerOverlay (A–Z rail),
-    │                            # AToZIndexMapper, SupportReminderDialog, HomeFocusPolicy (focus/keyboard gating)
+    │                            # 1–2 rows), FolderSheet, ContextSheets (complete app menu + Uninstall),
+    │                            # WidgetsSection (HomeWidgetStackPanel with animated per-widget heights),
+    │                            # NowPlayingWidgetCard (Material You card), HomeStackModels (StackItem,
+    │                            # planner, height resolution/budget), UniversalResults,
+    │                            # AppDrawerOverlay (A–Z rows + bottom section + rail ★ + long-press),
+    │                            # AToZDrawerPlanner, AToZIndexMapper, SupportReminderDialog, HomeFocusPolicy
     ├── onboarding/OnboardingScreen.kt # skippable 3-step first-run guide
     ├── settings/                # SettingsComponents (Scaffold/GroupCard/Category/Toggle/Value/Choice/Slider),
     │                            # SettingsNavigation (routes + summary formatter), SettingsSubScreens (hub,
     │                            # Appearance/Home/Search/A–Z/Gestures/Backup/About screens + restricted
-    │                            # settings hint + accessibility dialog), sections incl. Appearance, SupportCard,
+    │                            # settings hint + accessibility dialog), per-widget height chips, sections incl.
+    │                            # Appearance, SupportCard,
     │                            # IconPackPicker, PermissionsStatus, SearchSources, Backup, Home, Calendar,
     │                            # Weather, Clock, Updates, Privacy, FavoritesManager, HiddenAppsManager, pickers
     ├── system/                  # BackInterceptLayout (pre-IME API 26–32), OverlayBackHandler (API 33+),
@@ -644,6 +684,23 @@ an earlier one unless explicitly asked.
   choice, hub summary and height-aware lower placement on Home with 16 dp insets and clamped
   proportions. EN/PL strings, unit tests (`HomeStackModelsTest`, extended `NowPlayingStateTest`,
   `SettingsNavigationTest` and `BackupManagerTest`). `versionCode = 11`.
+- **Milestone 11 — Widget Sizing, A–Z Interactions & Media Player Fixes (done, v0.11.0):**
+  Per-widget individual heights (`WidgetSlot.heightDp`, 76–260 dp; presets 92/136/184/236 dp) with
+  smart defaults from `AppWidgetProviderInfo` (`targetCellHeight` API 31+ / `minHeight` clamped
+  92–220 dp), dedicated 104 dp media player page, legacy fallback to global `widgetStackHeight`,
+  smooth `animateDpAsState` height transitions clamped by `BoxWithConstraints` inside
+  `HomeWidgetStackPanel`, exact resized widget bounds, and independent Compact/Medium/Large/XL
+  chips + dp readout per widget in Settings. A–Z drawer now starts directly at the first
+  alphabetical section; Recently Installed/Most Used moved strictly to a styled bottom section
+  below Z (5–8 apps, install-date subtitles, `AToZDrawerPlanner`) with a ★ rail quick-jump anchor;
+  every A–Z row supports haptic `combinedClickable` long-press opening the complete shared
+  `AppContextMenuSheet` with profile-aware shortcuts, favorites/folder/alias/hide actions, App
+  Info and Uninstall (non-system) while keeping live list updates and correct z-order. Fixed
+  Android 14/15/16 Now Playing card opening with foreground Activity context, API 34+
+  `ActivityOptions` BAL-allowed PendingIntent send, launchIntent + LauncherApps profile fallbacks,
+  and a fully clickable card body with independent IconButton controls. EN/PL strings, tests
+  (`WidgetSizingTest`, `AToZDrawerPlannerTest`, `NowPlayingOpenPlanTest`, extended
+  `HomeStackModelsTest`/`AToZIndexMapperTest`), `versionCode = 12`.
 - **Future work** (only when explicitly requested as a new milestone):
   - Further home-screen/widget enhancements, performance polish, additional gesture customization.
 

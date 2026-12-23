@@ -108,3 +108,46 @@ object NowPlayingFormat {
         return targetWidth to targetHeight
     }
 }
+
+
+/** Ordered ways to bring the playing media app to the foreground. */
+enum class PlayerOpenAttempt {
+    SESSION_ACTIVITY,
+    LAUNCH_INTENT,
+    LAUNCHER_APPS,
+}
+
+/**
+ * Pure opening strategy for the Now Playing card. The real launch calls are Android-bound, but
+ * this ordering (sessionActivity PendingIntent -> package launch intent -> LauncherApps across
+ * profiles) keeps the Android 14/15/16 background-activity-launch fallback testable on the JVM.
+ */
+object NowPlayingOpenPlan {
+    fun attemptOrder(): List<PlayerOpenAttempt> = listOf(
+        PlayerOpenAttempt.SESSION_ACTIVITY,
+        PlayerOpenAttempt.LAUNCH_INTENT,
+        PlayerOpenAttempt.LAUNCHER_APPS,
+    )
+
+    fun attempts(hasSessionActivity: Boolean): List<PlayerOpenAttempt> =
+        if (hasSessionActivity) {
+            attemptOrder()
+        } else {
+            attemptOrder().filterNot { it == PlayerOpenAttempt.SESSION_ACTIVITY }
+        }
+
+    /** Runs attempts in fallback order and returns the attempt that succeeded, or null. */
+    fun attemptToOpen(
+        hasSessionActivity: Boolean,
+        open: (PlayerOpenAttempt) -> Boolean,
+    ): PlayerOpenAttempt? {
+        for (attempt in attempts(hasSessionActivity)) {
+            if (open(attempt)) return attempt
+        }
+        return null
+    }
+
+    fun resolvePackage(controllerPackage: String?, statePackage: String?): String? =
+        controllerPackage?.trim()?.takeIf { it.isNotEmpty() }
+            ?: statePackage?.trim()?.takeIf { it.isNotEmpty() }
+}

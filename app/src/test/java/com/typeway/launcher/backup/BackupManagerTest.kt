@@ -147,7 +147,7 @@ class BackupManagerTest {
         settings: UserSettings = sampleSettings,
         includeUsage: Boolean = true,
     ): TypewayBackup = BackupManager.createBackup(
-        appVersion = "0.10.0",
+        appVersion = "0.11.0",
         exportedAtEpochMs = exportedAt,
         settings = settings,
         favorites = sampleFavorites,
@@ -164,7 +164,7 @@ class BackupManagerTest {
         // Human-readable pretty JSON with required version metadata.
         assertTrue(encoded.contains("\n"))
         assertTrue(encoded.contains("\"schemaVersion\": 1"))
-        assertTrue(encoded.contains("\"appVersion\": \"0.10.0\""))
+        assertTrue(encoded.contains("\"appVersion\": \"0.11.0\""))
         assertTrue(encoded.contains("\"exportedAtEpochMs\": $exportedAt"))
         assertTrue(encoded.contains("\"usage\""))
 
@@ -407,7 +407,7 @@ class BackupManagerTest {
         val encoded = BackupManager.encode(backup())
         assertEquals(BackupParseResult.Invalid, BackupManager.parse(encoded.take(encoded.length / 2)))
         // Blank appVersion fails validation.
-        val blankVersion = encoded.replace("\"appVersion\": \"0.10.0\"", "\"appVersion\": \"\"")
+        val blankVersion = encoded.replace("\"appVersion\": \"0.11.0\"", "\"appVersion\": \"\"")
         assertEquals(BackupParseResult.Invalid, BackupManager.parse(blankVersion))
     }
 

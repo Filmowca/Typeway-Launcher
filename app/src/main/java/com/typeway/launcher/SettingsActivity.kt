@@ -37,6 +37,7 @@ import com.typeway.launcher.ui.theme.LocalAmoledBlack
 import com.typeway.launcher.ui.theme.LocalAppDarkTheme
 import com.typeway.launcher.ui.theme.TypewayTheme
 import com.typeway.launcher.ui.theme.resolveIsDarkTheme
+import com.typeway.launcher.widget.WidgetCatalog
 
 /**
  * Standalone "Typeway Settings" launcher entry (ACTION_MAIN + CATEGORY_LAUNCHER) so settings can
@@ -284,10 +285,14 @@ class SettingsActivity : ComponentActivity() {
 
     private fun finalizePendingWidget() {
         val id = pendingWidgetId
+        val provider = pendingWidgetProvider
         pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
         pendingWidgetProvider = null
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return
-        viewModel.addWidgetSlot(id)
+        val defaultHeightDp = provider?.let {
+            runCatching { WidgetCatalog.smartDefaultHeightDp(it) }.getOrNull()
+        }
+        viewModel.addWidgetSlot(id, heightDp = defaultHeightDp)
     }
 
     private fun cleanupPendingWidget() {

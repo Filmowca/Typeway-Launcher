@@ -4,6 +4,9 @@ import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.os.Bundle
 import android.view.ViewGroup
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,13 +71,17 @@ fun WidgetStackHeight.labelRes(): Int = when (this) {
 /**
  * Unified, transparent, left-right swipeable Home panel. Media Player (when enabled and playing/
  * paused) and hosted AppWidget pages share ONE HorizontalPager; there is no vertical widget list
- * and no reserved space when no pages are available. Each page is clipped and widget pages get
- * exact dp bounds pushed into the hosted AppWidgetHostView.
+ * and no reserved space when no pages are available. Each page animates smoothly to its own
+ * desired height (dedicated ~104 dp media card / per-widget heights), always clamped to the
+ * available vertical budget measured here with BoxWithConstraints so Favorites and the Search Bar
+ * can never clip, even with the IME open. Widget pages get exact dp bounds pushed into the hosted
+ * AppWidgetHostView so internal layouts are re-rendered cleanly.
  */
 @Composable
 fun HomeWidgetStackPanel(
     items: List<StackItem>,
-    pagerHeight: Dp,
+    availableHeight: Dp,
+    defaultWidgetHeightDp: Int,
     widgetHost: LauncherWidgetHost,
     onLongPressWidget: (WidgetSlot) -> Unit,
     onInvalidSlot: (Int) -> Unit,
@@ -84,88 +91,118 @@ fun HomeWidgetStackPanel(
     onNowPlayingNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (items.isEmpty() || pagerHeight <= 0.dp) return
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { items.size })
-    val itemKeys = remember(items) { items.map { it.key } }
-    val previousKeys = remember { mutableStateOf(itemKeys) }
-    LaunchedEffect(itemKeys) {
-        if (items.isEmpty()) {
-            previousKeys.value = itemKeys
-            return@LaunchedEffect
-        }
-        val oldKeys = previousKeys.value
-        val oldKey = oldKeys.getOrNull(pagerState.currentPage)
-        val preservedIndex = if (oldKey != null) itemKeys.indexOf(oldKey) else -1
-        val targetPage = if (preservedIndex >= 0) {
-            preservedIndex
-        } else {
-            pagerState.currentPage.coerceIn(0, items.lastIndex)
-        }
-        if (pagerState.currentPage != targetPage) {
-            pagerState.scrollToPage(targetPage)
-        }
-        previousKeys.value = itemKeys
-    }
+    if (items.isEmpty()) return
     val showDots = items.size >= 2
+    val dotsSpace = if (showDots) WIDGET_STACK_INDICATOR_SPACE else 0.dp
     val palette = LocalHomeOverlayPalette.current
-    val totalHeight = pagerHeight + if (showDots) WIDGET_STACK_INDICATOR_SPACE else 0.dp
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(totalHeight),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        HorizontalPager(
-            state = pagerState,
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val constrainedAvailable = if (maxHeight.value.isFinite() && maxHeight < availableHeight) {
+            maxHeight
+        } else {
+            availableHeight
+        }
+        val maxPagerHeight = (constrainedAvailable - dotsSpace).coerceAtLeast(0.dp)
+        if (maxPagerHeight <= 0.dp) return@BoxWithConstraints
+
+        val pagerState = rememberPagerState(initialPage = 0, pageCount = { items.size })
+        val itemKeys = remember(items) { items.map { it.key } }
+        val previousKeys = remember { mutableStateOf(itemKeys) }
+        LaunchedEffect(itemKeys) {
+            if (items.isEmpty()) {
+                previousKeys.value = itemKeys
+                return@LaunchedEffect
+            }
+            val oldKeys = previousKeys.value
+            val oldKey = oldKeys.getOrNull(pagerState.currentPage)
+            val preservedIndex = if (oldKey != null) itemKeys.indexOf(oldKey) else -1
+            val targetPage = if (preservedIndex >= 0) {
+                preservedIndex
+            } else {
+                pagerState.currentPage.coerceIn(0, items.lastIndex)
+            }
+            if (pagerState.currentPage != targetPage) {
+                pagerState.scrollToPage(targetPage)
+            }
+            previousKeys.value = itemKeys
+        }
+
+        val pageHeights = remember(items, defaultWidgetHeightDp) {
+            resolveHomeStackPageHeights(items, defaultWidgetHeightDp)
+        }
+        val currentPage = pagerState.currentPage.coerceIn(0, items.lastIndex)
+        val targetPagerHeight = pageHeights.getOrElse(currentPage) { pageHeights.first() }.dp
+            .coerceAtMost(maxPagerHeight)
+        // Smoothly animate between per-widget target heights as pages change, then clamp the
+        // rendered height (including mid-animation frames) to the measured vertical budget.
+        val animatedPagerHeight by animateDpAsState(
+            targetValue = targetPagerHeight,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMediumLow,
+            ),
+            label = "homePanelHeight",
+        )
+        val renderedPagerHeight = animatedPagerHeight.coerceIn(0.dp, maxPagerHeight)
+        val totalHeight = renderedPagerHeight + dotsSpace
+
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(pagerHeight),
-            pageSpacing = 12.dp,
-            beyondViewportPageCount = 1,
-            key = { page -> items[page].key },
-        ) { page ->
-            when (val item = items[page]) {
-                is StackItem.MediaPlayer -> {
-                    NowPlayingWidgetCard(
-                        state = item.state,
-                        onOpen = onOpenMediaPlayer,
-                        onPrevious = onNowPlayingPrevious,
-                        onTogglePlayPause = onNowPlayingToggle,
-                        onNext = onNowPlayingNext,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-
-                is StackItem.AppWidget -> {
-                    key(item.widgetId) {
-                        WidgetSlotPage(
-                            slot = item.slot,
-                            widgetHost = widgetHost,
-                            onLongPress = { onLongPressWidget(item.slot) },
-                            onInvalidSlot = onInvalidSlot,
+                .height(totalHeight),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(renderedPagerHeight),
+                pageSpacing = 12.dp,
+                beyondViewportPageCount = 1,
+                key = { page -> items[page].key },
+            ) { page ->
+                when (val item = items[page]) {
+                    is StackItem.MediaPlayer -> {
+                        NowPlayingWidgetCard(
+                            state = item.state,
+                            onOpen = onOpenMediaPlayer,
+                            onPrevious = onNowPlayingPrevious,
+                            onTogglePlayPause = onNowPlayingToggle,
+                            onNext = onNowPlayingNext,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
+
+                    is StackItem.AppWidget -> {
+                        key(item.widgetId) {
+                            WidgetSlotPage(
+                                slot = item.slot,
+                                widgetHost = widgetHost,
+                                onLongPress = { onLongPressWidget(item.slot) },
+                                onInvalidSlot = onInvalidSlot,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
                 }
             }
-        }
-        if (showDots) {
-            Spacer(modifier = Modifier.height(5.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                repeat(items.size) { index ->
-                    val selected = pagerState.currentPage == index
-                    Box(
-                        modifier = Modifier
-                            .size(width = if (selected) 16.dp else 6.dp, height = 6.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(
-                                palette.textColor.copy(alpha = if (selected) 0.9f else 0.42f),
-                            ),
-                    )
+            if (showDots) {
+                Spacer(modifier = Modifier.height(5.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    repeat(items.size) { index ->
+                        val selected = pagerState.currentPage == index
+                        Box(
+                            modifier = Modifier
+                                .size(width = if (selected) 16.dp else 6.dp, height = 6.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(
+                                    palette.textColor.copy(alpha = if (selected) 0.9f else 0.42f),
+                                ),
+                        )
+                    }
                 }
             }
         }
@@ -201,6 +238,7 @@ private fun WidgetSlotPage(
     val currentInfo = providerInfo ?: return
     val shape = RoundedCornerShape(20.dp)
     val longPressModifier = rememberLongPressModifier(onLongPress)
+    val appliedBounds = remember(slot.appWidgetId) { intArrayOf(-1, -1) }
 
     BoxWithConstraints(
         modifier = modifier
@@ -221,10 +259,16 @@ private fun WidgetSlotPage(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                 )
                 configureTransparentHostView(hostView, widthDp, heightDp)
+                appliedBounds[0] = widthDp
+                appliedBounds[1] = heightDp
                 hostView
             },
             update = { hostView ->
-                configureTransparentHostView(hostView, widthDp, heightDp)
+                if (appliedBounds[0] != widthDp || appliedBounds[1] != heightDp) {
+                    configureTransparentHostView(hostView, widthDp, heightDp)
+                    appliedBounds[0] = widthDp
+                    appliedBounds[1] = heightDp
+                }
             },
         )
     }

@@ -5,12 +5,16 @@ import androidx.compose.ui.unit.dp
 import com.typeway.launcher.media.NowPlayingFormat
 import com.typeway.launcher.media.NowPlayingState
 import com.typeway.launcher.widget.WidgetSlot
+import com.typeway.launcher.widget.resolveWidgetHeightDp
 
 /** Space reserved below the unified Home panel for the minimal pager indicator dots. */
 val WIDGET_STACK_INDICATOR_SPACE: Dp = 11.dp
 
 /** Minimum visible page height before the unified panel is hidden instead of squashed. */
 val MIN_HOME_STACK_VISIBLE_HEIGHT: Dp = 64.dp
+
+/** Dedicated crisp height for the Material You Now Playing media page (never stretches oddly). */
+const val MEDIA_PLAYER_PAGE_HEIGHT_DP = 104
 
 /**
  * One page of the unified horizontal Home panel. Now Playing (when enabled and displaying media)
@@ -33,6 +37,43 @@ sealed interface StackItem {
     companion object {
         const val MEDIA_PLAYER_KEY = "media_player"
     }
+}
+
+/**
+ * Desired settled height for one panel page in dp: the media card keeps its dedicated height
+ * (~104 dp), while each widget uses its own configured height (falling back to the legacy
+ * global panel height when a slot predates per-widget sizing).
+ */
+fun StackItem.desiredHeightDp(fallbackWidgetHeightDp: Int): Int = when (this) {
+    is StackItem.MediaPlayer -> MEDIA_PLAYER_PAGE_HEIGHT_DP
+    is StackItem.AppWidget -> resolveWidgetHeightDp(slot, fallbackWidgetHeightDp)
+}
+
+fun resolveHomeStackPageHeights(
+    items: List<StackItem>,
+    fallbackWidgetHeightDp: Int,
+): List<Int> = items.map { item -> item.desiredHeightDp(fallbackWidgetHeightDp) }
+
+/** True when at least one page fits at the minimum usable panel height inside the budget. */
+fun isHomeStackPanelVisible(
+    itemCount: Int,
+    availableHeight: Dp,
+    indicatorSpace: Dp = WIDGET_STACK_INDICATOR_SPACE,
+    minVisibleHeight: Dp = MIN_HOME_STACK_VISIBLE_HEIGHT,
+): Boolean {
+    if (itemCount <= 0) return false
+    val dotsSpace = if (itemCount >= 2) indicatorSpace.coerceAtLeast(0.dp) else 0.dp
+    return (availableHeight - dotsSpace) >= minVisibleHeight
+}
+
+/** Clamps a page's desired pager height to the vertical budget (dots excluded from pager height). */
+fun clampHomeStackPagerHeight(
+    desiredHeight: Dp,
+    availableHeight: Dp,
+    indicatorSpace: Dp,
+): Dp {
+    val maxPagerHeight = (availableHeight - indicatorSpace.coerceAtLeast(0.dp)).coerceAtLeast(0.dp)
+    return desiredHeight.coerceAtLeast(0.dp).coerceAtMost(maxPagerHeight)
 }
 
 /** Pure planner for the unified left-right Home panel pages. */

@@ -32,11 +32,13 @@ enum class WidgetStackPlacement {
     BELOW_FAVORITES,
 }
 
-/** Persisted binding of an allocated AppWidgetHost ID to a chosen height preset. */
+/** Persisted binding of an allocated AppWidgetHost ID to its own height (plus legacy preset). */
 @Serializable
 data class WidgetSlot(
     val appWidgetId: Int,
     val height: WidgetHeight = WidgetHeight.MEDIUM,
+    /** Fine-grained per-widget height in dp (76..260); null falls back to the global height. */
+    val heightDp: Int? = null,
 )
 
 /** Installed widget provider shown in the Widget Picker. Not persisted. */

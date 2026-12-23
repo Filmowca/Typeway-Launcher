@@ -9,7 +9,7 @@
   // ---------------------------------------------------------------------------------------
   const body = document.body;
   const REPO = body.dataset.repo || 'Filmowca/Typeway-Launcher';
-  const FALLBACK_VERSION = body.dataset.fallbackVersion || '0.10.0';
+  const FALLBACK_VERSION = body.dataset.fallbackVersion || '0.11.0';
   const RELEASES_URL = 'https://github.com/' + REPO + '/releases';
   const LATEST_RELEASE_URL = RELEASES_URL + '/latest';
   const PALETTES = ['sage', 'lavender', 'peach', 'sky', 'sand', 'blush', 'monochrome'];
@@ -59,7 +59,7 @@
       'hero.badgeAds': 'Zero Ads',
       'hero.badgeLocal': 'Local-Only',
       'hero.badgeSigned': 'Signed Releases',
-      'hero.versionLine': 'Source version 0.10.0 (versionCode 11) · Android 8.0+',
+      'hero.versionLine': 'Source version 0.11.0 (versionCode 12) · Android 8.0+',
       'hero.allReleases': 'All releases',
       'release.assetMeta': '{tag} · {file} · {size}',
       'release.assetMetaNoSize': '{tag} · {file}',
@@ -189,7 +189,7 @@
 
       'showcase.kicker': 'A quick look',
       'showcase.title': "Designed to feel calm, built to stay out of the way",
-      'showcase.lead': 'Crisp vector previews of Typeway v0.10.0. Prefer real device captures? Drop Samsung Galaxy S25 PNGs into docs/screenshots/ and generate framed visuals in one command with scripts/frame_screenshots.py.',
+      'showcase.lead': 'Crisp vector previews of Typeway v0.11.0. Prefer real device captures? Drop Samsung Galaxy S25 PNGs into docs/screenshots/ and generate framed visuals in one command with scripts/frame_screenshots.py.',
       'shots.home.title': 'Home',
       'shots.home.desc': 'At a Glance, Now Playing, swipeable widget stack & horizontal favorites',
       'shots.search.title': 'Spotlight search',
@@ -234,7 +234,7 @@
       'footer.releases': 'Releases',
       'footer.licenseTitle': 'License',
       'footer.licenseText': 'Free for Personal Use — All Rights Reserved © 2026 Filmowca. Source code is published for transparency and security inspection only; copying, modification, redistribution and commercial use require prior written permission.',
-      'footer.built': 'Built with Kotlin & Material 3 · Android 8.0+ · v0.10.0',
+      'footer.built': 'Built with Kotlin & Material 3 · Android 8.0+ · v0.11.0',
       'footer.noTrackers': 'No cookies · No analytics · No trackers'
     },
     pl: {
@@ -277,7 +277,7 @@
       'hero.badgeAds': 'Zero reklam',
       'hero.badgeLocal': 'Tylko lokalnie',
       'hero.badgeSigned': 'Podpisane wydania',
-      'hero.versionLine': 'Wersja źródeł 0.10.0 (versionCode 11) · Android 8.0+',
+      'hero.versionLine': 'Wersja źródeł 0.11.0 (versionCode 12) · Android 8.0+',
       'hero.allReleases': 'Wszystkie wydania',
       'release.assetMeta': '{tag} · {file} · {size}',
       'release.assetMetaNoSize': '{tag} · {file}',
@@ -407,7 +407,7 @@
 
       'showcase.kicker': 'Szybki rzut oka',
       'showcase.title': 'Spokojny wizualnie, zaprojektowany, by nie przeszkadzać',
-      'showcase.lead': 'Wyraziste wektorowe podglądy Typeway v0.10.0. Wolisz prawdziwe zrzuty? Wrzuć PNG z Samsunga Galaxy S25 do docs/screenshots/ i wygeneruj obramowane grafiki jednym poleceniem scripts/frame_screenshots.py.',
+      'showcase.lead': 'Wyraziste wektorowe podglądy Typeway v0.11.0. Wolisz prawdziwe zrzuty? Wrzuć PNG z Samsunga Galaxy S25 do docs/screenshots/ i wygeneruj obramowane grafiki jednym poleceniem scripts/frame_screenshots.py.',
       'shots.home.title': 'Pulpit',
       'shots.home.desc': 'At a Glance, Teraz odtwarzane, przesuwany stos widżetów i poziome ulubione',
       'shots.search.title': 'Wyszukiwanie',
@@ -452,7 +452,7 @@
       'footer.releases': 'Wydania',
       'footer.licenseTitle': 'Licencja',
       'footer.licenseText': 'Free for Personal Use — All Rights Reserved © 2026 Filmowca. Kod źródłowy publikujemy wyłącznie dla przejrzystości i weryfikacji bezpieczeństwa; kopiowanie, modyfikowanie, rozpowszechnianie i użycie komercyjne wymagają uprzedniej pisemnej zgody.',
-      'footer.built': 'Zbudowane w Kotlinie i Material 3 · Android 8.0+ · v0.10.0',
+      'footer.built': 'Zbudowane w Kotlinie i Material 3 · Android 8.0+ · v0.11.0',
       'footer.noTrackers': 'Bez ciasteczek · Bez analityki · Bez trackerów'
     }
   };

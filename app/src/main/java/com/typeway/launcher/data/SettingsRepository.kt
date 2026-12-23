@@ -18,6 +18,7 @@ import com.typeway.launcher.weather.WeatherMode
 import com.typeway.launcher.weather.WeatherPlace
 import com.typeway.launcher.weather.WeatherSnapshot
 import com.typeway.launcher.widget.WidgetHeight
+import com.typeway.launcher.widget.clampWidgetHeightDp
 import com.typeway.launcher.widget.WidgetSlot
 import com.typeway.launcher.widget.WidgetStackHeight
 import com.typeway.launcher.widget.WidgetStackPlacement
@@ -292,13 +293,21 @@ class SettingsRepository(context: Context) {
 
     // --- Widgets ---------------------------------------------------------------------------
 
-    suspend fun addWidgetSlot(appWidgetId: Int, height: WidgetHeight = WidgetHeight.MEDIUM) {
+    suspend fun addWidgetSlot(
+        appWidgetId: Int,
+        height: WidgetHeight = WidgetHeight.MEDIUM,
+        heightDp: Int? = null,
+    ) {
         dataStore.edit { preferences ->
             val current = preferences.decodeWidgets()
             if (current.none { it.appWidgetId == appWidgetId }) {
                 preferences[Keys.WIDGETS_JSON] = json.encodeToString(
                     ListSerializer(WidgetSlot.serializer()),
-                    current + WidgetSlot(appWidgetId = appWidgetId, height = height),
+                    current + WidgetSlot(
+                        appWidgetId = appWidgetId,
+                        height = height,
+                        heightDp = heightDp?.let(::clampWidgetHeightDp),
+                    ),
                 )
             }
         }
@@ -323,6 +332,23 @@ class SettingsRepository(context: Context) {
             val current = preferences.decodeWidgets()
             val updated = current.map { slot ->
                 if (slot.appWidgetId == appWidgetId) slot.copy(height = height) else slot
+            }
+            if (updated != current) {
+                preferences[Keys.WIDGETS_JSON] = json.encodeToString(
+                    ListSerializer(WidgetSlot.serializer()),
+                    updated,
+                )
+            }
+        }
+    }
+
+    /** Persists an individual height (dp, clamped 76..260) for one widget slot. */
+    suspend fun updateWidgetHeightDp(appWidgetId: Int, heightDp: Int) {
+        val clamped = clampWidgetHeightDp(heightDp)
+        dataStore.edit { preferences ->
+            val current = preferences.decodeWidgets()
+            val updated = current.map { slot ->
+                if (slot.appWidgetId == appWidgetId) slot.copy(heightDp = clamped) else slot
             }
             if (updated != current) {
                 preferences[Keys.WIDGETS_JSON] = json.encodeToString(

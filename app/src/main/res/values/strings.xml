@@ -181,13 +181,13 @@
 
     <!-- Widgets -->
     <string name="settings_widgets_title">Media &amp; widgets panel</string>
-    <string name="settings_widgets_summary">Unified left-right swipeable Home panel for the Now Playing media card and native Android widgets such as mi. Weather or Google Calendar.</string>
+    <string name="settings_widgets_summary">Unified left-right swipeable Home panel for the Now Playing media card and native Android widgets. Each widget can use its own height.</string>
     <string name="settings_widgets_empty">No widgets added yet. Tap Add widget to pick one.</string>
     <string name="settings_add_widget">Add widget</string>
     <string name="widget_unknown_label">Widget #%1$d</string>
     <string name="widget_remove">Remove</string>
-    <string name="settings_widget_stack_height_title">Panel height</string>
-    <string name="settings_widget_stack_height_summary">Height of the unified media &amp; widget panel on Home. Compact 84 dp, Medium 124 dp, Large 164 dp.</string>
+    <string name="settings_widget_stack_height_title">Fallback panel height</string>
+    <string name="settings_widget_stack_height_summary">Used only for older widgets without an individual height. Set each widget\'s own height below.</string>
     <string name="widget_stack_height_compact">Compact</string>
     <string name="widget_stack_height_medium">Medium</string>
     <string name="widget_stack_height_large">Large</string>
@@ -510,8 +510,8 @@
     <string name="hidden_apps_auth_failed">Authentication failed or was cancelled. Hidden apps stay protected.</string>
     <string name="hidden_apps_auth_no_lock">No screen lock is configured. Set a PIN, pattern or biometric in system settings first.</string>
 
-    <string name="settings_a_to_z_top_strip_title">A–Z drawer top strip</string>
-    <string name="settings_a_to_z_top_strip_summary">Show 4–5 quick apps at the top of the All Apps drawer.</string>
+    <string name="settings_a_to_z_top_strip_title">Bottom section (below Z)</string>
+    <string name="settings_a_to_z_top_strip_summary">Show a quick section below Z at the end of the All Apps drawer: Recently installed or Most used apps.</string>
     <string name="a_to_z_strip_recent">Recently installed (default)</string>
     <string name="a_to_z_strip_most_used">Most used</string>
     <string name="a_to_z_strip_off">Off</string>
@@ -618,4 +618,14 @@
     <string name="widget_placement_above_favorites">Above Favorites</string>
     <string name="widget_placement_below_favorites">Below Favorites</string>
     <string name="now_playing_open_player">Open player</string>
+
+    <!-- Milestone 11: per-widget heights, uninstall action, A–Z bottom section -->
+    <string name="action_uninstall">Uninstall</string>
+    <string name="settings_widget_size_title">Height</string>
+    <string name="widget_size_compact">Compact</string>
+    <string name="widget_size_medium">Medium</string>
+    <string name="widget_size_large">Large</string>
+    <string name="widget_size_xl">XL</string>
+    <string name="widget_size_dp">%1$d dp</string>
+    <string name="apps_drawer_installed_on">Installed %1$s</string>
 </resources>

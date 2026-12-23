@@ -1,16 +1,22 @@
 package com.typeway.launcher.media
 
+import android.app.ActivityOptions
+import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.os.SystemClock
+import android.os.UserManager
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.typeway.launcher.service.TypewayNotificationListenerService
@@ -157,27 +163,89 @@ class NowPlayingController(context: Context) {
         }
     }
 
-    /** Opens the playing app via its MediaSession activity, falling back to its launch intent. */
-    fun openPlayer() {
-        val controller = activeController ?: return
-        val openedViaSession = runCatching {
-            val pending = controller.sessionActivity
-            if (pending != null) {
-                pending.send()
-                true
-            } else {
-                false
-            }
-        }.getOrDefault(false)
-        if (openedViaSession) return
+    /**
+     * Opens the playing app on Android 14/15/16 from the foreground [activityContext]:
+     * 1. sessionActivity PendingIntent with background-activity-launch mode ALLOWED (API 34+),
+     * 2. package launch intent with RESET_TASK_IF_NEEDED,
+     * 3. LauncherApps.startMainActivity across all UserManager profiles (Work / Dual Messenger).
+     */
+    fun openPlayer(activityContext: Context) {
+        val controller = activeController
+        val sessionPendingIntent = controller?.let { runCatching { it.sessionActivity }.getOrNull() }
+        val packageName = NowPlayingOpenPlan.resolvePackage(
+            controllerPackage = runCatching { controller?.packageName }.getOrNull(),
+            statePackage = _state.value?.sourcePackage,
+        )
+        val launchContext = activityContext
+        NowPlayingOpenPlan.attemptToOpen(hasSessionActivity = sessionPendingIntent != null) { attempt ->
+            when (attempt) {
+                PlayerOpenAttempt.SESSION_ACTIVITY -> sessionPendingIntent != null &&
+                    sendSessionActivity(launchContext, sessionPendingIntent)
 
-        val packageName = runCatching { controller.packageName }.getOrNull() ?: return
-        val launchIntent = runCatching {
-            appContext.packageManager.getLaunchIntentForPackage(packageName)?.apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                PlayerOpenAttempt.LAUNCH_INTENT -> packageName != null &&
+                    launchViaLaunchIntent(launchContext, packageName)
+
+                PlayerOpenAttempt.LAUNCHER_APPS -> packageName != null &&
+                    launchViaLauncherApps(launchContext, packageName)
             }
-        }.getOrNull() ?: return
-        runCatching { appContext.startActivity(launchIntent) }
+        }
+    }
+
+    private fun sendSessionActivity(activityContext: Context, pending: PendingIntent): Boolean {
+        val options = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            ActivityOptions.makeBasic()
+                .setPendingIntentBackgroundActivityStartMode(
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+                )
+                .toBundle()
+        } else {
+            null
+        }
+        return try {
+            if (options != null) {
+                pending.send(activityContext, 0, null, null, null, null, options)
+            } else {
+                pending.send(activityContext, 0, null, null, null, null)
+            }
+            true
+        } catch (_: PendingIntent.CanceledException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun launchViaLaunchIntent(activityContext: Context, packageName: String): Boolean {
+        val launchIntent = runCatching {
+            activityContext.packageManager.getLaunchIntentForPackage(packageName)
+        }.getOrNull() ?: return false
+        launchIntent.addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED,
+        )
+        return runCatching { activityContext.startActivity(launchIntent) }.isSuccess
+    }
+
+    private fun launchViaLauncherApps(activityContext: Context, packageName: String): Boolean {
+        val launcherApps = activityContext.getSystemService(LauncherApps::class.java) ?: return false
+        val userManager = activityContext.getSystemService(UserManager::class.java)
+        val profiles = runCatching { userManager?.userProfiles }
+            .getOrNull()
+            ?.filterNotNull()
+            .orEmpty()
+            .ifEmpty { listOf(Process.myUserHandle()) }
+        for (user in profiles) {
+            val activities = runCatching {
+                launcherApps.getActivityList(packageName, user)
+            }.getOrNull().orEmpty()
+            val activity = activities.firstOrNull() ?: continue
+            val launched = runCatching {
+                launcherApps.startMainActivity(activity.componentName, user, null, null)
+            }.isSuccess
+            if (launched) return true
+        }
+        return false
     }
 
     private fun refreshSessions() {

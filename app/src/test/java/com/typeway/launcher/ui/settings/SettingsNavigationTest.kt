@@ -115,7 +115,7 @@ class SettingsNavigationTest {
             "Home: reset & keyboard • Gestures ON",
             SettingsSummaryFormatter.gestures("Home: reset & keyboard", "Gestures ON"),
         )
-        assertEquals("Version 0.10.0", SettingsSummaryFormatter.backupAndUpdates("Version 0.10.0"))
+        assertEquals("Version 0.11.0", SettingsSummaryFormatter.backupAndUpdates("Version 0.11.0"))
         assertEquals(
             "Free for Personal Use — All Rights Reserved",
             SettingsSummaryFormatter.about("Free for Personal Use — All Rights Reserved"),

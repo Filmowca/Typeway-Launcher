@@ -131,6 +131,38 @@ class HomeStackModelsTest {
     }
 
     @Test
+    fun `each panel page resolves its own desired height with media at 104 dp`() {
+        val customWidget = WidgetSlot(appWidgetId = 42, heightDp = 184)
+        val legacyWidget = WidgetSlot(appWidgetId = 43, height = com.typeway.launcher.widget.WidgetHeight.TALL)
+        val items = HomeStackPlanner.plan(
+            nowPlaying = playingState,
+            nowPlayingEnabled = true,
+            widgetSlots = listOf(customWidget, legacyWidget),
+        )
+        assertEquals(listOf(104, 184, 124), resolveHomeStackPageHeights(items, fallbackWidgetHeightDp = 124))
+        assertEquals(104, items[0].desiredHeightDp(124))
+        assertEquals(184, items[1].desiredHeightDp(124))
+        assertEquals(124, items[2].desiredHeightDp(124))
+    }
+
+    @Test
+    fun `panel visibility requires the minimum height after reserving dots space`() {
+        assertFalse(isHomeStackPanelVisible(itemCount = 0, availableHeight = 500.dp))
+        assertTrue(isHomeStackPanelVisible(itemCount = 1, availableHeight = 64.dp, indicatorSpace = 11.dp))
+        assertTrue(isHomeStackPanelVisible(itemCount = 2, availableHeight = 75.dp, indicatorSpace = 11.dp))
+        assertFalse(isHomeStackPanelVisible(itemCount = 2, availableHeight = 74.dp, indicatorSpace = 11.dp))
+        assertFalse(isHomeStackPanelVisible(itemCount = 2, availableHeight = 0.dp, indicatorSpace = 11.dp))
+    }
+
+    @Test
+    fun `pager height clamps desired widget height to available budget minus dots`() {
+        assertEquals(184.dp, clampHomeStackPagerHeight(184.dp, 200.dp, 11.dp))
+        assertEquals(100.dp, clampHomeStackPagerHeight(184.dp, 111.dp, 11.dp))
+        assertEquals(0.dp, clampHomeStackPagerHeight(184.dp, 5.dp, 11.dp))
+        assertEquals(104.dp, clampHomeStackPagerHeight(104.dp, 300.dp, 0.dp))
+    }
+
+    @Test
     fun `defaults place the unified panel below favorites`() {
         assertEquals(
             WidgetStackPlacement.BELOW_FAVORITES,

@@ -185,13 +185,13 @@
 
     <!-- Widżety -->
     <string name="settings_widgets_title">Panel multimediów i widżetów</string>
-    <string name="settings_widgets_summary">Zunifikowany, przesuwany w lewo i w prawo panel pulpitu dla karty Teraz odtwarzane oraz natywnych widżetów Androida, takich jak mi. Weather czy Kalendarz Google.</string>
+    <string name="settings_widgets_summary">Zunifikowany, przesuwany w lewo i w prawo panel pulpitu dla karty Teraz odtwarzane oraz natywnych widżetów Androida. Każdy widżet może mieć własną wysokość.</string>
     <string name="settings_widgets_empty">Nie dodano jeszcze widżetów. Dotknij „Dodaj widżet”, aby wybrać.</string>
     <string name="settings_add_widget">Dodaj widżet</string>
     <string name="widget_unknown_label">Widżet #%1$d</string>
     <string name="widget_remove">Usuń</string>
-    <string name="settings_widget_stack_height_title">Wysokość panelu</string>
-    <string name="settings_widget_stack_height_summary">Wysokość zunifikowanego panelu multimediów i widżetów na pulpicie. Kompaktowy 84 dp, Średni 124 dp, Duży 164 dp.</string>
+    <string name="settings_widget_stack_height_title">Zapasowa wysokość panelu</string>
+    <string name="settings_widget_stack_height_summary">Używana tylko dla starszych widżetów bez indywidualnej wysokości. Ustaw wysokość każdego widżetu poniżej.</string>
     <string name="widget_stack_height_compact">Kompaktowy</string>
     <string name="widget_stack_height_medium">Średni</string>
     <string name="widget_stack_height_large">Duży</string>
@@ -514,8 +514,8 @@
     <string name="hidden_apps_auth_failed">Uwierzytelnianie nie powiodło się lub zostało anulowane. Ukryte aplikacje pozostają chronione.</string>
     <string name="hidden_apps_auth_no_lock">Nie skonfigurowano blokady ekranu. Najpierw ustaw PIN, wzór lub biometrię w ustawieniach systemowych.</string>
 
-    <string name="settings_a_to_z_top_strip_title">Pasek na górze listy A–Z</string>
-    <string name="settings_a_to_z_top_strip_summary">Pokazuj 4–5 szybkich aplikacji na górze listy wszystkich aplikacji.</string>
+    <string name="settings_a_to_z_top_strip_title">Sekcja na dole listy (pod Z)</string>
+    <string name="settings_a_to_z_top_strip_summary">Pokazuj sekcję szybkich aplikacji na dole listy wszystkich aplikacji (pod Z): Ostatnio zainstalowane albo Najczęściej używane.</string>
     <string name="a_to_z_strip_recent">Ostatnio zainstalowane (domyślnie)</string>
     <string name="a_to_z_strip_most_used">Najczęściej używane</string>
     <string name="a_to_z_strip_off">Wyłączony</string>
@@ -622,4 +622,14 @@
     <string name="widget_placement_above_favorites">Nad ulubionymi</string>
     <string name="widget_placement_below_favorites">Pod ulubionymi</string>
     <string name="now_playing_open_player">Otwórz odtwarzacz</string>
+
+    <!-- Milestone 11: indywidualne wysokości widżetów, akcja odinstalowania, dolna sekcja A–Z -->
+    <string name="action_uninstall">Odinstaluj</string>
+    <string name="settings_widget_size_title">Wysokość</string>
+    <string name="widget_size_compact">Mały</string>
+    <string name="widget_size_medium">Średni</string>
+    <string name="widget_size_large">Duży</string>
+    <string name="widget_size_xl">XL</string>
+    <string name="widget_size_dp">%1$d dp</string>
+    <string name="apps_drawer_installed_on">Zainstalowano %1$s</string>
 </resources>

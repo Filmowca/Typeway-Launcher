@@ -13,11 +13,23 @@ import java.util.Locale
  */
 object AToZIndexMapper {
 
+    const val OTHER_SECTION = "#"
+    const val BOTTOM_SECTION = "★"
+
     val alphabet: List<String> = ('A'..'Z').map { it.toString() }
 
-    /** Letters shown on the rail, including `#` when apps fall into the non-letter section. */
-    fun railLetters(includeOther: Boolean): List<String> =
-        if (includeOther) alphabet + "#" else alphabet
+    /**
+     * Letters shown on the rail: full A–Z, optional `#` for digits/symbols, and an optional
+     * bottom-section anchor (★) shown at the very bottom below Z for Recently Installed / Most Used.
+     */
+    fun railLetters(
+        includeOther: Boolean,
+        includeBottomSection: Boolean = false,
+    ): List<String> = buildList {
+        addAll(alphabet)
+        if (includeOther) add(OTHER_SECTION)
+        if (includeBottomSection) add(BOTTOM_SECTION)
+    }
 
     /** Converts a vertical touch fraction in `0f..1f` into the corresponding rail letter. */
     fun letterAtFraction(fraction: Float, letters: List<String> = alphabet): String {
@@ -47,7 +59,14 @@ object AToZIndexMapper {
         if (availableLetters.isEmpty()) return null
         if (requestedLetter in availableLetters) return requestedLetter
 
-        val order = if ("#" in fullOrder) fullOrder else fullOrder + "#"
+        val order = buildList {
+            addAll(fullOrder)
+            if (OTHER_SECTION !in this) {
+                val bottomIndex = indexOf(BOTTOM_SECTION)
+                if (bottomIndex >= 0) add(bottomIndex, OTHER_SECTION) else add(OTHER_SECTION)
+            }
+            if (BOTTOM_SECTION !in this && requestedLetter == BOTTOM_SECTION) add(BOTTOM_SECTION)
+        }
         val requestedIndex = order.indexOf(requestedLetter).let { if (it < 0) order.lastIndex else it }
         return availableLetters.minWithOrNull(
             compareBy<String>(

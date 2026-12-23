@@ -3,7 +3,9 @@ package com.typeway.launcher
 import android.Manifest
 import android.app.Application
 import android.content.ContentUris
+import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Process
@@ -89,6 +91,7 @@ import com.typeway.launcher.weather.WeatherSnapshot
 import com.typeway.launcher.weather.geocodeCity
 import com.typeway.launcher.widget.LauncherWidgetHost
 import com.typeway.launcher.widget.WidgetCatalog
+import com.typeway.launcher.widget.clampWidgetHeightDp
 import com.typeway.launcher.widget.WidgetHeight
 import com.typeway.launcher.widget.WidgetProviderEntry
 import com.typeway.launcher.widget.WidgetStackHeight
@@ -276,7 +279,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         initialValue = emptyList(),
     )
 
-    /** 4–5 apps shown in the A–Z drawer top strip (recently installed or most used locally). */
+    /** Up to 8 apps shown in the A–Z drawer bottom section below Z (recently installed or most used). */
     val aToZTopStripApps: StateFlow<List<AppEntry>> = combine(
         appRepository.apps,
         usageData,
@@ -907,7 +910,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun nowPlayingNext() = nowPlayingController.next()
 
-    fun openNowPlayingPlayer() = nowPlayingController.openPlayer()
+    fun openNowPlayingPlayer(activityContext: Context) =
+        nowPlayingController.openPlayer(activityContext)
 
     fun toggleFlashlight(): Boolean = systemActionsController.toggleFlashlight()
 
@@ -1049,6 +1053,24 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun openAppInfo(packageName: String) {
         val intent = Intent(
             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", packageName, null),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { appContext.startActivity(intent) }
+    }
+
+    /** True only for removable (non-system, non-Typeway) packages with an uninstall entry point. */
+    fun canUninstallPackage(packageName: String): Boolean {
+        if (packageName == appContext.packageName) return false
+        val info = runCatching { appContext.packageManager.getApplicationInfo(packageName, 0) }.getOrNull()
+            ?: return false
+        val systemFlags = ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP
+        return (info.flags and systemFlags) == 0
+    }
+
+    fun uninstallPackage(packageName: String) {
+        if (!canUninstallPackage(packageName)) return
+        val intent = Intent(
+            Intent.ACTION_DELETE,
             Uri.fromParts("package", packageName, null),
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { appContext.startActivity(intent) }
@@ -1404,8 +1426,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     // --- Widgets ---------------------------------------------------------------------------
 
-    fun addWidgetSlot(appWidgetId: Int) {
-        viewModelScope.launch { settingsRepository.addWidgetSlot(appWidgetId) }
+    fun addWidgetSlot(appWidgetId: Int, heightDp: Int? = null) {
+        viewModelScope.launch {
+            settingsRepository.addWidgetSlot(
+                appWidgetId = appWidgetId,
+                heightDp = heightDp?.let(::clampWidgetHeightDp),
+            )
+        }
     }
 
     fun removeWidgetSlot(appWidgetId: Int) {
@@ -1415,6 +1442,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun updateWidgetHeight(appWidgetId: Int, height: WidgetHeight) {
         viewModelScope.launch { settingsRepository.updateWidgetHeight(appWidgetId, height) }
+    }
+
+    fun setWidgetHeightDp(appWidgetId: Int, heightDp: Int) {
+        viewModelScope.launch { settingsRepository.updateWidgetHeightDp(appWidgetId, heightDp) }
     }
 
     fun refreshWidgetProviders() {
@@ -1826,10 +1857,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         const val AUTO_LAUNCH_DEBOUNCE_MS = 320L
         const val LAUNCH_GUARD_MS = 1_200L
         const val WEATHER_CACHE_TTL_MS = 30L * 60L * 1000L
-        const val FALLBACK_VERSION_NAME = "0.10.0"
+        const val FALLBACK_VERSION_NAME = "0.11.0"
         const val CONTACT_RESULT_LIMIT = 4
         const val FILE_RESULT_LIMIT = 5
-        const val TOP_STRIP_LIMIT = 5
+        const val TOP_STRIP_LIMIT = 8
         val WHATSAPP_PACKAGES = listOf("com.whatsapp", "com.whatsapp.w4b")
         val SETTINGS_SEARCH_ALIASES = listOf("settings", "ustawienia", "typeway settings", "ustawienia typeway")
     }

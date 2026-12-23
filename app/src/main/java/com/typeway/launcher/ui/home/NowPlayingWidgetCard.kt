@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
@@ -27,7 +26,10 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -89,11 +91,17 @@ fun NowPlayingWidgetCard(
         border = border,
         tonalElevation = 0.dp,
     ) {
-        BoxWithConstraints(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(cardShape),
+                .clip(cardShape)
+                .clickable(
+                    onClickLabel = openPlayerLabel,
+                    role = Role.Button,
+                    onClick = onOpen,
+                ),
         ) {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val dense = maxHeight < 78.dp
             val horizontalPadding = if (dense) 10.dp else 12.dp
             val verticalPadding = if (dense) 6.dp else 8.dp
@@ -120,14 +128,7 @@ fun NowPlayingWidgetCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable(
-                                onClickLabel = openPlayerLabel,
-                                role = Role.Button,
-                                onClick = onOpen,
-                            ),
+                        modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         AlbumArtwork(
@@ -207,6 +208,7 @@ fun NowPlayingWidgetCard(
                     )
                 }
             }
+            }
         }
     }
 }
@@ -250,12 +252,9 @@ private fun TransportButton(
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    Box(
-        modifier = Modifier
-            .size(34.dp)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.size(34.dp),
     ) {
         Icon(
             imageVector = icon,
@@ -283,20 +282,20 @@ private fun PlayPauseButton(
     )
     val containerColor = if (isPlaying) colors.primaryContainer else colors.primary
     val contentColor = if (isPlaying) colors.onPrimaryContainer else colors.onPrimary
-    Box(
-        modifier = Modifier
-            .size(size)
-            .clip(RoundedCornerShape(cornerRadius))
-            .background(containerColor)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
+    FilledIconButton(
+        onClick = onClick,
+        modifier = Modifier.size(size),
+        shape = RoundedCornerShape(cornerRadius),
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+        ),
     ) {
         Icon(
             imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
             contentDescription = stringResource(
                 if (isPlaying) R.string.now_playing_pause else R.string.now_playing_play,
             ),
-            tint = contentColor,
             modifier = Modifier.size(23.dp),
         )
     }

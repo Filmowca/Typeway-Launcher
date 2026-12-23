@@ -1,11 +1,11 @@
 package com.typeway.launcher.ui.home
 
+import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,11 +25,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,18 +44,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -66,23 +67,22 @@ import com.typeway.launcher.data.AToZRailSide
 import com.typeway.launcher.data.AToZRailSize
 import com.typeway.launcher.data.AToZTopStripMode
 import com.typeway.launcher.data.AppEntry
-import com.typeway.launcher.search.SearchNormalizer
 import com.typeway.launcher.ui.components.AppIcon
+import com.typeway.launcher.ui.components.TypewayHaptics
 import com.typeway.launcher.ui.components.rememberTypewayHaptics
 import com.typeway.launcher.ui.system.KeyboardUtils
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.Date
 import kotlin.math.roundToInt
 
 /**
  * Full-screen alphabetical app drawer (A–Z) showing every launchable app across profiles,
- * including the standalone "Typeway Settings" entry. Optional Recent / Most Used top strip and an
- * instant-response A–Z alphabet rail with:
- * - a wider edge-safe touch zone (standard 44 dp / large 58 dp) and edge breathing room,
- * - zero-slop selection on finger-down + continuous scrubbing,
- * - nearest-section snapping for letters without installed apps,
- * - a floating letter preview bubble beside the thumb.
+ * including the standalone "Typeway Settings" entry. The list starts immediately at the first
+ * alphabetical section; the optional Recently Installed / Most Used section lives strictly at the
+ * bottom below "Z" and is reachable by the bottom rail anchor (★). Every row supports tap to
+ * launch and long-press to open the shared complete App Context Menu (with live updates).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -91,6 +91,7 @@ fun AppDrawerOverlay(
     topStripApps: List<AppEntry>,
     topStripMode: AToZTopStripMode,
     onLaunchApp: (AppEntry) -> Unit,
+    onLongPressApp: (AppEntry) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     railSize: AToZRailSize = AToZRailSize.STANDARD,
@@ -105,6 +106,8 @@ fun AppDrawerOverlay(
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val view = LocalView.current
+    val context = LocalContext.current
+    val installDateFormatter = remember(context) { DateFormat.getMediumDateFormat(context) }
 
     // Extra safety inside the drawer itself: guarantee focus is cleared and the IME is closed
     // immediately on composition, even when opened via a gesture or hardware shortcut.
@@ -115,34 +118,21 @@ fun AppDrawerOverlay(
         KeyboardUtils.hideKeyboard(view, keyboardController)
     }
 
-    val sortedApps = remember(apps) {
-        apps.sortedWith(
-            compareBy<AppEntry> { SearchNormalizer.normalize(it.label) }
-                .thenBy { it.packageName }
-                .thenBy { it.activityName }
-                .thenBy { it.userSerialNumber },
+    val drawerPlan = remember(apps, topStripApps, topStripMode) {
+        AToZDrawerPlanner.plan(
+            apps = apps,
+            labelOf = { app -> app.label },
+            idOf = { app -> app.id },
+            bottomApps = topStripApps,
+            bottomMode = topStripMode,
         )
     }
-    val sections = remember(sortedApps) {
-        sortedApps
-            .groupBy { app -> AToZIndexMapper.sectionLetter(app.label) }
-            .toList()
-            .sortedWith(compareBy({ if (it.first == "#") 1 else 0 }, { it.first }))
-    }
-    val letterItemIndex = remember(sections) {
-        val map = LinkedHashMap<String, Int>()
-        var index = 0
-        for ((letter, sectionApps) in sections) {
-            map[letter] = index
-            index += 1 + sectionApps.size
-        }
-        map
-    }
-    val sectionLetters = remember(sections) { sections.map { it.first } }
-    val availableSectionSet = remember(sectionLetters) { sectionLetters.toSet() }
-    val railLetters = remember(sectionLetters) {
-        AToZIndexMapper.railLetters(includeOther = "#" in sectionLetters)
-    }
+    val sections = drawerPlan.alphabeticalSections
+    val bottomSection = drawerPlan.bottomSection
+    val letterItemIndex = drawerPlan.letterItemIndex
+    val sectionLetters = drawerPlan.sectionLetters
+    val availableSectionSet = drawerPlan.availableSectionSet
+    val railLetters = drawerPlan.railLetters
 
     val railTouchWidth = if (railSize == AToZRailSize.LARGE) 58.dp else 44.dp
     val edgeBreathing = 10.dp
@@ -186,52 +176,7 @@ fun AppDrawerOverlay(
                 }
             }
 
-            if (topStripMode != AToZTopStripMode.OFF && topStripApps.isNotEmpty()) {
-                val stripLabel = stringResource(
-                    when (topStripMode) {
-                        AToZTopStripMode.RECENTLY_INSTALLED -> R.string.apps_drawer_recently_installed
-                        AToZTopStripMode.MOST_USED -> R.string.apps_drawer_most_used
-                        AToZTopStripMode.OFF -> R.string.apps_drawer_recently_installed
-                    },
-                )
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = stripLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 14.dp, vertical = 4.dp),
-                    ) {
-                        topStripApps.take(5).forEach { app ->
-                            Column(
-                                modifier = Modifier
-                                    .width(72.dp)
-                                    .clickable { onLaunchApp(app) }
-                                    .padding(horizontal = 4.dp, vertical = 4.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                AppIcon(app = app, size = 42.dp)
-                                Spacer(modifier = Modifier.size(4.dp))
-                                Text(
-                                    text = app.label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    textAlign = TextAlign.Center,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (sortedApps.isEmpty()) {
+            if (apps.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -261,17 +206,17 @@ fun AppDrawerOverlay(
                         contentPadding = PaddingValues(
                             start = if (railSide == AToZRailSide.LEFT) railZoneWidth + 8.dp else 16.dp,
                             end = if (railSide == AToZRailSide.RIGHT) railZoneWidth + 8.dp else 16.dp,
-                            bottom = 16.dp,
+                            bottom = 24.dp,
                         ),
                     ) {
-                        sections.forEach { (letter, sectionApps) ->
-                            stickyHeader(key = "letter_$letter") {
+                        sections.forEach { section ->
+                            stickyHeader(key = "letter_${section.letter}") {
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(),
                                     color = MaterialTheme.colorScheme.background,
                                 ) {
                                     Text(
-                                        text = letter,
+                                        text = section.letter,
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary,
@@ -280,31 +225,71 @@ fun AppDrawerOverlay(
                                 }
                             }
                             items(
-                                items = sectionApps,
-                                key = { app -> app.id },
+                                items = section.apps,
+                                key = { app -> "alpha_${app.id}" },
                             ) { app ->
-                                Surface(
+                                DrawerAppRow(
+                                    app = app,
+                                    subtitle = null,
+                                    haptics = haptics,
                                     onClick = { onLaunchApp(app) },
+                                    onLongClick = { onLongPressApp(app) },
+                                )
+                            }
+                        }
+
+                        if (bottomSection != null) {
+                            item(key = "bottom_section_divider") {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                                )
+                            }
+                            item(key = "bottom_section_header") {
+                                Surface(
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = Color.Transparent,
+                                    color = MaterialTheme.colorScheme.background,
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        AppIcon(app = app, size = 42.dp)
-                                        Spacer(modifier = Modifier.width(14.dp))
-                                        Text(
-                                            text = app.label,
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
+                                    Text(
+                                        text = stringResource(
+                                            when (bottomSection.mode) {
+                                                AToZTopStripMode.RECENTLY_INSTALLED ->
+                                                    R.string.apps_drawer_recently_installed
+                                                AToZTopStripMode.MOST_USED ->
+                                                    R.string.apps_drawer_most_used
+                                                AToZTopStripMode.OFF ->
+                                                    R.string.apps_drawer_recently_installed
+                                            },
+                                        ),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                    )
                                 }
+                            }
+                            items(
+                                items = bottomSection.apps,
+                                key = { app -> "bottom_${app.id}" },
+                            ) { app ->
+                                val subtitle = if (
+                                    bottomSection.mode == AToZTopStripMode.RECENTLY_INSTALLED &&
+                                    app.firstInstallTime > 0L
+                                ) {
+                                    stringResource(
+                                        R.string.apps_drawer_installed_on,
+                                        installDateFormatter.format(Date(app.firstInstallTime)),
+                                    )
+                                } else {
+                                    null
+                                }
+                                DrawerAppRow(
+                                    app = app,
+                                    subtitle = subtitle,
+                                    haptics = haptics,
+                                    onClick = { onLaunchApp(app) },
+                                    onLongClick = { onLongPressApp(app) },
+                                )
                             }
                         }
                     }
@@ -395,9 +380,17 @@ fun AppDrawerOverlay(
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             railLetters.forEach { letter ->
+                                val isBottomAnchor = letter == AToZIndexMapper.BOTTOM_SECTION
                                 Text(
                                     text = letter,
-                                    style = railLetterStyle,
+                                    style = if (isBottomAnchor) {
+                                        railLetterStyle.copy(
+                                            fontSize = if (railSize == AToZRailSize.LARGE) 12.sp else 9.sp,
+                                            lineHeight = if (railSize == AToZRailSize.LARGE) 14.sp else 11.sp,
+                                        )
+                                    } else {
+                                        railLetterStyle
+                                    },
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
                                         alpha = if (letter in availableSectionSet) 0.9f else 0.4f,
                                     ),
@@ -449,6 +442,61 @@ fun AppDrawerOverlay(
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DrawerAppRow(
+    app: AppEntry,
+    subtitle: String?,
+    haptics: TypewayHaptics,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .combinedClickable(
+                onClick = {
+                    haptics.contextClick()
+                    onClick()
+                },
+                onLongClick = {
+                    haptics.longPress()
+                    onLongClick()
+                },
+            ),
+        shape = shape,
+        color = Color.Transparent,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppIcon(app = app, size = 42.dp)
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = app.label,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

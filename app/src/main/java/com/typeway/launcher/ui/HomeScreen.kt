@@ -166,7 +166,8 @@ import com.typeway.launcher.ui.home.WeatherWidgetOnlyPrompt
 import com.typeway.launcher.ui.home.HomeStackPlanner
 import com.typeway.launcher.ui.home.HomeWidgetStackPanel
 import com.typeway.launcher.ui.home.WidgetOptionsSheet
-import com.typeway.launcher.ui.home.computeHomeStackLayout
+import com.typeway.launcher.ui.home.desiredHeightDp
+import com.typeway.launcher.ui.home.isHomeStackPanelVisible
 import com.typeway.launcher.ui.home.computeFavoritesLayoutMetrics
 import com.typeway.launcher.ui.settings.SettingsCategory
 import com.typeway.launcher.ui.system.KeyboardUtils
@@ -369,6 +370,8 @@ fun HomeScreen(
 
     fun closeOverlayForLaunch() {
         clearOverlayStates()
+        isAllAppsOpen = false
+        focusManager.clearFocus(force = true)
     }
 
     fun restoreSearchFocusAndKeyboard(forceSystemIme: Boolean = false) {
@@ -889,7 +892,10 @@ fun HomeScreen(
                 val desiredStackIndicatorSpace =
                     if (homeStackItems.size >= 2) WIDGET_STACK_INDICATOR_SPACE else 0.dp
                 val desiredPanelTotal = if (homeStackItems.isNotEmpty()) {
-                    settings.widgetStackHeight.heightDp.dp + desiredStackIndicatorSpace
+                    val maxPageHeight = homeStackItems.maxOf { item ->
+                        item.desiredHeightDp(settings.widgetStackHeight.heightDp)
+                    }.dp
+                    maxPageHeight + desiredStackIndicatorSpace
                 } else {
                     0.dp
                 }
@@ -905,9 +911,8 @@ fun HomeScreen(
                 val middleBudget = (maxHeight - searchBarHeightDp - headerTotalHeight).coerceAtLeast(0.dp)
                 val panelGap = if (favoritesZoneHeight > 0.dp && homeStackItems.isNotEmpty()) 8.dp else 0.dp
                 val panelBudget = (middleBudget - favoritesZoneHeight - panelGap).coerceAtLeast(0.dp)
-                val stackLayout = computeHomeStackLayout(
+                val stackVisible = isHomeStackPanelVisible(
                     itemCount = homeStackItems.size,
-                    desiredHeight = settings.widgetStackHeight.heightDp.dp,
                     availableHeight = panelBudget,
                     indicatorSpace = WIDGET_STACK_INDICATOR_SPACE,
                 )
@@ -1047,14 +1052,15 @@ fun HomeScreen(
                                 val renderPanel: @Composable () -> Unit = {
                                     HomeWidgetStackPanel(
                                         items = homeStackItems,
-                                        pagerHeight = stackLayout.pagerHeight,
+                                        availableHeight = panelBudget,
+                                        defaultWidgetHeightDp = settings.widgetStackHeight.heightDp,
                                         widgetHost = viewModel.widgetHost,
                                         onLongPressWidget = { slot ->
                                             prepareOverlay()
                                             widgetOptionsId = slot.appWidgetId
                                         },
                                         onInvalidSlot = { invalidId -> viewModel.removeWidgetSlot(invalidId) },
-                                        onOpenMediaPlayer = viewModel::openNowPlayingPlayer,
+                                        onOpenMediaPlayer = { viewModel.openNowPlayingPlayer(context) },
                                         onNowPlayingPrevious = viewModel::nowPlayingPrevious,
                                         onNowPlayingToggle = viewModel::nowPlayingToggle,
                                         onNowPlayingNext = viewModel::nowPlayingNext,
@@ -1063,7 +1069,7 @@ fun HomeScreen(
                                 }
                                 when (settings.widgetStackPlacement) {
                                     WidgetStackPlacement.ABOVE_FAVORITES -> {
-                                        if (stackLayout.visible) {
+                                        if (stackVisible) {
                                             renderPanel()
                                             if (favoritesZoneHeight > 0.dp) {
                                                 Spacer(modifier = Modifier.height(8.dp))
@@ -1074,7 +1080,7 @@ fun HomeScreen(
 
                                     WidgetStackPlacement.BELOW_FAVORITES -> {
                                         renderFavorites()
-                                        if (stackLayout.visible) {
+                                        if (stackVisible) {
                                             if (favoritesZoneHeight > 0.dp) {
                                                 Spacer(modifier = Modifier.height(8.dp))
                                             }
@@ -1130,6 +1136,7 @@ fun HomeScreen(
                     focusManager.clearFocus(force = true)
                     viewModel.launchApp(app)
                 },
+                onLongPressApp = { app -> appMenuApp = app },
                 onClose = { closeDrawerAndRestoreKeyboard() },
             )
         }
@@ -1219,6 +1226,14 @@ fun HomeScreen(
                 viewModel.openAppInfo(menuApp.packageName)
             },
             onDismiss = { closeOverlayAndRestoreKeyboard() },
+            onUninstall = if (viewModel.canUninstallPackage(menuApp.packageName)) {
+                {
+                    closeOverlayForLaunch()
+                    viewModel.uninstallPackage(menuApp.packageName)
+                }
+            } else {
+                null
+            },
         )
     }
 
@@ -1336,6 +1351,16 @@ fun HomeScreen(
                     {
                         closeOverlayForLaunch()
                         viewModel.openAppInfo(app.packageName)
+                    }
+                },
+                onUninstall = favoriteApp?.let { app ->
+                    if (viewModel.canUninstallPackage(app.packageName)) {
+                        {
+                            closeOverlayForLaunch()
+                            viewModel.uninstallPackage(app.packageName)
+                        }
+                    } else {
+                        null
                     }
                 },
             )

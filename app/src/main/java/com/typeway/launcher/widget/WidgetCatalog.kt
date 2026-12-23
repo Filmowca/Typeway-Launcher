@@ -61,6 +61,19 @@ object WidgetCatalog {
         )
     }
 
+    /** Smart initial height for a newly added widget based on provider metadata (92..220 dp). */
+    fun smartDefaultHeightDp(provider: AppWidgetProviderInfo): Int {
+        val targetCellHeight = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            provider.targetCellHeight
+        } else {
+            0
+        }
+        return computeSmartDefaultWidgetHeightDp(
+            targetCellHeight = targetCellHeight,
+            minHeightDp = provider.minHeight,
+        )
+    }
+
     /** Estimates the launcher grid size (in cells) for display in the picker. */
     fun estimateGridSize(provider: AppWidgetProviderInfo): Pair<Int, Int> {
         val targetWidth = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) provider.targetCellWidth else 0
