@@ -62,31 +62,31 @@ Get the signed **`typeway-v<version>-release.apk`** from the [latest GitHub Rele
 </p>
 
 <p align="center">
-  <img src="docs/assets/showcase-strip.svg" alt="Typeway Launcher showcase strip — four phone mockups: Home, spotlight search, A–Z drawer and Settings" width="100%">
+  <img src="docs/assets/showcase-strip.svg" alt="Typeway Launcher showcase strip — four real app screenshots: Home, bottom-up search, All apps A–Z drawer and the Material You Now Playing card" width="100%">
 </p>
 
 <table align="center">
   <tr>
     <td align="center" width="25%">
-      <img src="docs/assets/mockups/01-home.svg" alt="Typeway Home mockup with At a Glance, Now Playing, transparent widget stack and horizontal favorites" width="100%">
-      <br><sub><b>🏠 Home</b><br>At a Glance, Now Playing,<br>widget stack &amp; horizontal favorites</sub>
+      <img src="docs/screenshots/framed/en/01-home.svg" alt="Typeway Home with At a Glance clock and weather, horizontal favorites, search bar and SwiftKey keyboard" width="100%">
+      <br><sub><b>🏠 Home</b><br>At a Glance, horizontal favorites,<br>search bar &amp; SwiftKey keyboard</sub>
     </td>
     <td align="center" width="25%">
-      <img src="docs/assets/mockups/02-search.svg" alt="Typeway bottom-up search mockup with the #1 Flashlight quick action anchored above the search bar and keyboard" width="100%">
-      <br><sub><b>🔎 Spotlight search</b><br>#1 best match right above the<br>keyboard with ↵ Enter hint</sub>
+      <img src="docs/screenshots/framed/en/02-search.svg" alt="Typeway bottom-up search with Maps, Metrolist, MindMylo and Messenger matched above the search bar and keyboard" width="100%">
+      <br><sub><b>🔎 Spotlight search</b><br>Bottom-up results with web pills<br>&amp; #1 match above the keyboard</sub>
     </td>
     <td align="center" width="25%">
-      <img src="docs/assets/mockups/03-all-apps.svg" alt="Typeway A–Z drawer mockup with Recently installed strip, Material You themed icons, alphabet rail and floating M bubble" width="100%">
-      <br><sub><b>🔤 All apps</b><br>Recently installed strip, themed<br>icons, wide A–Z rail &amp; letter bubble</sub>
+      <img src="docs/screenshots/framed/en/03-all-apps.svg" alt="Typeway All apps drawer with Most used strip, crisp app icons, A–Z alphabetical list and alphabet rail" width="100%">
+      <br><sub><b>🔤 All apps</b><br>Most used strip, crisp icons<br>&amp; instant A–Z rail</sub>
     </td>
     <td align="center" width="25%">
-      <img src="docs/assets/mockups/04-themes.svg" alt="Typeway Settings mockup with warm Support card, pastel palette swatches and AMOLED true black toggle" width="100%">
-      <br><sub><b>🎨 Themes &amp; settings</b><br>Support card, Material You + pastel<br>palettes &amp; AMOLED true black</sub>
+      <img src="docs/screenshots/framed/en/04-now-playing.svg" alt="Typeway Home with Material You Now Playing media card above horizontal favorites" width="100%">
+      <br><sub><b>🎵 Now Playing</b><br>Material You media card integrated<br>above your favorites</sub>
     </td>
   </tr>
 </table>
 
-<p align="center"><sub>These crisp vector mockups render out of the box. Real Samsung Galaxy S25 screenshots can replace them anytime — drop PNGs into <code>docs/screenshots/</code> and generate framed, localized visuals with <code>python3 scripts/frame_screenshots.py</code> (see <a href="docs/screenshots/README.md"><code>docs/screenshots/README.md</code></a>).</sub></p>
+<p align="center"><sub>Real Typeway app screenshots framed as crisp SVGs (EN &amp; PL in <code>docs/screenshots/framed/</code>). Regenerate them with <code>python3 scripts/frame_screenshots.py</code> (see <a href="docs/screenshots/README.md"><code>docs/screenshots/README.md</code></a>).</sub></p>
 
 ---
 

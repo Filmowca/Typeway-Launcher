@@ -62,31 +62,31 @@ Pobierz podpisany plik **`typeway-v<version>-release.apk`** z [najnowszego wydan
 </p>
 
 <p align="center">
-  <img src="docs/assets/showcase-strip.svg" alt="Typeway Launcher — pasek prezentacyjny z czterema makietami telefonu: Pulpit, wyszukiwanie, lista A–Z i Ustawienia" width="100%">
+  <img src="docs/assets/showcase-strip.svg" alt="Typeway Launcher — pasek prezentacyjny z czterema prawdziwymi zrzutami aplikacji: Pulpit, wyszukiwanie od dołu, lista A–Z i karta Teraz odtwarzane Material You" width="100%">
 </p>
 
 <table align="center">
   <tr>
     <td align="center" width="25%">
-      <img src="docs/assets/mockups/01-home.svg" alt="Makieta pulpitu Typeway z At a Glance, „Teraz odtwarzane”, przezroczystym stosem widżetów i poziomymi ulubionymi" width="100%">
-      <br><sub><b>🏠 Pulpit</b><br>At a Glance, „Teraz odtwarzane”,<br>stos widżetów i poziome ulubione</sub>
+      <img src="docs/screenshots/framed/pl/01-home.svg" alt="Pulpit Typeway z At a Glance, poziomymi ulubionymi, paskiem wyszukiwania i klawiaturą SwiftKey" width="100%">
+      <br><sub><b>🏠 Pulpit</b><br>At a Glance, poziome ulubione,<br>pasek wyszukiwania i SwiftKey</sub>
     </td>
     <td align="center" width="25%">
-      <img src="docs/assets/mockups/02-search.svg" alt="Makieta wyszukiwania Typeway od dołu z najlepszą akcją Latarka tuż nad paskiem wyszukiwania i klawiaturą" width="100%">
-      <br><sub><b>🔎 Wyszukiwanie</b><br>najlepszy wynik #1 tuż nad<br>klawiaturą ze wskaźnikiem ↵</sub>
+      <img src="docs/screenshots/framed/pl/02-search.svg" alt="Wyszukiwanie Typeway od dołu z aplikacjami Maps, Metrolist, MindMylo i Messenger nad paskiem wyszukiwania i klawiaturą" width="100%">
+      <br><sub><b>🔎 Wyszukiwanie</b><br>Wyniki od dołu ze skrótami web<br>i najlepszym wynikiem nad klawiaturą</sub>
     </td>
     <td align="center" width="25%">
-      <img src="docs/assets/mockups/03-all-apps.svg" alt="Makieta listy A–Z Typeway z paskiem Ostatnio zainstalowane, ikonami tematycznymi, paskiem liter i pływającą bańką M" width="100%">
-      <br><sub><b>🔤 Wszystkie apki</b><br>Ostatnio zainstalowane, ikony<br>tematyczne, pasek A–Z i bańka M</sub>
+      <img src="docs/screenshots/framed/pl/03-all-apps.svg" alt="Lista A–Z Typeway z paskiem Najczęściej używane, ikonami aplikacji, alfabetyczną listą i paskiem liter" width="100%">
+      <br><sub><b>🔤 Wszystkie apki</b><br>Pasek Najczęściej używane, ikony<br>i natychmiastowy pasek A–Z</sub>
     </td>
     <td align="center" width="25%">
-      <img src="docs/assets/mockups/04-themes.svg" alt="Makieta ustawień Typeway z ciepłą kartą wsparcia, paletami pastelowymi i przełącznikiem AMOLED" width="100%">
-      <br><sub><b>🎨 Motywy i ustawienia</b><br>karta wsparcia, palety Material You<br>i pastelowe oraz AMOLED</sub>
+      <img src="docs/screenshots/framed/pl/04-now-playing.svg" alt="Pulpit Typeway z materiałową kartą Teraz odtwarzane nad poziomymi ulubionymi" width="100%">
+      <br><sub><b>🎵 Teraz odtwarzane</b><br>Karta Material You zintegrowana<br>nad ulubionymi</sub>
     </td>
   </tr>
 </table>
 
-<p align="center"><sub>Te wyraziste makiety wektorowe działają od razu. Prawdziwe zrzuty z Samsunga Galaxy S25 mogą je w każdej chwili zastąpić — wrzuć pliki PNG do <code>docs/screenshots/</code> i wygeneruj obramowane, zlokalizowane grafiki przez <code>python3 scripts/frame_screenshots.py</code> (szczegóły w <a href="docs/screenshots/README.md"><code>docs/screenshots/README.md</code></a>).</sub></p>
+<p align="center"><sub>Prawdziwe zrzuty aplikacji Typeway oprawione w czytelne SVG (EN i PL w <code>docs/screenshots/framed/</code>). Wygenerujesz je ponownie przez <code>python3 scripts/frame_screenshots.py</code> (szczegóły w <a href="docs/screenshots/README.md"><code>docs/screenshots/README.md</code></a>).</sub></p>
 
 ---
 

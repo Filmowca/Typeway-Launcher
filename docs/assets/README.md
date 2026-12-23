@@ -1,18 +1,24 @@
 # Brand & README Assets
 
 Lightweight vector assets used by the GitHub repository page, READMEs and GitHub Pages showcase
-(no binary bloat, no external fonts or CDN dependencies):
+(no external fonts or CDN dependencies; real screenshots are embedded as data URIs inside the
+generated SVG showcases):
 
 | File | Purpose |
 | --- | --- |
 | `banner-light.svg` | Adaptive README hero banner for GitHub light theme (`1200 × 360`) |
 | `banner-dark.svg` | Adaptive README hero banner for GitHub dark theme (`1200 × 360`) |
 | `social-preview.svg` | Source card for GitHub **Settings → Social preview** (`1280 × 640`) |
-| `showcase-strip.svg` | Wide sharing/hero strip with four aligned phone mockups (`1280 × 540`) |
-| `mockups/01-home.svg` | Home screen mockup: At a Glance, Now Playing, widget stack, horizontal favorites (`360 × 760`) |
-| `mockups/02-search.svg` | Bottom-up spotlight search mockup with #1 match above the keyboard (`360 × 760`) |
-| `mockups/03-all-apps.svg` | A–Z all apps drawer mockup with top strip, rail and floating `M` bubble (`360 × 760`) |
-| `mockups/04-themes.svg` | Settings, Support card, pastel palettes and AMOLED black mockup (`360 × 760`) |
+| `showcase-strip.svg` | Wide sharing/hero strip with four real Typeway app screens: Home, Search, All apps and Now Playing (`1280 × 540`) |
+
+The four framed per-screen showcase SVGs live in
+[`../screenshots/framed/en/`](../screenshots/framed/en/) and
+[`../screenshots/framed/pl/`](../screenshots/framed/pl/). They are generated from the real
+device captures in [`../screenshots/`](../screenshots/) together with `showcase-strip.svg` by:
+
+```bash
+python3 scripts/frame_screenshots.py
+```
 
 ## Social Preview Export
 
