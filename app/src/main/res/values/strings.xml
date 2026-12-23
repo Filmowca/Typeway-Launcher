@@ -628,4 +628,11 @@
     <string name="widget_size_xl">XL</string>
     <string name="widget_size_dp">%1$d dp</string>
     <string name="apps_drawer_installed_on">Installed %1$s</string>
+
+    <!-- Milestone 12: Galaxy Store distribution edition -->
+    <string name="settings_category_backup_info_galaxy">Backup &amp; App Info</string>
+    <string name="settings_summary_backup_galaxy">Backup &amp; restore • Version %1$s</string>
+    <string name="settings_section_version_status">Version status</string>
+    <string name="galaxy_store_card_title">Samsung Galaxy Store edition</string>
+    <string name="galaxy_store_card_summary">Version %1$s · Updates are delivered securely through the Galaxy Store.</string>
 </resources>

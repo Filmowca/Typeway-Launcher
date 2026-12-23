@@ -76,16 +76,18 @@ object UpdateChecker {
     }
 
     /**
-     * Picks the best installable APK asset from a release.
+     * Picks the best installable APK asset from a release for the GitHub edition.
      *
      * Strict priority:
-     * 1. Signed release assets named `*-release.apk` (e.g. `typeway-v0.5.0-release.apk`)
-     * 2. Legacy signed release assets (plain `*.apk` without a debug/unsigned suffix)
-     * 3. Debug fallback assets named `*-debug.apk` (published only when signing secrets are absent)
+     * 1. Signed GitHub release asset named `*-github-release.apk`
+     *    (e.g. `typeway-v1.0.0-github-release.apk`)
+     * 2. Legacy signed release asset named `*-release.apk` (excluding Galaxy Store builds)
+     * 3. Legacy signed asset (plain `*.apk` without debug/unsigned/galaxy suffix)
+     * 4. Debug fallback asset named `*-debug.apk` (only when signing secrets are absent)
      *
-     * Any `unsigned` asset is ignored so users are never prompted to install an APK that the
-     * package manager will reject or that has no valid signature. Ties break deterministically by
-     * lowercase asset name.
+     * Galaxy Store builds (`*-galaxy-*` / `*-galaxy-release.apk`) and any `unsigned` asset are
+     * always ignored so the GitHub edition never downloads the wrong distribution variant or an
+     * APK the package manager will reject. Ties break deterministically by lowercase asset name.
      */
     fun selectBestApkAsset(assets: List<ReleaseAsset>): ReleaseAsset? = assets
         .asSequence()
@@ -105,10 +107,12 @@ object UpdateChecker {
         val lower = name.trim().lowercase(Locale.ROOT)
         if (!lower.endsWith(".apk")) return null
         if (lower.contains("unsigned")) return null
+        if (lower.contains("-galaxy")) return null
         return when {
-            lower.endsWith("-release.apk") -> 0
-            lower.endsWith("-debug.apk") -> 2
-            else -> 1
+            lower.endsWith("-github-release.apk") -> 0
+            lower.endsWith("-release.apk") -> 1
+            lower.endsWith("-debug.apk") -> 3
+            else -> 2
         }
     }
 

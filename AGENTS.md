@@ -50,6 +50,14 @@ search-first Android launcher for modern devices (primary target: Samsung Galaxy
 - Every sensitive feature must degrade gracefully when its permission is denied or revoked.
 - Android cloud backup stays disabled (`allowBackup="false"`). User-initiated Backup & Restore via
   Storage Access Framework is the only export/import mechanism.
+- Public bilingual Privacy Policy lives in `PRIVACY_POLICY.md` and `docs/privacy.html` (live at
+  `https://filmowca.github.io/typeway-launcher/privacy.html`), linked from READMEs and docs footer.
+- `REQUEST_INSTALL_PACKAGES` and the in-app GitHub APK updater exist **only in the `github`
+  flavor** (`app/src/github/AndroidManifest.xml`, `BuildConfig.ENABLE_IN_APP_UPDATER = true`).
+  The `galaxy` flavor sets `ENABLE_IN_APP_UPDATER = false`, never declares that permission, hides
+  the updater card and Permissions Hub install-updates row, shows a clean Galaxy Store version
+  status, and delivers updates through Samsung Galaxy Store while keeping Backup & Restore and the
+  voluntary Support card.
 
 ## 3. Localization
 
@@ -389,6 +397,13 @@ Backup & Restore. v0.5.0 release hardening adds consistent release signing, R8 r
   usage/frecency, aliases/hidden apps, widgets, weather cache). Contacts/files indexes are memory-only.
 - **Serialization:** kotlinx.serialization for all JSON documents, including Backup & Restore.
 - **Build system:** Gradle Kotlin DSL + Version Catalog (`gradle/libs.versions.toml`).
+- **Distribution flavors:** `flavorDimensions += "distribution"` with `github` and `galaxy`
+  flavors (same `applicationId = "com.typeway.launcher"` and release signing config):
+  - `github`: `buildConfigField("boolean", "ENABLE_IN_APP_UPDATER", "true")`,
+    `DISTRIBUTION_CHANNEL = "github"`, `app/src/github/AndroidManifest.xml` declares
+    `REQUEST_INSTALL_PACKAGES`.
+  - `galaxy`: `ENABLE_IN_APP_UPDATER = false`, `DISTRIBUTION_CHANNEL = "galaxy"`, no
+    `REQUEST_INSTALL_PACKAGES` in merged manifest; `buildFeatures.buildConfig = true`.
 - **Android SDK:** `compileSdk = 35`, `minSdk = 26`, `targetSdk = 35`.
 - **JVM:** Java 17 source/target and Kotlin `jvmTarget = 17`.
 - **Release build:** `isMinifyEnabled = true`, `isShrinkResources = true`, rules in
@@ -405,13 +420,15 @@ Backup & Restore. v0.5.0 release hardening adds consistent release signing, R8 r
     `$$serializer` classes, manifest components (`MainActivity`, `SettingsActivity`,
     `TypewayNotificationListenerService`, `TypewayAccessibilityService`, `FileProvider`,
     `AppWidgetHost`/`AppWidgetHostView`) and any `AccessibilityService`/`NotificationListenerService`.
-- **In-app updater:** `UpdateChecker` parses GitHub release assets and strictly prefers signed
-  `*-release.apk` (ignoring `*unsigned*` assets, legacy plain release APK next) over `*-debug.apk`.
+- **In-app updater (GitHub flavor only):** `UpdateChecker` parses GitHub release assets and
+  strictly prefers signed `*-github-release.apk` (legacy `*-release.apk` next, legacy plain signed
+  APK next, `*-debug.apk` last) while ignoring `*unsigned*` and `*-galaxy*` assets.
   `ApkInstaller` streams the APK into `cacheDir/updates/` (`SimpleHttpClient.download`, GitHub
   HTTPS hosts only, ZIP magic check), exposes it via `FileProvider` (`cache-path updates/`), and
   launches the package installer with `FLAG_GRANT_READ_URI_PERMISSION | FLAG_ACTIVITY_NEW_TASK`
-  after the `canRequestPackageInstalls()` / `ACTION_MANAGE_UNKNOWN_APP_SOURCES` flow.
-- **Version:** `versionCode = 12`, `versionName = "0.11.0"` (Milestone 11).
+  after the `canRequestPackageInstalls()` / `ACTION_MANAGE_UNKNOWN_APP_SOURCES` flow. All update
+  actions are guarded by `BuildConfig.ENABLE_IN_APP_UPDATER`.
+- **Version:** `versionCode = 13`, `versionName = "1.0.0"` (Milestone 12).
 - **Serialization dependency:** `kotlinx-serialization-json` (1.8.1) with the Kotlin serialization
   Gradle plugin (same version as Kotlin); used for favorites, widget slots, weather place/cache,
   launch usage/frecency, and app customization (aliases + hidden apps). No Room/KSP plugins.
@@ -419,8 +436,14 @@ Backup & Restore. v0.5.0 release hardening adds consistent release signing, R8 r
   calendar, folder and widget symbols; R8 strips unused icons in release).
 - **Tests:** JUnit 4 JVM unit tests under `app/src/test/java/...`.
 - **Tooling:** Gradle 8.11.1 is used by CI via `gradle/actions/setup-gradle@v4`
-  (`gradle-version: '8.11.1'`) and the checked-in Gradle wrapper (`./gradlew`); local
-  `./gradlew testDebugUnitTest assembleDebug` works out of the box.
+  (`gradle-version: '8.11.1'`) and the checked-in Gradle wrapper (`./gradlew`); local commands are
+  `./gradlew testGithubDebugUnitTest testGalaxyDebugUnitTest`, `./gradlew lintGithubDebug
+  lintGalaxyDebug`, `./gradlew assembleGithubRelease assembleGalaxyRelease`.
+- **Galaxy Store assets kit (`store/galaxy/`):** `icon-512.png` (exact 512×512 from adaptive
+  launcher icon), `LISTING_EN.txt` / `LISTING_PL.txt` (copy + reviewer notes, no beta/alpha or
+  other store mentions), pre-generated 1080×1920 PNG screenshots, `README.md`, and
+  `scripts/prepare_galaxy_screenshots.py` (Pillow-based contain-fit convertor to compliant
+  1080×1920 canvas with rounded corners/shadow; clean guidance if Pillow missing).
 
 ### CI (`.github/workflows/build.yml`)
 - Triggers: `push` to `main` and `v*` tags, `pull_request`, `workflow_dispatch` with explicit
@@ -429,31 +452,38 @@ Backup & Restore. v0.5.0 release hardening adds consistent release signing, R8 r
   `gradle/actions/setup-gradle@v4` (`gradle-version: '8.11.1'`), and `permissions: contents: write`.
 - Extracts `versionName` from `app/build.gradle.kts` to form `v<versionName>` unless overridden by
   `release_tag` or a tag ref.
-- Runs unit tests and debug build via `./gradlew testDebugUnitTest assembleDebug`.
+- Runs unit tests for both flavors (`./gradlew testGithubDebugUnitTest testGalaxyDebugUnitTest`)
+  and builds both debug APKs (`./gradlew assembleGithubDebug assembleGalaxyDebug`).
 - Signing: when `KEYSTORE_BASE64` is non-empty, the workflow safely decodes it
   (`printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > app/typeway-release.jks`),
-  runs `./gradlew assembleRelease` with `KEYSTORE_FILE=typeway-release.jks` plus
-  `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` in `env:`, verifies `app/build/outputs/apk/release/app-release.apk`
-  exists and passes `apksigner verify --print-certs` (failing fast on missing/unsigned/debug-signed
-  output), renames it to `typeway-v<version>-release.apk`, and removes `app/typeway-release.jks`
-  in an `if: always()` cleanup step.
-- Without signing secrets, builds the unsigned release APK for validation and publishes the debug
-  fallback `typeway-v<version>-debug.apk`; never publishes an unsigned asset.
-- Uploads debug APK, signed release APK (artifact `typeway-release-apk`), validation unsigned APK
-  and release mapping via `actions/upload-artifact@v4`.
+  builds BOTH `assembleGithubRelease` → `release-asset/typeway-v<version>-github-release.apk` and
+  `assembleGalaxyRelease` → `release-asset/typeway-v<version>-galaxy-release.apk` with
+  `KEYSTORE_FILE=typeway-release.jks` plus credentials, verifies both exist and pass
+  `apksigner verify --print-certs` (failing on unsigned/debug-signed), attaches the GitHub release
+  APK to the GitHub Release, and uploads the Galaxy APK as the clearly named Actions artifact
+  `typeway-v<version>-galaxy-store-apk` for Samsung Seller Portal. Keystore is always removed in
+  cleanup (`if: always()`).
+- Without signing secrets, builds both unsigned release flavors for validation and publishes the
+  GitHub debug fallback `typeway-v<version>-debug.apk`; never publishes an unsigned asset.
+- Uploads both debug APKs, signed GitHub release APK (artifact `typeway-release-apk`), signed
+  Galaxy artifact `typeway-v<version>-galaxy-store-apk`, validation unsigned APKs and release
+  mappings via `actions/upload-artifact@v4`.
 - Automatically creates/updates a GitHub Release with `softprops/action-gh-release@v2` on pushes
   to `main`, `v*` tags, or manual dispatch with `publish_release == true`, attaching
-  `typeway-v<version>-release.apk` (signed) or `typeway-v<version>-debug.apk` (no signing secrets).
+  `typeway-v<version>-github-release.apk` (signed) or `typeway-v<version>-debug.apk` (no signing
+  secrets).
 
 ### Local commands
-Requires JDK 17, Android SDK Platform 35 + Build-Tools, and Gradle 8.11.1 (or Android Studio).
+Requires JDK 17, Android SDK Platform 35 + Build-Tools 34/35, and Gradle 8.11.1 (or Android Studio).
 
 ```bash
-gradle testDebugUnitTest assembleDebug
-gradle assembleRelease
+gradle testGithubDebugUnitTest testGalaxyDebugUnitTest
+gradle lintGithubDebug lintGalaxyDebug
+gradle assembleGithubDebug assembleGalaxyDebug
+gradle assembleGithubRelease assembleGalaxyRelease
 ```
 
-## 10. Current Architecture (Milestone 11)
+## 10. Current Architecture (Milestone 12)
 
 ```
 app/src/main/java/com/typeway/launcher/
@@ -477,7 +507,7 @@ app/src/main/java/com/typeway/launcher/
 │   │                                           # layout/rail/support-reminder fields, panel placement,
 │   │                                           # backup apply
 ├── SettingsActivity.kt          # Standalone Typeway Settings LAUNCHER activity (onboarding gate, widget flow)
-├── network/SimpleHttpClient.kt  # HttpURLConnection GET + GitHub APK download, User-Agent (0.11.0)
+├── network/SimpleHttpClient.kt  # HttpURLConnection GET + GitHub APK download, User-Agent (1.0.0)
 ├── search/
 │   ├── SearchNormalizer.kt / AppSearchMatcher.kt / FuzzyMatcher.kt
 │   ├── InlineCalculator.kt / WebSearch.kt
@@ -573,6 +603,10 @@ Key platform choices:
 - No DI framework, no navigation library: manual wiring with `AndroidViewModel` and screen states
   (`Home`, `Settings`, `FavoritesManager`, `HiddenAppsManager`), plus pure hub/sub-screen state for
   Settings (`SettingsNavigationState`) and A–Z focus gating (`HomeFocusPolicy`).
+- Distribution flavor wiring: `BuildConfig.ENABLE_IN_APP_UPDATER` / `DISTRIBUTION_CHANNEL` gate the
+  settings updater banner/card and Permissions Hub install-updates row; `app/src/github/
+  AndroidManifest.xml` supplies `REQUEST_INSTALL_PACKAGES` only to the GitHub flavor. Store kit
+  assets live in `store/galaxy/`; privacy policy lives in `PRIVACY_POLICY.md` and docs/privacy.html.
 
 ## 11. Milestones & Roadmap
 
@@ -701,6 +735,19 @@ an earlier one unless explicitly asked.
   and a fully clickable card body with independent IconButton controls. EN/PL strings, tests
   (`WidgetSizingTest`, `AToZDrawerPlannerTest`, `NowPlayingOpenPlanTest`, extended
   `HomeStackModelsTest`/`AToZIndexMapperTest`), `versionCode = 12`.
+- **Milestone 12 — v1.0.0 & Samsung Galaxy Store Distribution Ready (done, v1.0.0):**
+  Added `distribution` product flavors `github` (`ENABLE_IN_APP_UPDATER = true`, GitHub updater +
+  `REQUEST_INSTALL_PACKAGES` in `app/src/github/AndroidManifest.xml`) and `galaxy`
+  (`ENABLE_IN_APP_UPDATER = false`, no `REQUEST_INSTALL_PACKAGES` in merged manifest, updater UI
+  and install-updates permission row hidden, clean Galaxy Store version status, Backup & Restore
+  and Support card untouched). `UpdateChecker` prefers signed `-github-release.apk`, ignores
+  `-galaxy*` and unsigned assets. CI runs both flavor test tasks, builds/verifies both signed
+  release APKs, publishes `typeway-v<version>-github-release.apk` on GitHub Releases and uploads
+  `typeway-v<version>-galaxy-store-apk` for Seller Portal. Added bilingual `PRIVACY_POLICY.md`,
+  styled `docs/privacy.html` linked from docs footer and READMEs, `CHANGELOG.md`, and complete
+  `store/galaxy/` kit (512×512 adaptive-icon PNG icon, EN/PL listing + reviewer notes, 1080×1920
+  screenshots, submission README and Pillow screenshot script). Bumped to `1.0.0`
+  (`versionCode = 13`) with updated tests/docs; real device screenshots showcase included.
 - **Future work** (only when explicitly requested as a new milestone):
   - Further home-screen/widget enhancements, performance polish, additional gesture customization.
 

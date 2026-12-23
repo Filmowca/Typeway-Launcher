@@ -46,7 +46,7 @@ class OpenMeteoProvider : WeatherProvider {
 
 /**
  * MET Norway Locationforecast 2.0 compact. Every request sends the compliant
- * `User-Agent: TypewayLauncher/0.11.0 (https://github.com/Filmowca/typeway-launcher)` header via
+ * `User-Agent: TypewayLauncher/1.0.0 (https://github.com/Filmowca/typeway-launcher)` header via
  * [SimpleHttpClient].
  */
 class MetNorwayProvider : WeatherProvider {

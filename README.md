@@ -18,7 +18,7 @@
 [![Android 8.0+ (minSdk 26)](https://img.shields.io/badge/Android-8.0%2B%20%28minSdk%2026%29-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Filmowca/Typeway-Launcher#faq)
 [![License: Free for Personal Use • All Rights Reserved](https://img.shields.io/badge/License-Free%20for%20Personal%20Use%20%E2%80%A2%20All%20Rights%20Reserved-EBD071?style=for-the-badge&labelColor=3D2E00)](LICENSE)
 
-[🌐 Live Interactive Demo](https://Filmowca.github.io/Typeway-Launcher/) &nbsp;·&nbsp; [⬇️ Download](#download) &nbsp;·&nbsp; [✨ Features](#features) &nbsp;·&nbsp; [🔒 Privacy](#privacy) &nbsp;·&nbsp; [❓ FAQ](#faq) &nbsp;·&nbsp; [☕ Support](#support)
+[🌐 Live Interactive Demo](https://Filmowca.github.io/Typeway-Launcher/) &nbsp;·&nbsp; [⬇️ Download](#download) &nbsp;·&nbsp; [✨ Features](#features) &nbsp;·&nbsp; [🔒 Privacy](#privacy) &nbsp;·&nbsp; [📄 Privacy Policy](PRIVACY_POLICY.md) &nbsp;·&nbsp; [❓ FAQ](#faq) &nbsp;·&nbsp; [☕ Support](#support)
 
 </div>
 
@@ -40,14 +40,15 @@
 
 > **🌐 Live Interactive Demo & Download Page:** **[Filmowca.github.io/Typeway-Launcher](https://Filmowca.github.io/Typeway-Launcher/)** — try the playable phone simulator, switch pastel palettes, preview AMOLED and grab the latest signed APK in one place.
 
-Get the signed **`typeway-v<version>-release.apk`** from the [latest GitHub Release](https://github.com/Filmowca/Typeway-Launcher/releases/latest) for your phone.
+Get the signed **`typeway-v<version>-github-release.apk`** from the [latest GitHub Release](https://github.com/Filmowca/Typeway-Launcher/releases/latest) for your phone.
 
 - **Direct APK install** — download the signed release APK, allow installation from your file manager or browser, open it and choose **Typeway** as your default Home app. You can switch your default launcher at any time in Android settings.
-- **Built-in In-App Updater** — open **Typeway Settings → Backup & Updates → Check for updates → Download & install update**. Typeway selects the signed `-release.apk` asset (ignoring `-unsigned.apk` and preferring release over debug), verifies the download, opens Android's package installer and guides you through the "Install unknown apps" permission if needed.
+- **Built-in In-App Updater** — open **Typeway Settings → Backup & Updates → Check for updates → Download & install update**. The GitHub edition strictly selects the signed `-github-release.apk` asset (falling back to legacy `-release.apk`, ignoring `-galaxy-*`, `-unsigned.apk` and preferring release over debug), verifies the download, opens Android's package installer and guides you through the "Install unknown apps" permission if needed.
+- **Samsung Galaxy Store edition** — the `galaxy` flavor keeps the same `com.typeway.launcher` package and signing key, disables and hides the in-app GitHub updater, never declares `REQUEST_INSTALL_PACKAGES`, and delivers updates through the Galaxy Store. Backup & Restore, weather, all launcher features and the voluntary Support card remain available. See [`store/galaxy/README.md`](store/galaxy/README.md).
 - **Obtainium support** — paste `https://github.com/Filmowca/Typeway-Launcher` into [Obtainium](https://github.com/ImranR98/Obtainium) to track GitHub Releases automatically.
 - **Fallback builds** — if a release is built without signing secrets, a `-debug.apk` fallback is published instead. Signed release builds are recommended so each update installs cleanly over the previous one.
 
-> **Current source version:** `0.11.0` (`versionCode = 12`) · Android 8.0+ (`minSdk 26`) · `targetSdk 35`
+> **Current source version:** `1.0.0` (`versionCode = 13`) · Android 8.0+ (`minSdk 26`) · `targetSdk 35`
 
 ---
 
@@ -144,7 +145,11 @@ Get the signed **`typeway-v<version>-release.apk`** from the [latest GitHub Rele
 
 ## 🔒 Privacy & Permissions Transparency
 
-Typeway is **local-first by design**. There are no ads, trackers, analytics, telemetry, cloud sync, remote config, advertising IDs or paywalls. Settings, favorites, usage/frecency, aliases, widget slots and weather cache live in local Jetpack Preferences DataStore (+ `kotlinx.serialization` JSON); contacts and file indexes are memory-only; Android cloud backup is disabled (`allowBackup="false"`).
+Typeway is **local-first by design**. There are no ads, trackers, analytics, telemetry, cloud sync, remote config, advertising IDs or paywalls.
+
+> **Full bilingual Privacy Policy:** [`PRIVACY_POLICY.md`](PRIVACY_POLICY.md) · [live page](https://filmowca.github.io/typeway-launcher/privacy.html)
+
+Settings, favorites, usage/frecency, aliases, widget slots and weather cache live in local Jetpack Preferences DataStore (+ `kotlinx.serialization` JSON); contacts and file indexes are memory-only; Android cloud backup is disabled (`allowBackup="false"`).
 
 Network access is used only for features you choose to enable or trigger: weather (Open-Meteo / MET Norway), manual city search, and manual GitHub update checks/downloads. Sensitive runtime permissions are requested **only** when you enable the matching feature in Settings — never at startup.
 
@@ -183,7 +188,7 @@ Android 8.0+ (`minSdk 26`) with `compileSdk 35` / `targetSdk 35`. Material You d
 No. There is no telemetry, analytics, crash reporting, advertising ID or cloud account. All app data stays in local DataStore/JSON; network requests happen only for weather (when enabled) and manual update checks/downloads.
 
 **How do updates work?**
-GitHub Actions runs unit tests, builds the APK and publishes releases automatically. When signing secrets are configured, a signed `typeway-v<version>-release.apk` is published; otherwise a debug fallback is uploaded. The in-app updater in **Settings → Backup & Updates** downloads the signed release asset (ignoring unsigned APKs) and hands it to Android's package installer. [Obtainium](https://github.com/ImranR98/Obtainium) is supported too.
+GitHub Actions runs unit tests and builds both distribution flavors automatically. When signing secrets are configured, a signed `typeway-v<version>-github-release.apk` is attached to the GitHub Release and a signed `typeway-v<version>-galaxy-release.apk` is uploaded as the `typeway-v<version>-galaxy-store-apk` Actions artifact for Samsung Seller Portal; otherwise a GitHub debug fallback is uploaded. The in-app updater in **Settings → Backup & Updates** (GitHub edition only) downloads the signed `-github-release.apk` asset and hands it to Android's package installer. The Galaxy Store edition has no in-app APK updater and updates through the Galaxy Store. [Obtainium](https://github.com/ImranR98/Obtainium) is supported too.
 
 **Why does Typeway ask for permissions?**
 Only features that need a permission ask for it, at the moment you enable them. Calendar, Contacts, coarse Location, Files and Notification/Accessibility services are opt-in; see the table above for the exact on-device purpose of every permission.
@@ -192,7 +197,7 @@ Only features that need a permission ask for it, at the moment you enable them. 
 Yes. Apps from all available user profiles are listed with work/cloned badges, launch and shortcuts target the exact profile, and favorites/aliases/hidden-app keys remain backward compatible with older local data and backups.
 
 **What is the current version?**
-Source version **`0.11.0`** (`versionCode = 12`). The Latest Release badge at the top always reflects the newest published GitHub Release.
+Source version **`1.0.0`** (`versionCode = 13`). The Latest Release badge at the top always reflects the newest published GitHub Release.
 
 ---
 

@@ -1,0 +1,50 @@
+Samsung Galaxy Store Listing — English
+=======================================
+
+App Name:
+Typeway Launcher
+
+Category:
+Personalization
+
+Short Description:
+Fast, private, keyboard-first Android launcher. No ads, no trackers.
+
+Full Description:
+Typeway Launcher is a fast, lightweight, privacy-first Android launcher built around the keyboard and comfortable one-handed use.
+
+Everything important is one thumb away:
+• Instant app search with bottom-up results — the best match sits right above the keyboard, with a discreet Enter hint to launch it.
+• Built-in offline calculator and unit converter (math expressions, length, mass, temperature) with tap-to-copy.
+• A clean wallpaper-first Home with inline At a Glance clock, date, weather and calendar events.
+• Frameless horizontal Favorites and Folders with quick launch and inline editing.
+• A unified left-right Home panel for the Material You Now Playing media card and native Android widgets, with individual per-widget heights and smooth animated swipes.
+• Native app shortcuts, custom aliases, hidden apps with optional biometric lock, and opt-in Contacts and Local Files search.
+• A fast A–Z drawer with an instant A–Z rail, bottom quick-jump section and complete long-press actions.
+• Material You dynamic colors on Android 12+, six handcrafted pastel palettes, Monochrome and AMOLED true black.
+
+Private by design:
+• No ads, no analytics, no trackers, no accounts and no cloud sync.
+• Settings, favorites, usage and backups stay on your device in local storage.
+• Optional Calendar, Contacts, Location, Files, Notification Access and Accessibility permissions are requested only when you enable the matching feature, and degrade gracefully if denied.
+• Optional in this Galaxy Store edition: full local JSON Backup & Restore via Android's Storage Access Framework.
+
+Free for personal, non-commercial use — every feature is unlocked. A warm, completely voluntary support card is available if you wish to support development; it unlocks nothing and is never required.
+
+Languages: English and Polish.
+
+Privacy Policy URL:
+https://filmowca.github.io/typeway-launcher/privacy.html
+
+Support URL:
+https://github.com/Filmowca/typeway-launcher/issues
+
+Notes for Reviewer (EN):
+Typeway Launcher is a keyboard-first Home replacement (CATEGORY_HOME) that lets users search, launch, organize and personalize installed apps, folders and widgets.
+
+• QUERY_ALL_PACKAGES is required for core launcher functionality: to enumerate installed launchable apps, labels/icons, app shortcuts and installed icon packs so they can appear in search, favorites, the A–Z drawer and the app picker, and to launch the selected app. No app-list data leaves the device.
+• AccessibilityService is strictly optional and OFF by default. When the user explicitly enables it in Android settings, TypewayAccessibilityService is used solely for manual swipe-down notification-shade expansion and double-tap screen lock (GLOBAL_ACTION_NOTIFICATIONS / GLOBAL_ACTION_LOCK_SCREEN). It is declared with canRetrieveWindowContent="false", performs zero screen reading and stores no data.
+• Notification Access (NotificationListenerService) is optional and used only for Now Playing media controls/status and notification status/dots; notification content is not stored or uploaded. The service class is present so users can grant this opt-in permission in system settings.
+• Calendar, Contacts, coarse Location and Local Files access are strictly opt-in and requested only when the matching feature is enabled in Settings. Contacts and file indexes are kept in memory only.
+• The Galaxy Store edition does not declare REQUEST_INSTALL_PACKAGES and contains no in-app APK updater; updates are delivered through the Galaxy Store. The GitHub edition has an optional manual updater.
+• No ads, analytics, tracking SDKs, crash-reporting SDKs or accounts are included. The support card links (Suppi.pl / Ko-fi) are voluntary and unlock no features.

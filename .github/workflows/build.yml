@@ -12,7 +12,7 @@ on:
         type: boolean
         default: true
       release_tag:
-        description: "Optional release tag override (e.g. v0.5.0); auto-detected from versionName if empty"
+        description: "Optional release tag override (e.g. v1.0.0); auto-detected from versionName if empty"
         type: string
         default: ""
 
@@ -102,11 +102,14 @@ jobs:
             fi
           else
             echo "has_keystore=false" >> "$GITHUB_OUTPUT"
-            echo "Signing secrets are not configured; publishing fallback debug APK."
+            echo "Signing secrets are not configured; publishing fallback GitHub debug APK."
           fi
 
-      - name: Run unit tests and build debug APK
-        run: ./gradlew testDebugUnitTest assembleDebug
+      - name: Run unit tests for both flavors
+        run: ./gradlew testGithubDebugUnitTest testGalaxyDebugUnitTest
+
+      - name: Build debug APKs
+        run: ./gradlew assembleGithubDebug assembleGalaxyDebug
 
       - name: Decode release keystore
         if: steps.signing.outputs.has_keystore == 'true'
@@ -129,53 +132,87 @@ jobs:
             exit 1
           fi
 
-      - name: Build signed release APK
+      - name: Build signed GitHub release APK
         if: steps.signing.outputs.has_keystore == 'true'
         shell: bash
         env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_FILE: typeway-release.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew assembleRelease
-
-      - name: Verify signed release APK
-        if: steps.signing.outputs.has_keystore == 'true'
-        shell: bash
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
         run: |
-          APK="app/build/outputs/apk/release/app-release.apk"
-          if [ ! -f "$APK" ]; then
-            echo "::error::Signed release APK is missing at $APK. Check that KEYSTORE_FILE resolves to app/typeway-release.jks and that KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD are correct."
-            ls -la app/build/outputs/apk/release || true
+          ./gradlew assembleGithubRelease
+          mkdir -p release-asset
+          SRC="app/build/outputs/apk/github/release/app-github-release.apk"
+          if [ ! -f "$SRC" ]; then
+            echo "::error::Signed GitHub release APK is missing at $SRC."
+            ls -la app/build/outputs/apk/github/release || true
             exit 1
           fi
+          cp "$SRC" "release-asset/typeway-v${VERSION_NAME}-github-release.apk"
+          ls -lh "release-asset/typeway-v${VERSION_NAME}-github-release.apk"
 
+      - name: Build signed Galaxy Store release APK
+        if: steps.signing.outputs.has_keystore == 'true'
+        shell: bash
+        env:
+          KEYSTORE_FILE: typeway-release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+        run: |
+          ./gradlew assembleGalaxyRelease
+          mkdir -p release-asset
+          SRC="app/build/outputs/apk/galaxy/release/app-galaxy-release.apk"
+          if [ ! -f "$SRC" ]; then
+            echo "::error::Signed Galaxy release APK is missing at $SRC."
+            ls -la app/build/outputs/apk/galaxy/release || true
+            exit 1
+          fi
+          cp "$SRC" "release-asset/typeway-v${VERSION_NAME}-galaxy-release.apk"
+          ls -lh "release-asset/typeway-v${VERSION_NAME}-galaxy-release.apk"
+
+      - name: Verify both signed release APKs
+        if: steps.signing.outputs.has_keystore == 'true'
+        shell: bash
+        env:
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+        run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1)"
           if [ -z "$APKSIGNER" ]; then
             APKSIGNER="$(command -v apksigner || true)"
           fi
           if [ -z "$APKSIGNER" ]; then
-            echo "::error::apksigner not found; cannot verify the signed release APK."
+            echo "::error::apksigner not found; cannot verify the signed release APKs."
             exit 1
           fi
 
-          if ! CERTS="$("$APKSIGNER" verify --print-certs "$APK" 2>&1)"; then
+          for APK in \
+            "release-asset/typeway-v${VERSION_NAME}-github-release.apk" \
+            "release-asset/typeway-v${VERSION_NAME}-galaxy-release.apk"; do
+            if [ ! -f "$APK" ]; then
+              echo "::error::Expected signed APK is missing: $APK"
+              exit 1
+            fi
+            if ! CERTS="$("$APKSIGNER" verify --print-certs "$APK" 2>&1)"; then
+              printf '%s\n' "$CERTS"
+              echo "::error::APK at $APK is unsigned or has an invalid signature. Check the signing secrets and keystore."
+              exit 1
+            fi
             printf '%s\n' "$CERTS"
-            echo "::error::Release APK at $APK is unsigned or has an invalid signature. Check the signing secrets and keystore."
-            exit 1
-          fi
-          printf '%s\n' "$CERTS"
-          if printf '%s\n' "$CERTS" | grep -qi 'CN=Android Debug'; then
-            echo "::error::Release APK is signed with the Android debug key instead of the release keystore."
-            exit 1
-          fi
-          echo "Verified signed release APK: $APK"
+            if printf '%s\n' "$CERTS" | grep -qi 'CN=Android Debug'; then
+              echo "::error::APK at $APK is signed with the Android debug key instead of the release keystore."
+              exit 1
+            fi
+            echo "Verified signed release APK: $APK"
+          done
 
-      - name: Build unsigned release APK
+      - name: Build unsigned release APKs
         if: steps.signing.outputs.has_keystore != 'true'
-        run: ./gradlew assembleRelease
+        run: ./gradlew assembleGithubRelease assembleGalaxyRelease
 
       - name: Prepare APK for GitHub Release
         id: asset
@@ -186,21 +223,21 @@ jobs:
         run: |
           mkdir -p release-asset
           if [ "$HAS_KEYSTORE" = "true" ]; then
-            SRC="app/build/outputs/apk/release/app-release.apk"
+            SRC="release-asset/typeway-v${VERSION_NAME}-github-release.apk"
             if [ ! -f "$SRC" ]; then
-              echo "::error::Signed release APK at $SRC is missing; refusing to publish."
+              echo "::error::Signed GitHub release APK at $SRC is missing; refusing to publish."
               exit 1
             fi
-            DEST="release-asset/typeway-v${VERSION_NAME}-release.apk"
+            DEST="$SRC"
           else
-            SRC="app/build/outputs/apk/debug/app-debug.apk"
+            SRC="app/build/outputs/apk/github/debug/app-github-debug.apk"
             if [ ! -f "$SRC" ]; then
-              echo "::error::Debug APK at $SRC is missing; refusing to publish."
+              echo "::error::GitHub debug APK at $SRC is missing; refusing to publish."
               exit 1
             fi
             DEST="release-asset/typeway-v${VERSION_NAME}-debug.apk"
+            cp "$SRC" "$DEST"
           fi
-          cp "$SRC" "$DEST"
           echo "path=$DEST" >> "$GITHUB_OUTPUT"
           ls -lh "$DEST"
 
@@ -209,27 +246,39 @@ jobs:
         shell: bash
         run: rm -f app/typeway-release.jks
 
-      - name: Upload debug APK
+      - name: Upload debug APKs
         uses: actions/upload-artifact@v4
         with:
-          name: typeway-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: typeway-debug-apks
+          path: |
+            app/build/outputs/apk/github/debug/app-github-debug.apk
+            app/build/outputs/apk/galaxy/debug/app-galaxy-debug.apk
           if-no-files-found: error
 
-      - name: Upload signed Release APK
+      - name: Upload signed GitHub Release APK
         if: steps.signing.outputs.has_keystore == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: typeway-release-apk
-          path: release-asset/typeway-v${{ steps.meta.outputs.version_name }}-release.apk
+          path: release-asset/typeway-v${{ steps.meta.outputs.version_name }}-github-release.apk
           if-no-files-found: error
 
-      - name: Upload unsigned release APK (validation build)
+      - name: Upload signed Galaxy Store APK
+        if: steps.signing.outputs.has_keystore == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: typeway-v${{ steps.meta.outputs.version_name }}-galaxy-store-apk
+          path: release-asset/typeway-v${{ steps.meta.outputs.version_name }}-galaxy-release.apk
+          if-no-files-found: error
+
+      - name: Upload unsigned release APKs (validation build)
         if: steps.signing.outputs.has_keystore != 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: typeway-release-apk-unsigned
-          path: app/build/outputs/apk/release/*.apk
+          name: typeway-release-apks-unsigned
+          path: |
+            app/build/outputs/apk/github/release/*.apk
+            app/build/outputs/apk/galaxy/release/*.apk
           if-no-files-found: error
 
       - name: Upload release mapping
@@ -237,7 +286,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: typeway-release-mapping
-          path: app/build/outputs/mapping/release/mapping.txt
+          path: |
+            app/build/outputs/mapping/githubRelease/mapping.txt
+            app/build/outputs/mapping/galaxyRelease/mapping.txt
           if-no-files-found: ignore
 
       - name: Create or update GitHub Release

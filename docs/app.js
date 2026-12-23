@@ -9,7 +9,7 @@
   // ---------------------------------------------------------------------------------------
   const body = document.body;
   const REPO = body.dataset.repo || 'Filmowca/Typeway-Launcher';
-  const FALLBACK_VERSION = body.dataset.fallbackVersion || '0.11.0';
+  const FALLBACK_VERSION = body.dataset.fallbackVersion || '1.0.0';
   const RELEASES_URL = 'https://github.com/' + REPO + '/releases';
   const LATEST_RELEASE_URL = RELEASES_URL + '/latest';
   const PALETTES = ['sage', 'lavender', 'peach', 'sky', 'sand', 'blush', 'monochrome'];
@@ -59,7 +59,7 @@
       'hero.badgeAds': 'Zero Ads',
       'hero.badgeLocal': 'Local-Only',
       'hero.badgeSigned': 'Signed Releases',
-      'hero.versionLine': 'Source version 0.11.0 (versionCode 12) · Android 8.0+',
+      'hero.versionLine': 'Source version 1.0.0 (versionCode 13) · Android 8.0+',
       'hero.allReleases': 'All releases',
       'release.assetMeta': '{tag} · {file} · {size}',
       'release.assetMetaNoSize': '{tag} · {file}',
@@ -189,7 +189,7 @@
 
       'showcase.kicker': 'A quick look',
       'showcase.title': "Designed to feel calm, built to stay out of the way",
-      'showcase.lead': 'Real Typeway v0.11.0 screenshots captured on device. Regenerate all framed EN/PL visuals and the showcase strip with python3 scripts/frame_screenshots.py.',
+      'showcase.lead': 'Real Typeway v1.0.0 screenshots captured on device. Regenerate all framed EN/PL visuals and the showcase strip with python3 scripts/frame_screenshots.py.',
       'shots.home.title': 'Home',
       'shots.home.desc': 'At a Glance, horizontal favorites, search bar & SwiftKey keyboard',
       'shots.search.title': 'Spotlight search',
@@ -204,7 +204,7 @@
       'install.title': 'Install Typeway in three steps',
       'install.lead': 'Android 8.0+ (API 26) · targetSdk 35 · signed release APKs published automatically by GitHub Actions.',
       'install.step1.title': 'Download the signed APK',
-      'install.step1.desc': 'Grab the latest signed typeway-v<version>-release.apk from GitHub Releases right here or via the button above. Signed release builds install cleanly over previous versions.',
+      'install.step1.desc': 'Grab the latest signed typeway-v<version>-github-release.apk from GitHub Releases right here or via the button above. Signed release builds install cleanly over previous versions.',
       'install.step2.title': 'Allow install & set Typeway Home',
       'install.step2.desc': 'Open the APK, allow “Install unknown apps” for your file manager or browser, install, then pick Typeway as your default Home app. You can switch back anytime in Android settings.',
       'install.step3.title': 'Stay updated',
@@ -223,6 +223,9 @@
       'privacy.license.link': 'Read the LICENSE',
       'privacy.readmeNote': 'Full permission-by-permission details are in the README:',
       'privacy.readmeLink': 'Privacy & permissions table',
+      'privacy.policyNote': 'Read the full bilingual Privacy Policy:',
+      'privacy.policyLink': 'Privacy Policy',
+      'privacy.policyMarkdown': 'Markdown version',
 
       'support.kicker': '100% free · voluntary support',
       'support.title': 'Enjoying Typeway?',
@@ -232,9 +235,10 @@
       'footer.desc': 'Fast, private, keyboard-first Android launcher. Free for personal use, with no ads, trackers or paywalls.',
       'footer.linksTitle': 'Project',
       'footer.releases': 'Releases',
+      'footer.privacy': 'Privacy Policy',
       'footer.licenseTitle': 'License',
       'footer.licenseText': 'Free for Personal Use — All Rights Reserved © 2026 Filmowca. Source code is published for transparency and security inspection only; copying, modification, redistribution and commercial use require prior written permission.',
-      'footer.built': 'Built with Kotlin & Material 3 · Android 8.0+ · v0.11.0',
+      'footer.built': 'Built with Kotlin & Material 3 · Android 8.0+ · v1.0.0',
       'footer.noTrackers': 'No cookies · No analytics · No trackers'
     },
     pl: {
@@ -277,7 +281,7 @@
       'hero.badgeAds': 'Zero reklam',
       'hero.badgeLocal': 'Tylko lokalnie',
       'hero.badgeSigned': 'Podpisane wydania',
-      'hero.versionLine': 'Wersja źródeł 0.11.0 (versionCode 12) · Android 8.0+',
+      'hero.versionLine': 'Wersja źródeł 1.0.0 (versionCode 13) · Android 8.0+',
       'hero.allReleases': 'Wszystkie wydania',
       'release.assetMeta': '{tag} · {file} · {size}',
       'release.assetMetaNoSize': '{tag} · {file}',
@@ -407,7 +411,7 @@
 
       'showcase.kicker': 'Szybki rzut oka',
       'showcase.title': 'Spokojny wizualnie, zaprojektowany, by nie przeszkadzać',
-      'showcase.lead': 'Prawdziwe zrzuty Typeway v0.11.0 z urządzenia. Wygeneruj ponownie wszystkie obramowane grafiki EN/PL oraz pasek prezentacyjny przez python3 scripts/frame_screenshots.py.',
+      'showcase.lead': 'Prawdziwe zrzuty Typeway v1.0.0 z urządzenia. Wygeneruj ponownie wszystkie obramowane grafiki EN/PL oraz pasek prezentacyjny przez python3 scripts/frame_screenshots.py.',
       'shots.home.title': 'Pulpit',
       'shots.home.desc': 'At a Glance, poziome ulubione, pasek wyszukiwania i klawiatura SwiftKey',
       'shots.search.title': 'Wyszukiwanie',
@@ -422,7 +426,7 @@
       'install.title': 'Zainstaluj Typeway w trzech krokach',
       'install.lead': 'Android 8.0+ (API 26) · targetSdk 35 · podpisane wydania APK publikowane automatycznie przez GitHub Actions.',
       'install.step1.title': 'Pobierz podpisany APK',
-      'install.step1.desc': 'Pobierz najnowszy podpisany typeway-v<version>-release.apk z GitHub Releases tutaj lub przyciskiem powyżej. Podpisane wydania instalują się czysto na poprzednich wersjach.',
+      'install.step1.desc': 'Pobierz najnowszy podpisany typeway-v<version>-github-release.apk z GitHub Releases tutaj lub przyciskiem powyżej. Podpisane wydania instalują się czysto na poprzednich wersjach.',
       'install.step2.title': 'Zezwól na instalację i ustaw pulpit',
       'install.step2.desc': 'Otwórz APK, zezwól na „Instalowanie nieznanych aplikacji” dla menedżera plików lub przeglądarki, zainstaluj i wybierz Typeway jako domyślny pulpit. Zawsze możesz wrócić w ustawieniach Androida.',
       'install.step3.title': 'Aktualizuj na bieżąco',
@@ -441,6 +445,9 @@
       'privacy.license.link': 'Przeczytaj LICENSE',
       'privacy.readmeNote': 'Pełna tabela uprawnień znajduje się w README:',
       'privacy.readmeLink': 'Prywatność i uprawnienia',
+      'privacy.policyNote': 'Przeczytaj pełną dwujęzyczną Politykę prywatności:',
+      'privacy.policyLink': 'Polityka prywatności',
+      'privacy.policyMarkdown': 'Wersja Markdown',
 
       'support.kicker': '100% darmowy · wsparcie dobrowolne',
       'support.title': 'Podoba Ci się Typeway?',
@@ -450,9 +457,10 @@
       'footer.desc': 'Szybki, prywatny launcher na Androida z klawiaturą na pierwszym miejscu. Darmowy do użytku osobistego, bez reklam, trackerów i paywalli.',
       'footer.linksTitle': 'Projekt',
       'footer.releases': 'Wydania',
+      'footer.privacy': 'Polityka prywatności',
       'footer.licenseTitle': 'Licencja',
       'footer.licenseText': 'Free for Personal Use — All Rights Reserved © 2026 Filmowca. Kod źródłowy publikujemy wyłącznie dla przejrzystości i weryfikacji bezpieczeństwa; kopiowanie, modyfikowanie, rozpowszechnianie i użycie komercyjne wymagają uprzedniej pisemnej zgody.',
-      'footer.built': 'Zbudowane w Kotlinie i Material 3 · Android 8.0+ · v0.11.0',
+      'footer.built': 'Zbudowane w Kotlinie i Material 3 · Android 8.0+ · v1.0.0',
       'footer.noTrackers': 'Bez ciasteczek · Bez analityki · Bez trackerów'
     }
   };

@@ -277,7 +277,7 @@ def build_strip_svg(phone_sources):
         <rect x="160" y="320" width="98" height="27" rx="13.5" fill="#ffffff" fill-opacity="0.09" stroke="#ffffff" stroke-opacity="0.14"/>
         <text x="209" y="337.5" text-anchor="middle" fill="#EEEAF8">Android 8.0+</text>
         <rect x="266" y="320" width="78" height="27" rx="13.5" fill="#CFBCFF" fill-opacity="0.18" stroke="#CFBCFF" stroke-opacity="0.35"/>
-        <text x="305" y="337.5" text-anchor="middle" fill="#E9DDFF">v0.11.0</text>
+        <text x="305" y="337.5" text-anchor="middle" fill="#E9DDFF">v1.0.0</text>
       </g>
 
       <text x="50" y="394" font-size="12" font-weight="600" fill="#F0ECF8">Material You media card · Per-widget heights</text>
@@ -287,7 +287,7 @@ def build_strip_svg(phone_sources):
       <text x="70" y="462" font-size="11" font-weight="700" fill="#FFD98A">Source-Available — Free for Personal Use</text>
       <text x="70" y="480" font-size="11" font-weight="700" fill="#FFD98A">(All Rights Reserved) · © 2026 Filmowca</text>
 
-      <text x="50" y="516" font-size="10" fill="#8F87A8">Android 8.0+ · v0.11.0 (versionCode 12) · Filmowca/Typeway-Launcher</text>
+      <text x="50" y="516" font-size="10" fill="#8F87A8">Android 8.0+ · v1.0.0 (versionCode 13) · Filmowca/Typeway-Launcher</text>
     </g>
 
     <!-- Four real app screenshots in aligned phone frames -->

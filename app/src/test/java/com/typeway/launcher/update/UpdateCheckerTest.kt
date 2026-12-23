@@ -25,6 +25,62 @@ class UpdateCheckerTest {
     }
 
     @Test
+    fun `github release flavor asset is preferred over legacy release and galaxy assets are ignored`() {
+        val assets = listOf(
+            asset("typeway-v1.0.0-galaxy-release.apk"),
+            asset("typeway-v1.0.0-unsigned.apk"),
+            asset("typeway-v1.0.0-debug.apk"),
+            asset("typeway-v1.0.0-release.apk"),
+            asset("typeway-v1.0.0-github-release.apk"),
+        )
+        assertEquals(
+            "typeway-v1.0.0-github-release.apk",
+            UpdateChecker.selectBestApkAsset(assets)?.name,
+        )
+        assertEquals(
+            "typeway-v1.0.0-github-release.apk",
+            UpdateChecker.selectBestApkAsset(assets.reversed())?.name,
+        )
+
+        val galaxyOnly = listOf(
+            asset("typeway-v1.0.0-galaxy-release.apk"),
+            asset("typeway-v1.0.0-galaxy-debug.apk"),
+        )
+        assertNull(UpdateChecker.selectBestApkAsset(galaxyOnly))
+
+        val galaxyAndLegacy = listOf(
+            asset("typeway-v1.0.0-galaxy-release.apk"),
+            asset("typeway-v1.0.0-release.apk"),
+        )
+        assertEquals(
+            "typeway-v1.0.0-release.apk",
+            UpdateChecker.selectBestApkAsset(galaxyAndLegacy)?.name,
+        )
+    }
+
+    @Test
+    fun `parseLatestRelease ignores galaxy assets in favor of the github release APK`() {
+        val json = """
+            {
+              "tag_name": "v1.0.0",
+              "html_url": "https://github.com/Filmowca/Typeway-Launcher/releases/tag/v1.0.0",
+              "assets": [
+                {
+                  "name": "typeway-v1.0.0-galaxy-release.apk",
+                  "browser_download_url": "${base}typeway-v1.0.0-galaxy-release.apk"
+                },
+                {
+                  "name": "typeway-v1.0.0-github-release.apk",
+                  "browser_download_url": "${base}typeway-v1.0.0-github-release.apk"
+                }
+              ]
+            }
+        """.trimIndent()
+        val parsed = UpdateChecker.parseLatestRelease(json)
+        assertEquals("typeway-v1.0.0-github-release.apk", parsed.apkAsset?.name)
+    }
+
+    @Test
     fun `unsigned APKs are always ignored`() {
         val unsignedOnly = listOf(
             asset("typeway-v0.5.0-electron-unsigned.apk"),

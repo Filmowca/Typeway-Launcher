@@ -1,0 +1,49 @@
+Samsung Galaxy Store Listing — Polski
+=====================================
+
+Nazwa aplikacji (App Name):
+Typeway Launcher
+
+Kategoria (Category):
+Personalization
+
+Krótki opis (Short Description):
+Szybki, prywatny launcher Androida z klawiaturą. Bez reklam i trackerów.
+
+Pełny opis (Full Description):
+Typeway Launcher to szybki, lekki i dbający o prywatność launcher Androida, zaprojektowany pod klawiaturę i wygodne korzystanie jedną ręką.
+
+Wszystko, co ważne, masz pod kciukiem:
+• Błyskawiczne wyszukiwanie aplikacji z wynikami od dołu — najlepszy wynik znajduje się tuż nad klawiaturą i ma dyskretną podpowiedź Enter.
+• Wbudowany kalkulator offline i przelicznik jednostek (działania, długość, masa, temperatura) z kopiowaniem wyniku po dotknięciu.
+• Czysty pulpit na tapecie z nagłówkiem At a Glance: zegar, data, pogoda i lokalne wydarzenia kalendarza.
+• Bezramkowe poziome Ulubione i Foldery z szybkim uruchamianiem oraz edycją w miejscu.
+• Zunifikowany panel pulpitu (w lewo i w prawo) dla karty multimedialnej Teraz odtwarzane w stylu Material You oraz natywnych widżetów Androida, z indywidualną wysokością każdego widżetu i płynną animacją podczas przesuwania.
+• Natywne skróty aplikacji, własne aliasy, ukryte aplikacje z opcjonalną blokadą biometryczną oraz opcjonalne wyszukiwanie Kontaktów i Plików lokalnych.
+• Szybka lista A–Z z natychmiastowym paskiem liter, dolną sekcją szybkiego skoku i pełnym menu długiego naciśnięcia.
+• Dynamiczne kolory Material You na Androidzie 12+, sześć pastelowych palet, Monochrom i AMOLED — prawdziwa czerń.
+
+Prywatność od podstaw:
+• Bez reklam, analityki, trackerów, kont i synchronizacji z chmurą.
+• Ustawienia, ulubione, statystyki użycia i kopie zapasowe pozostają na Twoim urządzeniu w lokalnej pamięci.
+• Opcjonalne uprawnienia Kalendarza, Kontaktów, Lokalizacji, Plików, Dostępu do powiadomień i Ułatwień dostępu są proszone wyłącznie po włączeniu pasującej funkcji i działają bezpiecznie po odmowie.
+• Opcjonalna w tym wydaniu Galaxy Store: pełna lokalna kopia zapasowa JSON i przywracanie przez Storage Access Framework Androida.
+
+Darmowa do użytku osobistego, niekomercyjnego — wszystkie funkcje są odblokowane. Ciepła, w pełni dobrowolna karta wsparcia jest dostępna, jeśli chcesz wesprzeć rozwój; niczego nie odblokowuje i nie jest wymagana.
+
+Języki: angielski i polski.
+
+Adres URL polityki prywatności:
+https://filmowca.github.io/typeway-launcher/privacy.html
+
+Adres URL wsparcia:
+https://github.com/Filmowca/typeway-launcher/issues
+
+Notatki dla recenzenta / Notes for Reviewer:
+Typeway Launcher to zamiennik pulpitu (CATEGORY_HOME) stawiający na klawiaturę, wyszukiwanie, uruchamianie i personalizację aplikacji, folderów oraz widżetów.
+• QUERY_ALL_PACKAGES jest wymagane do podstawowego działania launchera: listowania zainstalowanych aplikacji, ich nazw/ikon, skrótów i paczek ikon w wyszukiwaniu, ulubionych, liście A–Z i wyborze aplikacji oraz do uruchamiania wybranej aplikacji. Lista aplikacji nie opuszcza urządzenia.
+• Ułatwienia dostępu (AccessibilityService) są wyłącznie opcjonalne i DOMYŚLNIE WYŁĄCZONE. Po świadomym włączeniu w ustawieniach Androida TypewayAccessibilityService służy tylko do ręcznego rozwijania panelu powiadomień gestem w dół i blokowania ekranu podwójnym dotknięciem (GLOBAL_ACTION_NOTIFICATIONS / GLOBAL_ACTION_LOCK_SCREEN). Jest zadeklarowany z canRetrieveWindowContent="false", nie odczytuje ekranu i nie zapisuje danych.
+• Dostęp do powiadomień (NotificationListenerService) jest opcjonalny i służy wyłącznie do sterowania Teraz odtwarzane/statusu multimediów oraz statusu/kropek powiadomień; treść powiadomień nie jest zapisywana ani wysyłana. Klasa usługi jest obecna, aby użytkownik mógł przyznać to opcjonalne uprawnienie w ustawieniach systemowych.
+• Kalendarz, Kontakty, przybliżona Lokalizacja i Pliki lokalne są wyłącznie opcjonalne i proszone dopiero po włączeniu pasującej funkcji w Ustawieniach. Kontakty i indeksy plików istnieją tylko w pamięci.
+• Wydanie Galaxy Store nie deklaruje REQUEST_INSTALL_PACKAGES i nie zawiera aktualizatora APK w aplikacji; aktualizacje dostarcza Galaxy Store. Wydanie GitHub ma opcjonalny ręczny aktualizator.
+• Brak reklam, analityki, SDK śledzących, raportowania awarii i kont. Linki wsparcia (Suppi.pl / Ko-fi) są dobrowolne i nie odblokowują żadnych funkcji.

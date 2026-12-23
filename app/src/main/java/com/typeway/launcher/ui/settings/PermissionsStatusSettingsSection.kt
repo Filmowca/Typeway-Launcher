@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.typeway.launcher.BuildConfig
 import com.typeway.launcher.LauncherViewModel
 import com.typeway.launcher.R
 import com.typeway.launcher.data.UserSettings
@@ -100,24 +101,26 @@ fun PermissionsStatusSettingsSection(
             onClick = { DeviceStatus.openHomeSettings(context) },
         )
         SettingsDivider(inset = 56.dp)
-        PermissionStatusRow(
-            icon = Icons.Filled.Download,
-            title = stringResource(R.string.permissions_install_updates_title),
-            summary = stringResource(
-                if (canInstallUpdates) {
-                    R.string.permissions_install_updates_on_summary
-                } else {
-                    R.string.permissions_install_updates_off_summary
+        if (BuildConfig.ENABLE_IN_APP_UPDATER) {
+            PermissionStatusRow(
+                icon = Icons.Filled.Download,
+                title = stringResource(R.string.permissions_install_updates_title),
+                summary = stringResource(
+                    if (canInstallUpdates) {
+                        R.string.permissions_install_updates_on_summary
+                    } else {
+                        R.string.permissions_install_updates_off_summary
+                    },
+                ),
+                enabled = canInstallUpdates,
+                onClick = {
+                    if (!ApkInstaller.openUnknownSourcesSettings(context)) {
+                        DeviceStatus.openAppDetails(context)
+                    }
                 },
-            ),
-            enabled = canInstallUpdates,
-            onClick = {
-                if (!ApkInstaller.openUnknownSourcesSettings(context)) {
-                    DeviceStatus.openAppDetails(context)
-                }
-            },
-        )
-        SettingsDivider(inset = 56.dp)
+            )
+            SettingsDivider(inset = 56.dp)
+        }
         PermissionStatusRow(
             icon = Icons.Filled.CalendarMonth,
             title = stringResource(R.string.permissions_calendar_title),

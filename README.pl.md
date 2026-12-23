@@ -18,7 +18,7 @@
 [![Android 8.0+ (minSdk 26)](https://img.shields.io/badge/Android-8.0%2B%20%28minSdk%2026%29-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Filmowca/Typeway-Launcher#faq)
 [![Licencja: darmowa do użytku osobistego • wszelkie prawa zastrzeżone](https://img.shields.io/badge/Licencja-Darmowa%20do%20u%C5%BCytku%20osobistego%20%E2%80%A2%20Wszelkie%20prawa%20zastrze%C5%BCone-EBD071?style=for-the-badge&labelColor=3D2E00)](LICENSE)
 
-[🌐 Interaktywne demo i pobieranie](https://Filmowca.github.io/Typeway-Launcher/) &nbsp;·&nbsp; [⬇️ Pobierz](#download) &nbsp;·&nbsp; [✨ Funkcje](#features) &nbsp;·&nbsp; [🔒 Prywatność](#privacy) &nbsp;·&nbsp; [❓ FAQ](#faq) &nbsp;·&nbsp; [☕ Wsparcie](#support)
+[🌐 Interaktywne demo i pobieranie](https://Filmowca.github.io/Typeway-Launcher/) &nbsp;·&nbsp; [⬇️ Pobierz](#download) &nbsp;·&nbsp; [✨ Funkcje](#features) &nbsp;·&nbsp; [🔒 Prywatność](#privacy) &nbsp;·&nbsp; [📄 Polityka prywatności](PRIVACY_POLICY.md) &nbsp;·&nbsp; [❓ FAQ](#faq) &nbsp;·&nbsp; [☕ Wsparcie](#support)
 
 </div>
 
@@ -40,14 +40,15 @@
 
 > **🌐 Live Interactive Demo & Download Page / Interaktywne demo i pobieranie:** **[Filmowca.github.io/Typeway-Launcher](https://Filmowca.github.io/Typeway-Launcher/)** — wypróbuj działający symulator telefonu, przełącz palety pastelowe, zobacz AMOLED i pobierz najnowszy podpisany APK w jednym miejscu.
 
-Pobierz podpisany plik **`typeway-v<version>-release.apk`** z [najnowszego wydania na GitHubie](https://github.com/Filmowca/Typeway-Launcher/releases/latest).
+Pobierz podpisany plik **`typeway-v<version>-github-release.apk`** z [najnowszego wydania na GitHubie](https://github.com/Filmowca/Typeway-Launcher/releases/latest).
 
 - **Bezpośrednia instalacja APK** — pobierz podpisane wydanie, zezwól na instalację z menedżera plików lub przeglądarki, otwórz plik i wybierz **Typeway** jako domyślny pulpit. Domyślny launcher możesz zmienić w każdej chwili w ustawieniach Androida.
-- **Wbudowany aktualizator w aplikacji** — otwórz **Ustawienia Typeway → Kopia zapasowa i aktualizacje → Sprawdź aktualizacje → Pobierz i zainstaluj aktualizację**. Typeway wybiera podpisany plik `-release.apk` (ignoruje `-unsigned.apk` i preferuje wydanie nad wersją debug), weryfikuje pobranie, przekazuje APK do systemowego instalatora pakietów i w razie potrzeby prowadzi przez zgodę „Instaluj nieznane aplikacje”.
+- **Wbudowany aktualizator w aplikacji** — otwórz **Ustawienia Typeway → Kopia zapasowa i aktualizacje → Sprawdź aktualizacje → Pobierz i zainstaluj aktualizację**. Wydanie GitHub wybiera wyłącznie podpisany plik `-github-release.apk` (z zgodnością z dawnym `-release.apk`, ignorując `-galaxy-*`, `-unsigned.apk` i preferując wydanie nad wersją debug), weryfikuje pobranie, przekazuje APK do systemowego instalatora pakietów i w razie potrzeby prowadzi przez zgodę „Instaluj nieznane aplikacje”.
+- **Wydanie Samsung Galaxy Store** — wariant `galaxy` zachowuje ten sam pakiet `com.typeway.launcher` i klucz podpisywania, wyłącza i ukrywa aktualizator GitHub, nigdy nie deklaruje `REQUEST_INSTALL_PACKAGES` i aktualizuje się przez Galaxy Store. Kopia zapasowa, pogoda, wszystkie funkcje launchera i dobrowolna karta wsparcia pozostają dostępne. Szczegóły w [`store/galaxy/README.md`](store/galaxy/README.md).
 - **Wsparcie Obtainium** — wklej `https://github.com/Filmowca/Typeway-Launcher` w [Obtainium](https://github.com/ImranR98/Obtainium), aby automatycznie śledzić wydania GitHub.
 - **Wydania zapasowe** — jeśli wydanie zostanie zbudowane bez sekretów podpisywania, publikowany jest zapasowy plik `-debug.apk`. Zalecane są podpisane wydania release, dzięki którym każda aktualizacja instaluje się czysto na poprzedniej wersji.
 
-> **Aktualna wersja źródeł:** `0.11.0` (`versionCode = 12`) · Android 8.0+ (`minSdk 26`) · `targetSdk 35`
+> **Aktualna wersja źródeł:** `1.0.0` (`versionCode = 13`) · Android 8.0+ (`minSdk 26`) · `targetSdk 35`
 
 ---
 
@@ -144,7 +145,11 @@ Pobierz podpisany plik **`typeway-v<version>-release.apk`** z [najnowszego wydan
 
 ## 🔒 Prywatność i przejrzystość uprawnień
 
-Typeway jest **lokalny od samego początku**. Brak reklam, trackerów, analityki, telemetrii, synchronizacji chmurowej, zdalnej konfiguracji, identyfikatorów reklamowych i paywalli. Ustawienia, ulubione, użycie/frekwencja, aliasy, widżety i cache pogody są przechowywane lokalnie w Jetpack Preferences DataStore (+ JSON `kotlinx.serialization`); kontakty i indeks plików żyją tylko w pamięci; kopia w chmurze Androida jest wyłączona (`allowBackup="false"`).
+Typeway jest **lokalny od samego początku**. Brak reklam, trackerów, analityki, telemetrii, synchronizacji chmurowej, zdalnej konfiguracji, identyfikatorów reklamowych i paywalli.
+
+> **Pełna dwujęzyczna polityka prywatności:** [`PRIVACY_POLICY.md`](PRIVACY_POLICY.md) · [wersja online](https://filmowca.github.io/typeway-launcher/privacy.html)
+
+Ustawienia, ulubione, użycie/frekwencja, aliasy, widżety i cache pogody są przechowywane lokalnie w Jetpack Preferences DataStore (+ JSON `kotlinx.serialization`); kontakty i indeks plików żyją tylko w pamięci; kopia w chmurze Androida jest wyłączona (`allowBackup="false"`).
 
 Sieć jest używana tylko przez funkcje, które świadomie włączysz lub uruchomisz: pogoda (Open-Meteo / MET Norway), ręczne wyszukiwanie miasta oraz ręczne sprawdzanie/pobieranie aktualizacji z GitHuba. Wrażliwe uprawnienia runtime są proszone **wyłącznie** po włączeniu odpowiedniej funkcji w Ustawieniach — nigdy przy starcie.
 
@@ -183,7 +188,7 @@ Android 8.0+ (`minSdk 26`), `compileSdk 35` / `targetSdk 35`. Dynamiczne kolory 
 Nie. Brak telemetrii, analityki, raportowania awarii, identyfikatora reklamowego i konta w chmurze. Wszystkie dane aplikacji zostają w lokalnym DataStore/JSON; sieć jest używana tylko do pogody (po jej włączeniu) oraz ręcznego sprawdzania/pobierania aktualizacji.
 
 **Jak działają aktualizacje?**
-GitHub Actions uruchamia testy jednostkowe, buduje APK i automatycznie publikuje wydania. Gdy skonfigurowane są sekrety podpisywania, publikowany jest podpisany `typeway-v<version>-release.apk`; w przeciwnym razie trafia tam zapasowa wersja debug. Aktualizator w **Ustawieniach → Kopia zapasowa i aktualizacje** pobiera podpisane wydanie (ignorując niepodpisane APK) i przekazuje je instalatorowi Androida. Obsługiwane jest też [Obtainium](https://github.com/ImranR98/Obtainium).
+GitHub Actions uruchamia testy jednostkowe i automatycznie buduje oba warianty dystrybucji. Gdy skonfigurowane są sekrety podpisywania, podpisany `typeway-v<version>-github-release.apk` trafia do wydania GitHub, a podpisany `typeway-v<version>-galaxy-release.apk` jest artefaktem Actions `typeway-v<version>-galaxy-store-apk` dla Samsung Seller Portal; w przeciwnym razie publikowany jest zapasowy plik debug dla GitHuba. Aktualizator w **Ustawieniach → Kopia zapasowa i aktualizacje** (tylko wydanie GitHub) pobiera podpisany plik `-github-release.apk` i przekazuje go instalatorowi Androida. Wydanie Galaxy Store nie ma aktualizatora APK w aplikacji i aktualizuje się przez Galaxy Store. Obsługiwane jest też [Obtainium](https://github.com/ImranR98/Obtainium).
 
 **Dlaczego Typeway prosi o uprawnienia?**
 Tylko funkcje, które naprawdę ich potrzebują, proszą o nie w momencie włączenia. Kalendarz, Kontakty, przybliżona lokalizacja, Pliki oraz usługi Powiadomień i Ułatwień dostępu są opcjonalne; dokładny cel każdego uprawnienia opisuje tabela powyżej.
@@ -192,7 +197,7 @@ Tylko funkcje, które naprawdę ich potrzebują, proszą o nie w momencie włąc
 Tak. Aplikacje ze wszystkich dostępnych profili użytkownika są widoczne z oznaczeniami służbowymi/sklonowanymi, uruchamianie i skróty trafiają w dokładny profil, a klucze ulubionych, aliasów i ukrytych apek zachowują zgodność wsteczną ze starszymi danymi i kopiami zapasowymi.
 
 **Jaka jest aktualna wersja?**
-Wersja źródeł **`0.11.0`** (`versionCode = 12`). Odznaka najnowszego wydania na górze zawsze pokazuje najświeższe wydanie opublikowane na GitHubie.
+Wersja źródeł **`1.0.0`** (`versionCode = 13`). Odznaka najnowszego wydania na górze zawsze pokazuje najświeższe wydanie opublikowane na GitHubie.
 
 ---
 

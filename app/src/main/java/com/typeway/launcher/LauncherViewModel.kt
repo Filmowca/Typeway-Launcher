@@ -1461,6 +1461,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     // --- Updates ---------------------------------------------------------------------------
 
     fun checkForUpdates() {
+        if (!BuildConfig.ENABLE_IN_APP_UPDATER) return
         updateJob?.cancel()
         updateInstallJob?.cancel()
         updateInstallJob = null
@@ -1488,6 +1489,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * and retries automatically when the app resumes with the permission granted.
      */
     fun downloadAndInstallUpdate() {
+        if (!BuildConfig.ENABLE_IN_APP_UPDATER) return
         val available = _updateState.value as? UpdateState.UpdateAvailable ?: return
         val apkName = available.apkName
         val apkUrl = available.apkDownloadUrl
@@ -1529,6 +1531,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /** Retries a pending update install after returning from the "Install unknown apps" screen. */
     private fun resumePendingUpdateInstall() {
+        if (!BuildConfig.ENABLE_IN_APP_UPDATER) return
         val pending = pendingUpdateApkFile ?: return
         if (_updateInstallState.value != UpdateInstallState.PermissionRequired) return
         if (pending.isFile && ApkInstaller.canRequestPackageInstalls(appContext)) {
@@ -1857,7 +1860,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         const val AUTO_LAUNCH_DEBOUNCE_MS = 320L
         const val LAUNCH_GUARD_MS = 1_200L
         const val WEATHER_CACHE_TTL_MS = 30L * 60L * 1000L
-        const val FALLBACK_VERSION_NAME = "0.11.0"
+        const val FALLBACK_VERSION_NAME = "1.0.0"
         const val CONTACT_RESULT_LIMIT = 4
         const val FILE_RESULT_LIMIT = 5
         const val TOP_STRIP_LIMIT = 8

@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.typeway.launcher.BuildConfig
 import com.typeway.launcher.LauncherViewModel
 import com.typeway.launcher.R
 import com.typeway.launcher.data.AToZRailSide
@@ -647,7 +648,7 @@ fun ClockSettingsSection(
 /** Installed app versionName with a defensive fallback matching the current milestone. */
 fun installedAppVersionName(context: Context): String = runCatching {
     context.packageManager.getPackageInfo(context.packageName, 0).versionName
-}.getOrNull()?.takeIf { it.isNotBlank() } ?: "0.11.0"
+}.getOrNull()?.takeIf { it.isNotBlank() } ?: "1.0.0"
 
 /** Installed app versionCode (API 28+ longVersionCode, legacy fallback). */
 @Suppress("DEPRECATION")
@@ -658,7 +659,7 @@ fun installedAppVersionCode(context: Context): Int = runCatching {
     } else {
         info.versionCode
     }
-}.getOrDefault(12)
+}.getOrDefault(13)
 
 /** Manual GitHub release updater (checks only when the user taps the button). */
 @Composable
@@ -666,6 +667,7 @@ fun UpdatesSettingsSection(
     viewModel: LauncherViewModel,
     modifier: Modifier = Modifier,
 ) {
+    if (!BuildConfig.ENABLE_IN_APP_UPDATER) return
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val state by viewModel.updateState.collectAsStateWithLifecycle()

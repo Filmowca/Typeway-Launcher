@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.typeway.launcher.BuildConfig
 import com.typeway.launcher.LauncherViewModel
 import com.typeway.launcher.R
 import com.typeway.launcher.data.AToZRailSize
@@ -153,9 +154,20 @@ fun SettingsHubContent(
             },
         ),
     )
-    val backupSummary = SettingsSummaryFormatter.backupAndUpdates(
-        stringResource(R.string.settings_summary_version, versionName),
+    val backupUpdatesTitle = stringResource(
+        if (BuildConfig.ENABLE_IN_APP_UPDATER) {
+            R.string.settings_category_backup_updates
+        } else {
+            R.string.settings_category_backup_info_galaxy
+        },
     )
+    val backupSummary = if (BuildConfig.ENABLE_IN_APP_UPDATER) {
+        SettingsSummaryFormatter.backupAndUpdates(
+            stringResource(R.string.settings_summary_version, versionName),
+        )
+    } else {
+        stringResource(R.string.settings_summary_backup_galaxy, versionName)
+    }
     val aboutSummary = SettingsSummaryFormatter.about(
         stringResource(R.string.settings_summary_license_short),
     )
@@ -180,7 +192,7 @@ fun SettingsHubContent(
 
         // Optional deep-link banner when a newer GitHub release has been detected.
         val update = updateState
-        if (update is UpdateState.UpdateAvailable) {
+        if (BuildConfig.ENABLE_IN_APP_UPDATER && update is UpdateState.UpdateAvailable) {
             Spacer(modifier = Modifier.size(12.dp))
             Surface(
                 onClick = { onOpenCategory(SettingsCategory.BACKUP_AND_UPDATES) },
@@ -265,7 +277,7 @@ fun SettingsHubContent(
             HubCategoryRow(
                 icon = Icons.Filled.SystemUpdate,
                 tone = SettingsIconTone.TERTIARY,
-                title = stringResource(R.string.settings_category_backup_updates),
+                title = backupUpdatesTitle,
                 subtitle = backupSummary,
                 onClick = { onOpenCategory(SettingsCategory.BACKUP_AND_UPDATES) },
             )
@@ -720,15 +732,60 @@ fun BackupAndUpdatesSettingsScreen(
     onBack: () -> Unit,
 ) {
     SettingsScaffold(
-        title = stringResource(R.string.settings_category_backup_updates),
+        title = stringResource(
+            if (BuildConfig.ENABLE_IN_APP_UPDATER) {
+                R.string.settings_category_backup_updates
+            } else {
+                R.string.settings_category_backup_info_galaxy
+            },
+        ),
         onBack = onBack,
     ) { padding ->
         SettingsSubScreenContent(padding) {
             SettingsSectionHeader(text = stringResource(R.string.settings_section_backup))
             BackupSettingsSection(viewModel = viewModel)
 
-            SettingsSectionHeader(text = stringResource(R.string.settings_section_updates))
-            UpdatesSettingsSection(viewModel = viewModel)
+            if (BuildConfig.ENABLE_IN_APP_UPDATER) {
+                SettingsSectionHeader(text = stringResource(R.string.settings_section_updates))
+                UpdatesSettingsSection(viewModel = viewModel)
+            } else {
+                SettingsSectionHeader(text = stringResource(R.string.settings_section_version_status))
+                GalaxyStoreVersionCard()
+            }
+        }
+    }
+}
+
+/** Clean version status shown in Galaxy Store builds where in-app APK updating is disabled. */
+@Composable
+private fun GalaxyStoreVersionCard() {
+    val context = LocalContext.current
+    val versionName = remember(context) { installedAppVersionName(context) }
+    SettingsGroupCard {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp, horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SettingsLeadingIcon(icon = Icons.Filled.SystemUpdate)
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.galaxy_store_card_title),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.galaxy_store_card_summary, versionName),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            SettingsValueBadge(text = "v$versionName")
         }
     }
 }

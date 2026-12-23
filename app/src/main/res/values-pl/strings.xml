@@ -632,4 +632,11 @@
     <string name="widget_size_xl">XL</string>
     <string name="widget_size_dp">%1$d dp</string>
     <string name="apps_drawer_installed_on">Zainstalowano %1$s</string>
+
+    <!-- Milestone 12: wydanie na Samsung Galaxy Store -->
+    <string name="settings_category_backup_info_galaxy">Kopia zapasowa i informacje</string>
+    <string name="settings_summary_backup_galaxy">Kopia zapasowa • Wersja %1$s</string>
+    <string name="settings_section_version_status">Status wersji</string>
+    <string name="galaxy_store_card_title">Wydanie Samsung Galaxy Store</string>
+    <string name="galaxy_store_card_summary">Wersja %1$s · Aktualizacje są dostarczane bezpiecznie przez Galaxy Store.</string>
 </resources>
