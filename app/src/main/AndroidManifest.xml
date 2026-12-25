@@ -10,6 +10,18 @@
     <!-- Weather (Open-Meteo / MET Norway) and, in the GitHub edition, manual update checks. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Normal install-time permission required on Android 9+ (API 28+) to invoke the system
+         uninstaller dialog via ACTION_DELETE when the user taps Uninstall in an app menu. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
+    <!-- Opt-in only: requested at runtime on Android 13+ when enabling app usage time reminders. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Opt-in only: granted manually in system Usage Access settings for app usage time reminders. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
     <!-- Opt-in only: requested at runtime when the user enables calendar events in Settings. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
@@ -48,6 +60,11 @@
         </intent>
         <intent>
             <action android:name="com.teslacoilsw.launcher.THEME" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
         </intent>
     </queries>
 
@@ -88,6 +105,24 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Handles "Add to Home screen" shortcut pin requests from browsers and installed apps. -->
+        <activity
+            android:name=".PinShortcutActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@style/Theme.Typeway.Dialog"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Internal non-wakeup alarm checkpoint for opt-in active app usage time reminders. -->
+        <receiver
+            android:name=".usage.UsageReminderAlarmReceiver"
+            android:exported="false" />
 
         <!-- Serves indexed local files (read-only) for ACTION_VIEW without broad URI exposure. -->
         <provider

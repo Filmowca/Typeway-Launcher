@@ -1,7 +1,9 @@
 package com.typeway.launcher.ui.home
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +54,7 @@ import com.typeway.launcher.data.AppEntry
 import com.typeway.launcher.data.FavoriteFolder
 import com.typeway.launcher.search.SearchNormalizer
 import com.typeway.launcher.ui.components.AppIcon
+import com.typeway.launcher.ui.components.rememberTypewayHaptics
 import kotlin.math.ceil
 
 /**
@@ -69,6 +72,7 @@ fun FolderSheet(
     onLaunchApp: (AppEntry) -> Unit,
     onRename: (String) -> Unit,
     onToggleApp: (String) -> Unit,
+    onLongPressApp: ((AppEntry) -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var editing by remember(folder.id) { mutableStateOf(initialEditing) }
@@ -149,6 +153,7 @@ fun FolderSheet(
                 FolderAppsContent(
                     folderApps = folderApps,
                     onLaunchApp = onLaunchApp,
+                    onLongPressApp = onLongPressApp,
                 )
             } else {
                 FolderAppsEditor(
@@ -175,11 +180,14 @@ fun FolderSheet(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FolderAppsContent(
     folderApps: List<AppEntry>,
     onLaunchApp: (AppEntry) -> Unit,
+    onLongPressApp: ((AppEntry) -> Unit)? = null,
 ) {
+    val haptics = rememberTypewayHaptics()
     if (folderApps.isEmpty()) {
         Box(
             modifier = Modifier
@@ -219,7 +227,17 @@ private fun FolderAppsContent(
                     .fillMaxWidth()
                     .height(cellHeight)
                     .clip(RoundedCornerShape(18.dp))
-                    .clickable { onLaunchApp(app) }
+                    .combinedClickable(
+                        onClick = { onLaunchApp(app) },
+                        onLongClick = if (onLongPressApp != null) {
+                            {
+                                haptics.longPress()
+                                onLongPressApp(app)
+                            }
+                        } else {
+                            null
+                        },
+                    )
                     .padding(horizontal = 2.dp, vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,

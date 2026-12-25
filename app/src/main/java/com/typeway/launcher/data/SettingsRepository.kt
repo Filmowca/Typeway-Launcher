@@ -444,6 +444,30 @@ class SettingsRepository(context: Context) {
         dataStore.edit { preferences -> preferences.setOrRemove(Keys.CLOCK_APP_PACKAGE, packageName) }
     }
 
+    // --- App usage time reminders (5 / 15 / 30 / 60 min) -----------------------------------
+
+    suspend fun setUsageRemindersEnabled(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.USAGE_REMINDERS_ENABLED] = enabled }
+    }
+
+    suspend fun setUsageReminderPackages(packages: Set<String>) {
+        val clean = packages.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        dataStore.edit { preferences -> preferences[Keys.USAGE_REMINDER_PACKAGES] = clean }
+    }
+
+    suspend fun toggleUsageReminderPackage(packageName: String) {
+        val clean = packageName.trim()
+        if (clean.isEmpty()) return
+        dataStore.edit { preferences ->
+            val current = preferences[Keys.USAGE_REMINDER_PACKAGES].orEmpty()
+            preferences[Keys.USAGE_REMINDER_PACKAGES] = if (clean in current) {
+                current - clean
+            } else {
+                current + clean
+            }
+        }
+    }
+
     /** Atomically applies all backup-controlled settings, keeping widgets and weather cache intact. */
     suspend fun applyBackupSettings(settings: UserSettings) {
         dataStore.edit { preferences ->
@@ -527,6 +551,11 @@ class SettingsRepository(context: Context) {
             preferences.setWeatherCity(settings.weatherCity)
             preferences.setOrRemove(Keys.WEATHER_APP_PACKAGE, settings.weatherAppPackage)
             preferences.setOrRemove(Keys.CLOCK_APP_PACKAGE, settings.clockAppPackage)
+            preferences[Keys.USAGE_REMINDERS_ENABLED] = settings.usageRemindersEnabled
+            preferences[Keys.USAGE_REMINDER_PACKAGES] = settings.usageReminderPackages
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .toSet()
         }
     }
 
@@ -622,6 +651,12 @@ class SettingsRepository(context: Context) {
         },
         weatherAppPackage = this[Keys.WEATHER_APP_PACKAGE]?.takeIf { it.isNotBlank() },
         clockAppPackage = this[Keys.CLOCK_APP_PACKAGE]?.takeIf { it.isNotBlank() },
+        usageRemindersEnabled = this[Keys.USAGE_REMINDERS_ENABLED] ?: true,
+        usageReminderPackages = this[Keys.USAGE_REMINDER_PACKAGES]
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.toSet()
+            .orEmpty(),
     )
 
     private fun Preferences.decodeWidgets(): List<WidgetSlot> {
@@ -698,5 +733,7 @@ class SettingsRepository(context: Context) {
         val WEATHER_APP_PACKAGE = stringPreferencesKey("weather_app_package")
         val WEATHER_CACHE_JSON = stringPreferencesKey("weather_cache_json")
         val CLOCK_APP_PACKAGE = stringPreferencesKey("clock_app_package")
+        val USAGE_REMINDERS_ENABLED = booleanPreferencesKey("usage_reminders_enabled")
+        val USAGE_REMINDER_PACKAGES = stringSetPreferencesKey("usage_reminder_packages")
     }
 }

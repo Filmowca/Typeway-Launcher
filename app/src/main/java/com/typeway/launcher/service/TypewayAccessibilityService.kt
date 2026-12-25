@@ -3,11 +3,13 @@ package com.typeway.launcher.service
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.view.accessibility.AccessibilityEvent
+import com.typeway.launcher.usage.AppUsageReminderMonitor
 
 /**
- * Optional Accessibility Service entry used for notification-shade gestures and lock-screen
- * helpers. It never retrieves window content (`canRetrieveWindowContent="false"`) and is
- * disabled unless the user explicitly enables it in system Accessibility settings.
+ * Optional Accessibility Service entry used for notification-shade gestures, lock-screen helpers,
+ * and zero-polling window package transitions for opt-in app usage time reminders. It never
+ * retrieves window content (`canRetrieveWindowContent="false"`) and is disabled unless the user
+ * explicitly enables it in system Accessibility settings.
  */
 class TypewayAccessibilityService : AccessibilityService() {
 
@@ -16,7 +18,12 @@ class TypewayAccessibilityService : AccessibilityService() {
         instance = this
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            val pkg = event.packageName?.toString()?.takeIf { it.isNotBlank() } ?: return
+            AppUsageReminderMonitor.getInstance(applicationContext).onAccessibilityWindowChanged(pkg)
+        }
+    }
 
     override fun onInterrupt() = Unit
 
@@ -33,6 +40,8 @@ class TypewayAccessibilityService : AccessibilityService() {
     companion object {
         @Volatile
         private var instance: TypewayAccessibilityService? = null
+
+        fun isRunning(): Boolean = instance != null
 
         /** Performs the system "expand notifications" global action if the service is connected. */
         fun expandNotifications(): Boolean {

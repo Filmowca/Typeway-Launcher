@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -58,23 +59,31 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.typeway.launcher.LauncherViewModel
 import com.typeway.launcher.R
 import com.typeway.launcher.data.AppEntry
+import com.typeway.launcher.data.AppEntryKind
+import com.typeway.launcher.data.BrowserAppInfo
+import com.typeway.launcher.data.CustomWebShortcut
 import com.typeway.launcher.data.FavoriteApp
 import com.typeway.launcher.data.FavoriteFolder
-import com.typeway.launcher.data.FavoriteItem
 import com.typeway.launcher.data.FavoriteItemType
 import com.typeway.launcher.data.FavoritesConfig
+import com.typeway.launcher.data.WebShortcutUrlUtils
 import com.typeway.launcher.ui.components.AppIcon
 import com.typeway.launcher.ui.home.FolderSheet
 import com.typeway.launcher.ui.home.TextInputDialog
+import com.typeway.launcher.ui.home.WebShortcutDialog
 
 @Composable
 fun FavoritesManagerRoute(viewModel: LauncherViewModel) {
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val apps by viewModel.apps.collectAsStateWithLifecycle()
+    val installedBrowsers by viewModel.installedBrowsers.collectAsStateWithLifecycle()
+    val webShortcutsData by viewModel.webShortcutsData.collectAsStateWithLifecycle()
 
     FavoritesManagerScreen(
         favorites = favorites,
         apps = apps,
+        installedBrowsers = installedBrowsers,
+        webShortcuts = webShortcutsData.webShortcuts,
         onBack = viewModel::closeFavoritesManager,
         onMoveItem = viewModel::moveFavoriteItem,
         onRemoveItem = viewModel::removeFavoriteItem,
@@ -82,6 +91,9 @@ fun FavoritesManagerRoute(viewModel: LauncherViewModel) {
         onToggleFolderApp = viewModel::toggleAppInFolder,
         onPinApp = viewModel::pinFavorite,
         onCreateFolder = { name -> viewModel.createFolder(name) },
+        onSaveWebShortcut = { existingId, label, url, browserPkg, pinToFavs ->
+            viewModel.saveWebShortcut(existingId, label, url, browserPkg, pinToFavs)
+        },
         onLaunchApp = viewModel::launchApp,
     )
 }
@@ -99,14 +111,20 @@ fun FavoritesManagerScreen(
     onCreateFolder: (String) -> Unit,
     onLaunchApp: (AppEntry) -> Unit,
     modifier: Modifier = Modifier,
+    installedBrowsers: List<BrowserAppInfo> = emptyList(),
+    webShortcuts: List<CustomWebShortcut> = emptyList(),
+    onSaveWebShortcut: ((String?, String, String, String?, Boolean) -> Boolean)? = null,
 ) {
     BackHandler(onBack = onBack)
 
     val appsById = remember(apps) { apps.associateBy { it.id } }
+    val webShortcutsById = remember(webShortcuts) { webShortcuts.associateBy { it.id } }
     val sortedItems = favorites.sortedItems
 
     var showAddApp by remember { mutableStateOf(false) }
     var showCreateFolder by remember { mutableStateOf(false) }
+    var showCreateWebShortcut by remember { mutableStateOf(false) }
+    var editingWebShortcut by remember { mutableStateOf<CustomWebShortcut?>(null) }
     var renameTarget by remember { mutableStateOf<FavoriteFolder?>(null) }
     var folderSheet by remember { mutableStateOf<FolderEditRequest?>(null) }
 
@@ -170,6 +188,24 @@ fun FavoritesManagerScreen(
             }
         }
 
+        if (onSaveWebShortcut != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = { showCreateWebShortcut = true },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Language,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(text = stringResource(R.string.web_shortcut_add_action))
+            }
+        }
+
         Spacer(modifier = Modifier.height(10.dp))
 
         if (sortedItems.isEmpty()) {
@@ -199,6 +235,9 @@ fun FavoritesManagerScreen(
                     when (item.type) {
                         FavoriteItemType.APP -> {
                             val app = item.app?.let { appsById[it.componentKey] }
+                            val webShortcut = item.app?.componentKey
+                                ?.let(WebShortcutUrlUtils::parseWebShortcutId)
+                                ?.let { webShortcutsById[it] }
                             ManagerAppCard(
                                 favorite = item.app,
                                 app = app,
@@ -206,6 +245,11 @@ fun FavoritesManagerScreen(
                                 canMoveDown = index < sortedItems.lastIndex,
                                 onMoveUp = { onMoveItem(item.id, -1) },
                                 onMoveDown = { onMoveItem(item.id, 1) },
+                                onEdit = if (webShortcut != null && onSaveWebShortcut != null) {
+                                    { editingWebShortcut = webShortcut }
+                                } else {
+                                    null
+                                },
                                 onRemove = { onRemoveItem(item.id) },
                             )
                         }
@@ -243,13 +287,31 @@ fun FavoritesManagerScreen(
             apps = apps,
             selectedPackage = null,
             allowDefault = false,
-            onSelectPackage = { packageName ->
+            onSelectApp = { selectedApp ->
                 showAddApp = false
-                if (packageName != null) {
-                    apps.firstOrNull { it.packageName == packageName }?.let(onPinApp)
-                }
+                onPinApp(selectedApp)
             },
             onDismiss = { showAddApp = false },
+        )
+    }
+
+    if (onSaveWebShortcut != null && (showCreateWebShortcut || editingWebShortcut != null)) {
+        val target = editingWebShortcut
+        WebShortcutDialog(
+            initialShortcut = target,
+            installedBrowsers = installedBrowsers,
+            onSave = { label, url, browserPkg, pinToFavs ->
+                val ok = onSaveWebShortcut(target?.id, label, url, browserPkg, pinToFavs)
+                if (ok) {
+                    showCreateWebShortcut = false
+                    editingWebShortcut = null
+                }
+                ok
+            },
+            onDismiss = {
+                showCreateWebShortcut = false
+                editingWebShortcut = null
+            },
         )
     }
 
@@ -321,8 +383,17 @@ private fun ManagerAppCard(
     onMoveDown: () -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
+    onEdit: (() -> Unit)? = null,
 ) {
-    val label = app?.label ?: favorite?.packageName ?: stringResource(R.string.favorite_missing_app)
+    val label = app?.label ?: favorite?.packageName?.takeIf { it.isNotBlank() }
+        ?: favorite?.className ?: stringResource(R.string.favorite_missing_app)
+    val subtitle = when (app?.kind) {
+        AppEntryKind.WEB_SHORTCUT -> app.webUrl?.let(WebShortcutUrlUtils::extractDisplayHost)
+            ?.takeIf { it.isNotEmpty() }
+            ?: stringResource(R.string.favorite_kind_web_shortcut)
+        AppEntryKind.PINNED_SHORTCUT -> stringResource(R.string.favorite_kind_pinned_shortcut)
+        else -> stringResource(R.string.favorite_kind_app)
+    }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -347,10 +418,20 @@ private fun ManagerAppCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = stringResource(R.string.favorite_kind_app),
+                    text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
+            }
+            if (onEdit != null) {
+                IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        imageVector = Icons.Filled.Edit,
+                        contentDescription = stringResource(R.string.web_shortcut_edit_action),
+                    )
+                }
             }
             IconButton(onClick = onMoveUp, enabled = canMoveUp, modifier = Modifier.size(36.dp)) {
                 Icon(

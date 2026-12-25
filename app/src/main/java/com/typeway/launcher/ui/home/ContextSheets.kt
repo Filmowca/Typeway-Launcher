@@ -1,8 +1,11 @@
 package com.typeway.launcher.ui.home
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -26,19 +30,25 @@ import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -53,15 +63,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.typeway.launcher.R
 import com.typeway.launcher.data.AppEntry
+import com.typeway.launcher.data.AppEntryKind
 import com.typeway.launcher.data.AppShortcut
+import com.typeway.launcher.data.BrowserAppInfo
+import com.typeway.launcher.data.CustomWebShortcut
 import com.typeway.launcher.data.FavoriteFolder
 import com.typeway.launcher.data.FavoritesConfig
 import com.typeway.launcher.data.FavoritesOps
+import com.typeway.launcher.data.WebShortcutUrlUtils
 import com.typeway.launcher.ui.components.AppIcon
 
 @Composable
@@ -69,6 +84,7 @@ private fun SheetHeader(
     title: String,
     subtitle: String?,
     leading: @Composable () -> Unit,
+    badgeText: String? = null,
 ) {
     Row(
         modifier = Modifier
@@ -96,6 +112,21 @@ private fun SheetHeader(
                 )
             }
         }
+        if (!badgeText.isNullOrBlank()) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ) {
+                Text(
+                    text = badgeText,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                )
+            }
+        }
     }
 }
 
@@ -106,13 +137,19 @@ private fun SheetActionRow(
     onClick: () -> Unit,
     enabled: Boolean = true,
     tint: Color = MaterialTheme.colorScheme.onSurface,
+    badge: String? = null,
+    highlighted: Boolean = false,
 ) {
     Surface(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = Color.Transparent,
+        color = if (highlighted) {
+            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+        } else {
+            Color.Transparent
+        },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 13.dp),
@@ -128,8 +165,33 @@ private fun SheetActionRow(
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (highlighted) FontWeight.Medium else FontWeight.Normal,
                 color = if (enabled) tint else tint.copy(alpha = 0.38f),
+                modifier = Modifier.weight(1f),
             )
+            if (!badge.isNullOrBlank()) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (highlighted) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHighest
+                    },
+                    contentColor = if (highlighted) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                ) {
+                    Text(
+                        text = badge,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
+            }
         }
     }
 }
@@ -140,6 +202,7 @@ private fun ShortcutsSection(
     shortcuts: List<AppShortcut>,
     loading: Boolean,
     onShortcutClick: (AppShortcut) -> Unit,
+    onPinShortcut: ((AppShortcut) -> Unit)? = null,
 ) {
     when {
         loading -> {
@@ -175,6 +238,7 @@ private fun ShortcutsSection(
                 ShortcutActionRow(
                     shortcut = shortcut,
                     onClick = { onShortcutClick(shortcut) },
+                    onPinClick = onPinShortcut?.let { pin -> { pin(shortcut) } },
                 )
             }
             HorizontalDivider(
@@ -194,6 +258,7 @@ private fun ShortcutsSection(
 private fun ShortcutActionRow(
     shortcut: AppShortcut,
     onClick: () -> Unit,
+    onPinClick: (() -> Unit)? = null,
 ) {
     Surface(
         onClick = onClick,
@@ -202,7 +267,7 @@ private fun ShortcutActionRow(
         color = Color.Transparent,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 7.dp, bottom = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AppIcon(
@@ -231,11 +296,37 @@ private fun ShortcutActionRow(
                     )
                 }
             }
+            if (onPinClick != null) {
+                IconButton(
+                    onClick = onPinClick,
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.PushPin,
+                        contentDescription = stringResource(R.string.pin_shortcut_to_favorites_cd),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
         }
     }
 }
 
-/** Long-press menu for an app from search results (shortcuts, favorites, folders, aliases, hide). */
+private fun resolveAppSheetSubtitle(app: AppEntry, shortcutSubtitle: String): String = when (app.kind) {
+    AppEntryKind.APP -> app.packageName
+    AppEntryKind.PINNED_SHORTCUT -> if (app.packageName.isNotBlank()) {
+        "$shortcutSubtitle • ${app.packageName}"
+    } else {
+        shortcutSubtitle
+    }
+
+    AppEntryKind.WEB_SHORTCUT -> app.webUrl?.let(WebShortcutUrlUtils::extractDisplayHost)
+        ?.takeIf { it.isNotEmpty() }
+        ?: shortcutSubtitle
+}
+
+/** Long-press menu for an app or shortcut from search results, folders, or the A–Z drawer. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppContextMenuSheet(
@@ -248,11 +339,23 @@ fun AppContextMenuSheet(
     onAddToFolder: () -> Unit,
     onEditAliases: () -> Unit,
     onHideApp: () -> Unit,
-    onAppInfo: () -> Unit,
+    onAppInfo: (() -> Unit)?,
     onDismiss: () -> Unit,
     onUninstall: (() -> Unit)? = null,
+    onPinShortcut: ((AppShortcut) -> Unit)? = null,
+    isUsageReminderActive: Boolean = false,
+    onToggleUsageReminder: (() -> Unit)? = null,
+    onEditWebShortcut: (() -> Unit)? = null,
+    onRemoveShortcut: (() -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val shortcutSubtitle = stringResource(
+        when (app.kind) {
+            AppEntryKind.WEB_SHORTCUT -> R.string.favorite_kind_web_shortcut
+            AppEntryKind.PINNED_SHORTCUT -> R.string.favorite_kind_pinned_shortcut
+            AppEntryKind.APP -> R.string.favorite_kind_app
+        },
+    )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -267,14 +370,27 @@ fun AppContextMenuSheet(
         ) {
             SheetHeader(
                 title = app.label,
-                subtitle = app.packageName,
+                subtitle = resolveAppSheetSubtitle(app, shortcutSubtitle),
                 leading = { AppIcon(app = app, size = 48.dp) },
+                badgeText = if (isUsageReminderActive) {
+                    stringResource(R.string.usage_reminder_intervals_short)
+                } else {
+                    null
+                },
             )
-            ShortcutsSection(
-                shortcuts = shortcuts,
-                loading = shortcutsLoading,
-                onShortcutClick = onShortcutClick,
-            )
+            if (app.kind == AppEntryKind.APP) {
+                ShortcutsSection(
+                    shortcuts = shortcuts,
+                    loading = shortcutsLoading,
+                    onShortcutClick = onShortcutClick,
+                    onPinShortcut = onPinShortcut,
+                )
+            } else {
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 4.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                )
+            }
             SheetActionRow(
                 icon = if (isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder,
                 label = stringResource(
@@ -288,6 +404,35 @@ fun AppContextMenuSheet(
                 label = stringResource(R.string.action_add_to_folder),
                 onClick = onAddToFolder,
             )
+            if (onToggleUsageReminder != null) {
+                SheetActionRow(
+                    icon = Icons.Filled.Timer,
+                    label = stringResource(
+                        if (isUsageReminderActive) {
+                            R.string.action_usage_reminder_disable
+                        } else {
+                            R.string.action_usage_reminder_enable
+                        },
+                    ),
+                    onClick = onToggleUsageReminder,
+                    tint = if (isUsageReminderActive) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    badge = stringResource(
+                        if (isUsageReminderActive) R.string.permission_status_on else R.string.usage_reminder_intervals_short,
+                    ),
+                    highlighted = isUsageReminderActive,
+                )
+            }
+            if (onEditWebShortcut != null) {
+                SheetActionRow(
+                    icon = Icons.Filled.Edit,
+                    label = stringResource(R.string.web_shortcut_edit_action),
+                    onClick = onEditWebShortcut,
+                )
+            }
             SheetActionRow(
                 icon = Icons.AutoMirrored.Filled.Label,
                 label = stringResource(R.string.action_edit_aliases),
@@ -298,11 +443,21 @@ fun AppContextMenuSheet(
                 label = stringResource(R.string.action_hide_app),
                 onClick = onHideApp,
             )
-            SheetActionRow(
-                icon = Icons.Filled.Info,
-                label = stringResource(R.string.action_app_info),
-                onClick = onAppInfo,
-            )
+            if (onAppInfo != null) {
+                SheetActionRow(
+                    icon = Icons.Filled.Info,
+                    label = stringResource(R.string.action_app_info),
+                    onClick = onAppInfo,
+                )
+            }
+            if (onRemoveShortcut != null) {
+                SheetActionRow(
+                    icon = Icons.Filled.DeleteOutline,
+                    label = stringResource(R.string.web_shortcut_delete_action),
+                    onClick = onRemoveShortcut,
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            }
             if (onUninstall != null) {
                 SheetActionRow(
                     icon = Icons.Filled.DeleteOutline,
@@ -315,7 +470,7 @@ fun AppContextMenuSheet(
     }
 }
 
-/** Long-press menu for a pinned Favorite App or Folder on the Home screen. */
+/** Long-press menu for a pinned Favorite App, Shortcut, or Folder on the Home screen. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FavoriteItemActionsSheet(
@@ -334,10 +489,15 @@ fun FavoriteItemActionsSheet(
     shortcuts: List<AppShortcut> = emptyList(),
     shortcutsLoading: Boolean = false,
     onShortcutClick: (AppShortcut) -> Unit = {},
+    onPinShortcut: ((AppShortcut) -> Unit)? = null,
     onAddToFolder: (() -> Unit)? = null,
+    isUsageReminderActive: Boolean = false,
+    onToggleUsageReminder: (() -> Unit)? = null,
+    onEditWebShortcut: (() -> Unit)? = null,
     onEditAliases: (() -> Unit)? = null,
     onHideApp: (() -> Unit)? = null,
     onAppInfo: (() -> Unit)? = null,
+    onDeleteShortcutPermanently: (() -> Unit)? = null,
     onUninstall: (() -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -353,12 +513,22 @@ fun FavoriteItemActionsSheet(
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp),
         ) {
-            SheetHeader(title = title, subtitle = subtitle, leading = leading)
-            if (!isFolder) {
+            SheetHeader(
+                title = title,
+                subtitle = subtitle,
+                leading = leading,
+                badgeText = if (!isFolder && isUsageReminderActive) {
+                    stringResource(R.string.usage_reminder_intervals_short)
+                } else {
+                    null
+                },
+            )
+            if (!isFolder && (shortcutsLoading || shortcuts.isNotEmpty())) {
                 ShortcutsSection(
                     shortcuts = shortcuts,
                     loading = shortcutsLoading,
                     onShortcutClick = onShortcutClick,
+                    onPinShortcut = onPinShortcut,
                 )
             } else {
                 HorizontalDivider(
@@ -400,6 +570,35 @@ fun FavoriteItemActionsSheet(
                         onClick = onAddToFolder,
                     )
                 }
+                if (onToggleUsageReminder != null) {
+                    SheetActionRow(
+                        icon = Icons.Filled.Timer,
+                        label = stringResource(
+                            if (isUsageReminderActive) {
+                                R.string.action_usage_reminder_disable
+                            } else {
+                                R.string.action_usage_reminder_enable
+                            },
+                        ),
+                        onClick = onToggleUsageReminder,
+                        tint = if (isUsageReminderActive) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        badge = stringResource(
+                            if (isUsageReminderActive) R.string.permission_status_on else R.string.usage_reminder_intervals_short,
+                        ),
+                        highlighted = isUsageReminderActive,
+                    )
+                }
+                if (onEditWebShortcut != null) {
+                    SheetActionRow(
+                        icon = Icons.Filled.Edit,
+                        label = stringResource(R.string.web_shortcut_edit_action),
+                        onClick = onEditWebShortcut,
+                    )
+                }
                 if (onEditAliases != null) {
                     SheetActionRow(
                         icon = Icons.AutoMirrored.Filled.Label,
@@ -419,6 +618,14 @@ fun FavoriteItemActionsSheet(
                         icon = Icons.Filled.Info,
                         label = stringResource(R.string.action_app_info),
                         onClick = onAppInfo,
+                    )
+                }
+                if (onDeleteShortcutPermanently != null) {
+                    SheetActionRow(
+                        icon = Icons.Filled.DeleteOutline,
+                        label = stringResource(R.string.web_shortcut_delete_action),
+                        onClick = onDeleteShortcutPermanently,
+                        tint = MaterialTheme.colorScheme.error,
                     )
                 }
                 if (onUninstall != null) {
@@ -442,6 +649,200 @@ fun FavoriteItemActionsSheet(
             )
         }
     }
+}
+
+/**
+ * Dialog for creating or editing a custom browser / web app shortcut (URL, name, target browser,
+ * and optional Pin to Favorites toggle).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun WebShortcutDialog(
+    initialShortcut: CustomWebShortcut? = null,
+    installedBrowsers: List<BrowserAppInfo>,
+    onSave: (label: String, url: String, browserPackage: String?, pinToFavorites: Boolean) -> Boolean,
+    onDismiss: () -> Unit,
+) {
+    val isEditing = initialShortcut != null
+    var label by remember(initialShortcut?.id) { mutableStateOf(initialShortcut?.label.orEmpty()) }
+    var url by remember(initialShortcut?.id) { mutableStateOf(initialShortcut?.url.orEmpty()) }
+    var selectedBrowser by remember(initialShortcut?.id) {
+        mutableStateOf(initialShortcut?.browserPackage)
+    }
+    var pinToFavorites by remember(initialShortcut?.id) { mutableStateOf(!isEditing) }
+    var showUrlError by remember { mutableStateOf(false) }
+
+    val normalizedPreview = remember(url) { WebShortcutUrlUtils.normalizeUrl(url) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(
+                    if (isEditing) R.string.web_shortcut_edit_title else R.string.web_shortcut_add_title,
+                ),
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 460.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = stringResource(R.string.web_shortcut_dialog_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = {
+                        url = it
+                        if (showUrlError) showUrlError = false
+                    },
+                    label = { Text(text = stringResource(R.string.web_shortcut_url_label)) },
+                    placeholder = { Text(text = stringResource(R.string.web_shortcut_url_placeholder)) },
+                    leadingIcon = {
+                        Icon(imageVector = Icons.Filled.Language, contentDescription = null)
+                    },
+                    isError = showUrlError,
+                    supportingText = if (showUrlError) {
+                        { Text(text = stringResource(R.string.web_shortcut_url_invalid)) }
+                    } else {
+                        null
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = label,
+                    onValueChange = { label = it },
+                    label = { Text(text = stringResource(R.string.web_shortcut_name_label)) },
+                    placeholder = {
+                        val suggested = normalizedPreview?.let { WebShortcutUrlUtils.suggestLabel("", it) }
+                            ?: stringResource(R.string.web_shortcut_name_placeholder)
+                        Text(text = suggested)
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                if (installedBrowsers.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Text(
+                        text = stringResource(R.string.web_shortcut_browser_label),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        FilterChip(
+                            selected = selectedBrowser == null,
+                            onClick = { selectedBrowser = null },
+                            label = { Text(text = stringResource(R.string.web_shortcut_browser_default)) },
+                        )
+                        installedBrowsers.forEach { browser ->
+                            FilterChip(
+                                selected = selectedBrowser == browser.packageName,
+                                onClick = { selectedBrowser = browser.packageName },
+                                label = {
+                                    Text(
+                                        text = browser.label,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+
+                if (!isEditing) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.pin_shortcut_add_to_favorites),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Switch(
+                            checked = pinToFavorites,
+                            onCheckedChange = { pinToFavorites = it },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val ok = onSave(label, url, selectedBrowser, pinToFavorites)
+                    if (!ok) {
+                        showUrlError = true
+                    }
+                },
+                enabled = url.trim().isNotEmpty(),
+            ) {
+                Text(
+                    text = stringResource(if (isEditing) R.string.save else R.string.pin_shortcut_confirm),
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.cancel))
+            }
+        },
+    )
+}
+
+/**
+ * Friendly opt-in explanation dialog guiding the user to grant Android's Usage Access so 5, 15,
+ * 30, and 60 minute reminders work accurately even when switching apps outside Typeway.
+ */
+@Composable
+fun UsageAccessPermissionDialog(
+    onOpenUsageAccess: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.usage_reminder_permission_dialog_title)) },
+        text = {
+            Text(
+                text = stringResource(R.string.usage_reminder_permission_dialog_message),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onOpenUsageAccess) {
+                Text(
+                    text = stringResource(R.string.usage_reminder_open_usage_access),
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.usage_reminder_later))
+            }
+        },
+    )
 }
 
 /**
@@ -502,6 +903,10 @@ fun AddToFolderDialog(
                             } else {
                                 Color.Transparent
                             },
+                            border = if (contains) null else BorderStroke(
+                                width = 0.5.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                            ),
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),

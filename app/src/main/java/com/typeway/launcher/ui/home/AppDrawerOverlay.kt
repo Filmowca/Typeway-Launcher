@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -67,6 +68,8 @@ import com.typeway.launcher.data.AToZRailSide
 import com.typeway.launcher.data.AToZRailSize
 import com.typeway.launcher.data.AToZTopStripMode
 import com.typeway.launcher.data.AppEntry
+import com.typeway.launcher.data.AppEntryKind
+import com.typeway.launcher.data.WebShortcutUrlUtils
 import com.typeway.launcher.ui.components.AppIcon
 import com.typeway.launcher.ui.components.TypewayHaptics
 import com.typeway.launcher.ui.components.rememberTypewayHaptics
@@ -96,6 +99,7 @@ fun AppDrawerOverlay(
     modifier: Modifier = Modifier,
     railSize: AToZRailSize = AToZRailSize.STANDARD,
     railSide: AToZRailSide = AToZRailSide.RIGHT,
+    monitoredUsagePackages: Set<String> = emptySet(),
 ) {
     BackHandler(onBack = onClose)
 
@@ -228,9 +232,17 @@ fun AppDrawerOverlay(
                                 items = section.apps,
                                 key = { app -> "alpha_${app.id}" },
                             ) { app ->
+                                val webSubtitle = if (app.kind == AppEntryKind.WEB_SHORTCUT) {
+                                    app.webUrl?.let(WebShortcutUrlUtils::extractDisplayHost)
+                                        ?.takeIf { it.isNotEmpty() }
+                                } else {
+                                    null
+                                }
                                 DrawerAppRow(
                                     app = app,
-                                    subtitle = null,
+                                    subtitle = webSubtitle,
+                                    hasUsageReminder = app.packageName.isNotBlank() &&
+                                        app.packageName in monitoredUsagePackages,
                                     haptics = haptics,
                                     onClick = { onLaunchApp(app) },
                                     onLongClick = { onLongPressApp(app) },
@@ -286,6 +298,8 @@ fun AppDrawerOverlay(
                                 DrawerAppRow(
                                     app = app,
                                     subtitle = subtitle,
+                                    hasUsageReminder = app.packageName.isNotBlank() &&
+                                        app.packageName in monitoredUsagePackages,
                                     haptics = haptics,
                                     onClick = { onLaunchApp(app) },
                                     onLongClick = { onLongPressApp(app) },
@@ -456,6 +470,7 @@ private fun DrawerAppRow(
     haptics: TypewayHaptics,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    hasUsageReminder: Boolean = false,
 ) {
     val shape = RoundedCornerShape(16.dp)
     Surface(
@@ -498,6 +513,15 @@ private fun DrawerAppRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+            }
+            if (hasUsageReminder) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                    imageVector = Icons.Filled.Timer,
+                    contentDescription = stringResource(R.string.usage_reminder_active_cd),
+                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                    modifier = Modifier.size(16.dp),
+                )
             }
         }
     }

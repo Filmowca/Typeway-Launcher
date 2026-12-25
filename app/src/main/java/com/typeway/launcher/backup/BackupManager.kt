@@ -8,6 +8,7 @@ import com.typeway.launcher.data.AToZRailSize
 import com.typeway.launcher.data.AToZTopStripMode
 import com.typeway.launcher.data.ClockFontWeightOption
 import com.typeway.launcher.data.ColorPaletteOption
+import com.typeway.launcher.data.CustomWebShortcut
 import com.typeway.launcher.data.FavoritesConfig
 import com.typeway.launcher.data.FavoritesDisplayMode
 import com.typeway.launcher.data.HomeButtonAction
@@ -44,6 +45,7 @@ data class TypewayBackup(
     val providers: BackupProviders,
     val usage: UsageData? = null,
     val supportReminder: BackupSupportReminder = BackupSupportReminder(),
+    val webShortcuts: List<CustomWebShortcut> = emptyList(),
 )
 
 @Serializable
@@ -115,6 +117,8 @@ data class BackupProviders(
     val weatherCity: WeatherPlace? = null,
     val weatherAppPackage: String? = null,
     val clockAppPackage: String? = null,
+    val usageRemindersEnabled: Boolean = true,
+    val usageReminderPackages: Set<String> = emptySet(),
 )
 
 sealed interface BackupParseResult {
@@ -161,6 +165,7 @@ object BackupManager {
         customization: AppCustomization,
         usage: UsageData?,
         includeUsage: Boolean,
+        webShortcuts: List<CustomWebShortcut> = emptyList(),
     ): TypewayBackup = TypewayBackup(
         schemaVersion = BACKUP_SCHEMA_VERSION,
         appVersion = appVersion,
@@ -222,6 +227,8 @@ object BackupManager {
             weatherCity = settings.weatherCity,
             weatherAppPackage = settings.weatherAppPackage,
             clockAppPackage = settings.clockAppPackage,
+            usageRemindersEnabled = settings.usageRemindersEnabled,
+            usageReminderPackages = settings.usageReminderPackages,
         ),
         usage = if (includeUsage) usage else null,
         supportReminder = BackupSupportReminder(
@@ -230,6 +237,7 @@ object BackupManager {
             lastSupportReminderShownMs = settings.lastSupportReminderShownMs,
             supportReminderNeverShowAgain = settings.supportReminderNeverShowAgain,
         ),
+        webShortcuts = webShortcuts,
     )
 
     fun encode(backup: TypewayBackup): String =
@@ -339,6 +347,11 @@ object BackupManager {
             weatherCity = providers.weatherCity,
             weatherAppPackage = providers.weatherAppPackage?.takeIf { it.isNotBlank() },
             clockAppPackage = providers.clockAppPackage?.takeIf { it.isNotBlank() },
+            usageRemindersEnabled = providers.usageRemindersEnabled,
+            usageReminderPackages = providers.usageReminderPackages
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .toSet(),
         )
     }
 }

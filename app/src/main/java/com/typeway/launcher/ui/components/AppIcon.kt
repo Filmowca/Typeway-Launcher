@@ -2,10 +2,16 @@ package com.typeway.launcher.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,11 +22,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.typeway.launcher.data.AppEntry
+import com.typeway.launcher.data.AppEntryKind
 import java.util.Locale
 
 /** Provided at the app root; mirrors the user's "Material You themed icons" setting (API 33+). */
@@ -56,7 +65,10 @@ fun AppIcon(
         ) {
             Text(
                 text = label.trim().take(1).uppercase(Locale.getDefault()),
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = fallbackTextSize),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = fallbackTextSize,
+                    fontWeight = FontWeight.SemiBold,
+                ),
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 textAlign = TextAlign.Center,
             )
@@ -65,9 +77,11 @@ fun AppIcon(
 }
 
 /**
- * App icon that renders the Material You themed variant (monochrome layer tinted with
- * primaryContainer / onPrimaryContainer) when enabled via [LocalThemedIconsEnabled] and the app
- * actually provides a monochrome layer; otherwise falls back to the standard icon.
+ * App icon that renders:
+ * - Material You themed variants (monochrome layer tinted with primaryContainer / onPrimaryContainer)
+ *   when enabled via [LocalThemedIconsEnabled] and the app provides a monochrome layer;
+ * - Tonal browser/globe badged icons for custom [AppEntryKind.WEB_SHORTCUT] entries;
+ * - Standard or external-icon-pack bitmaps otherwise.
  */
 @Composable
 fun AppIcon(
@@ -77,10 +91,19 @@ fun AppIcon(
     cornerPercent: Int = 26,
     fallbackTextSize: TextUnit = (size.value * 0.36f).sp,
 ) {
+    if (app.kind == AppEntryKind.WEB_SHORTCUT) {
+        WebShortcutAppIcon(
+            app = app,
+            size = size,
+            modifier = modifier,
+            cornerPercent = cornerPercent,
+            fallbackTextSize = fallbackTextSize,
+        )
+        return
+    }
+
     val themedEnabled = LocalThemedIconsEnabled.current
     val monochrome = app.monochromeIcon
-    // External icon pack icons take precedence; Material You themed rendering applies as the
-    // fallback for apps the selected pack does not cover (or when no pack is selected).
     if (app.iconFromPack && app.icon != null) {
         AppIcon(
             bitmap = app.icon,
@@ -106,6 +129,79 @@ fun AppIcon(
             cornerPercent = cornerPercent,
             fallbackTextSize = fallbackTextSize,
         )
+    }
+}
+
+@Composable
+private fun WebShortcutAppIcon(
+    app: AppEntry,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    cornerPercent: Int = 26,
+    fallbackTextSize: TextUnit = (size.value * 0.36f).sp,
+) {
+    val shape = RoundedCornerShape(percent = cornerPercent)
+    val showBadge = size >= 34.dp
+    Box(modifier = modifier.size(size)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.tertiaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            val initial = app.label.trim().firstOrNull { it.isLetterOrDigit() }
+                ?.uppercase(Locale.getDefault())
+            if (initial != null) {
+                Text(
+                    text = initial,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = fallbackTextSize,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    textAlign = TextAlign.Center,
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Filled.Language,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                    modifier = Modifier.size(size * 0.52f),
+                )
+            }
+        }
+        if (showBadge) {
+            val badgeSize = (size * 0.40f).coerceIn(14.dp, 20.dp)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(badgeSize)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .border(1.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                    .padding(1.5.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (app.icon != null) {
+                    Image(
+                        bitmap = app.icon,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape),
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Filled.Language,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(badgeSize * 0.72f),
+                    )
+                }
+            }
+        }
     }
 }
 

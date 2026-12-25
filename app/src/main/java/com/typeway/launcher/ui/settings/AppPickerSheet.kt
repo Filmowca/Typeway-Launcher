@@ -56,7 +56,8 @@ fun AppPickerSheet(
     defaultTitle: String? = null,
     defaultSubtitle: String? = null,
     defaultIcon: ImageVector? = null,
-    onSelectPackage: (String?) -> Unit,
+    onSelectPackage: (String?) -> Unit = {},
+    onSelectApp: ((AppEntry) -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -147,9 +148,15 @@ fun AppPickerSheet(
                     PickerRow(
                         leading = { AppIcon(app = app, size = 36.dp) },
                         title = app.label,
-                        subtitle = app.packageName,
+                        subtitle = app.packageName.ifBlank { app.webUrl },
                         selected = selectedPackage != null && app.packageName == selectedPackage,
-                        onClick = { onSelectPackage(app.packageName) },
+                        onClick = {
+                            if (onSelectApp != null) {
+                                onSelectApp(app)
+                            } else {
+                                onSelectPackage(app.packageName)
+                            }
+                        },
                     )
                 }
                 if (filteredApps.isEmpty() && !(allowDefault && normalizedQuery.isEmpty())) {

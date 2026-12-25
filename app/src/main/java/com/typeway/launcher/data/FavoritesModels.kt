@@ -1,5 +1,6 @@
 package com.typeway.launcher.data
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -12,6 +13,7 @@ enum class FavoriteItemType {
 }
 
 /** A pinned app identified by its launcher component (and optional secondary-profile serial). */
+@Immutable
 @Serializable
 data class FavoriteApp(
     val componentKey: String,
@@ -22,6 +24,7 @@ data class FavoriteApp(
 )
 
 /** A user-created folder containing launcher app component keys. */
+@Immutable
 @Serializable
 data class FavoriteFolder(
     val id: String,
@@ -33,6 +36,7 @@ data class FavoriteFolder(
  * One pinned home item. [order] is the explicit sort position; [app] is set for
  * [FavoriteItemType.APP] items and [folder] for [FavoriteItemType.FOLDER] items.
  */
+@Immutable
 @Serializable
 data class FavoriteItem(
     val id: String,
@@ -42,6 +46,7 @@ data class FavoriteItem(
     val folder: FavoriteFolder? = null,
 )
 
+@Immutable
 @Serializable
 data class FavoritesConfig(
     val schemaVersion: Int = FAVORITES_SCHEMA_VERSION,

@@ -12,6 +12,7 @@ import com.typeway.launcher.data.AtAGlanceAlignment
 import com.typeway.launcher.data.ClockFontWeightOption
 import com.typeway.launcher.data.ColorPaletteOption
 import com.typeway.launcher.data.ComponentKeys
+import com.typeway.launcher.data.CustomWebShortcut
 import com.typeway.launcher.data.FavoritesDisplayMode
 import com.typeway.launcher.data.FavoritesOps
 import com.typeway.launcher.data.HomeButtonAction
@@ -101,6 +102,8 @@ class BackupManagerTest {
         ),
         weatherAppPackage = "com.example.miweather",
         clockAppPackage = "com.sec.android.app.clockpackage",
+        usageRemindersEnabled = false,
+        usageReminderPackages = setOf("com.instagram.android", "com.google.android.youtube"),
     )
 
     private val sampleFavorites = FavoritesConfig()
@@ -143,6 +146,16 @@ class BackupManagerTest {
         recentPicks = listOf(QueryPick(query = "spo", componentKey = "app:a", epochMs = exportedAt - 5_000L)),
     )
 
+    private val sampleWebShortcuts = listOf(
+        CustomWebShortcut(
+            id = "web-1",
+            label = "ChatGPT",
+            url = "https://chatgpt.com",
+            browserPackage = "com.android.chrome",
+            createdAtEpochMs = exportedAt - 20_000L,
+        ),
+    )
+
     private fun backup(
         settings: UserSettings = sampleSettings,
         includeUsage: Boolean = true,
@@ -154,6 +167,7 @@ class BackupManagerTest {
         customization = sampleCustomization,
         usage = sampleUsage,
         includeUsage = includeUsage,
+        webShortcuts = sampleWebShortcuts,
     )
 
     @Test
@@ -227,6 +241,12 @@ class BackupManagerTest {
         assertEquals(21.0122, restored.providers.weatherCity?.longitude ?: 0.0, 0.00001)
         assertEquals("com.example.miweather", restored.providers.weatherAppPackage)
         assertEquals("com.sec.android.app.clockpackage", restored.providers.clockAppPackage)
+        assertEquals(false, restored.providers.usageRemindersEnabled)
+        assertEquals(
+            setOf("com.instagram.android", "com.google.android.youtube"),
+            restored.providers.usageReminderPackages,
+        )
+        assertEquals(sampleWebShortcuts, restored.webShortcuts)
 
         // Favorites (including a secondary-profile app with userSerialNumber), customization and usage preserved.
         assertEquals(sampleFavorites, restored.favorites)
@@ -361,6 +381,9 @@ class BackupManagerTest {
         assertEquals(AToZTopStripMode.RECENTLY_INSTALLED, imported.aToZTopStripMode)
         assertEquals(true, imported.onboardingCompleted)
         assertNull(imported.iconPackPackage)
+        assertEquals(true, imported.usageRemindersEnabled)
+        assertTrue(imported.usageReminderPackages.isEmpty())
+        assertTrue(restored.webShortcuts.isEmpty())
     }
 
     @Test

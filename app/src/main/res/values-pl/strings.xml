@@ -639,4 +639,63 @@
     <string name="settings_section_version_status">Status wersji</string>
     <string name="galaxy_store_card_title">Wydanie Samsung Galaxy Store</string>
     <string name="galaxy_store_card_summary">Wersja %1$s · Aktualizacje są dostarczane bezpiecznie przez Galaxy Store.</string>
+
+    <!-- Skróty przeglądarek i stron WWW -->
+    <string name="pin_shortcut_dialog_title">Dodaj skrót do Typeway</string>
+    <string name="pin_shortcut_add_to_favorites">Przypnij do ulubionych na pulpicie</string>
+    <string name="pin_shortcut_confirm">Dodaj skrót</string>
+    <string name="pin_shortcut_added_toast">Dodano skrót</string>
+    <string name="pin_shortcut_failed_toast">Nie udało się przypiąć tego skrótu.</string>
+    <string name="pin_shortcut_to_favorites_cd">Przypnij skrót do ulubionych</string>
+    <string name="favorite_kind_web_shortcut">Skrót WWW</string>
+    <string name="favorite_kind_pinned_shortcut">Przypięty skrót</string>
+    <string name="web_shortcut_add_action">Dodaj skrót aplikacji WWW</string>
+    <string name="web_shortcut_edit_action">Edytuj skrót WWW</string>
+    <string name="web_shortcut_delete_action">Usuń skrót</string>
+    <string name="web_shortcut_add_title">Nowy skrót WWW</string>
+    <string name="web_shortcut_edit_title">Edytuj skrót WWW</string>
+    <string name="web_shortcut_dialog_hint">Utwórz skrót do wybranej strony lub aplikacji internetowej. Możesz też użyć opcji „Dodaj do ekranu głównego” bezpośrednio w przeglądarce.</string>
+    <string name="web_shortcut_url_label">Adres strony (URL)</string>
+    <string name="web_shortcut_url_placeholder">np. youtube.com lub https://chat.openai.com</string>
+    <string name="web_shortcut_url_invalid">Wpisz prawidłowy adres zaczynający się od http:// lub https://.</string>
+    <string name="web_shortcut_name_label">Nazwa skrótu</string>
+    <string name="web_shortcut_name_placeholder">Opcjonalnie — domyślnie nazwa domeny</string>
+    <string name="web_shortcut_browser_label">Otwieraj w przeglądarce</string>
+    <string name="web_shortcut_browser_default">Domyślna systemowa</string>
+    <string name="settings_section_web_shortcuts">Skróty z przeglądarki i WWW</string>
+    <string name="settings_web_shortcuts_title">Skróty stron i aplikacji w przeglądarce</string>
+    <string name="settings_web_shortcuts_summary">Przypinaj strony z wyborem przeglądarki albo używaj opcji „Dodaj do ekranu głównego” prosto z Chrome, Firefoksa, Brave czy Samsung Internet.</string>
+    <string name="settings_web_shortcuts_empty">Brak własnych skrótów WWW. Dodaj skrót poniżej lub przypnij stronę z menu przeglądarki.</string>
+
+    <!-- Opcjonalne powiadomienia o czasie korzystania z aplikacji (5 / 15 / 30 / 60 min) -->
+    <string name="usage_reminder_channel_name">Powiadomienia o czasie korzystania</string>
+    <string name="usage_reminder_channel_description">Powiadomienia po 5, 15, 30 min i po godzinie aktywnego korzystania z wybranych aplikacji.</string>
+    <string name="usage_reminder_notif_title_minutes">Czas w aplikacji %1$s: %2$d min</string>
+    <string name="usage_reminder_notif_title_hour">Czas w aplikacji %1$s: 1 godzina</string>
+    <string name="usage_reminder_notif_body_minutes">Korzystasz z aplikacji %1$s już od %2$d minut.</string>
+    <string name="usage_reminder_notif_body_hour">Korzystasz z aplikacji %1$s już od godziny. Może pora na krótką przerwę?</string>
+    <string name="usage_reminder_notif_body_with_today">%1$s Dzisiaj łącznie: %2$d min.</string>
+    <string name="usage_reminder_notif_action_home">Wróć do pulpitu</string>
+    <string name="usage_reminder_intervals_short">5 • 15 • 30 • 60m</string>
+    <string name="action_usage_reminder_enable">Powiadomienia o czasie (5/15/30/60m)</string>
+    <string name="action_usage_reminder_disable">Wyłącz powiadomienia o czasie</string>
+    <string name="usage_reminder_active_cd">Włączone powiadomienia o czasie korzystania</string>
+    <string name="usage_reminder_enabled_toast">Włączono powiadomienia o czasie (5, 15, 30 i 60 min)</string>
+    <string name="usage_reminder_disabled_toast">Wyłączono powiadomienia o czasie dla tej aplikacji</string>
+    <string name="usage_reminder_permission_dialog_title">Zezwól na dostęp do danych o użyciu</string>
+    <string name="usage_reminder_permission_dialog_message">Przyznaj „Dostęp do danych o użyciu”, aby Typeway dokładnie wstrzymywał i wznawiał licznik 5, 15, 30 i 60 minut podczas przełączania aplikacji. Wszystko działa w 100%% lokalnie na telefonie.</string>
+    <string name="usage_reminder_open_usage_access">Otwórz dostęp do użycia</string>
+    <string name="usage_reminder_later">Później</string>
+    <string name="settings_section_usage_reminders">Powiadomienia o czasie korzystania</string>
+    <string name="settings_usage_reminders_title">Powiadomienia o czasie w aplikacjach</string>
+    <string name="settings_usage_reminders_summary">Otrzymuj przypomnienie po 5 min, 15 min, 30 min oraz po godzinie aktywnego korzystania z wybranych aplikacji. Włączysz je też przytrzymując dowolną aplikację.</string>
+    <string name="settings_usage_reminders_empty">Nie wybrano jeszcze żadnej aplikacji. Dodaj aplikacje poniżej lub przytrzymaj nazwę aplikacji na pulpicie / liście A–Z.</string>
+    <string name="settings_usage_reminders_add_app">Wybierz aplikacje do powiadomień</string>
+    <string name="settings_usage_reminders_picker_title">Aplikacje z powiadomieniami (5/15/30/60m)</string>
+    <string name="settings_usage_reminders_notif_needed">Zezwól na powiadomienia, aby Typeway mógł wyświetlać przypomnienia po 5, 15, 30 i 60 minutach.</string>
+    <string name="settings_usage_reminders_grant_notif">Zezwól na powiadomienia</string>
+    <string name="settings_usage_reminders_access_needed">Opcjonalnie: przyznaj „Dostęp do danych o użyciu”, aby licznik dokładnie reagował także przy przełączaniu aplikacji poza Typeway.</string>
+    <string name="permissions_usage_access_title">Dostęp do danych o użyciu (czas w aplikacjach)</string>
+    <string name="permissions_usage_access_on_summary">Przyznany — dokładne liczenie sesji 5/15/30/60 min</string>
+    <string name="permissions_usage_access_off_summary">Nieprzyznany — włącz tylko, jeśli korzystasz z powiadomień o czasie</string>
 </resources>

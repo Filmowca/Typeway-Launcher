@@ -36,6 +36,8 @@
 # the AppWidgetHost used for native home-screen widgets.
 -keep class com.typeway.launcher.MainActivity { *; }
 -keep class com.typeway.launcher.SettingsActivity { *; }
+-keep class com.typeway.launcher.PinShortcutActivity { *; }
+-keep class com.typeway.launcher.usage.UsageReminderAlarmReceiver { *; }
 -keep class com.typeway.launcher.service.TypewayNotificationListenerService { *; }
 -keep class com.typeway.launcher.service.TypewayAccessibilityService { *; }
 -keep class androidx.core.content.FileProvider { *; }

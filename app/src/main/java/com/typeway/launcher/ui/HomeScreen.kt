@@ -1,15 +1,22 @@
 package com.typeway.launcher.ui
 
+import android.Manifest
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -55,6 +62,7 @@ import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shop
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -116,6 +124,8 @@ import com.typeway.launcher.R
 import com.typeway.launcher.calendar.UpcomingEvent
 import com.typeway.launcher.data.AppCustomization
 import com.typeway.launcher.data.AppEntry
+import com.typeway.launcher.data.AppEntryKind
+import com.typeway.launcher.data.CustomWebShortcut
 import com.typeway.launcher.data.FavoriteFolder
 import com.typeway.launcher.data.FavoriteItemType
 import com.typeway.launcher.data.FavoritesConfig
@@ -123,6 +133,7 @@ import com.typeway.launcher.data.FavoritesOps
 import com.typeway.launcher.data.HomeButtonAction
 import com.typeway.launcher.data.SupportReminderDecision
 import com.typeway.launcher.data.UserSettings
+import com.typeway.launcher.data.WebShortcutUrlUtils
 import com.typeway.launcher.media.NowPlayingState
 import com.typeway.launcher.search.ContactEntry
 import com.typeway.launcher.search.FileEntry
@@ -161,8 +172,10 @@ import com.typeway.launcher.ui.home.SearchGroupLabel
 import com.typeway.launcher.ui.home.SupportReminderDialog
 import com.typeway.launcher.ui.home.SystemActionResultRow
 import com.typeway.launcher.ui.home.TextInputDialog
+import com.typeway.launcher.ui.home.UsageAccessPermissionDialog
 import com.typeway.launcher.ui.home.WIDGET_STACK_INDICATOR_SPACE
 import com.typeway.launcher.ui.home.WeatherWidgetOnlyPrompt
+import com.typeway.launcher.ui.home.WebShortcutDialog
 import com.typeway.launcher.ui.home.HomeStackPlanner
 import com.typeway.launcher.ui.home.HomeWidgetStackPanel
 import com.typeway.launcher.ui.home.WidgetOptionsSheet
@@ -172,8 +185,10 @@ import com.typeway.launcher.ui.home.computeFavoritesLayoutMetrics
 import com.typeway.launcher.ui.settings.SettingsCategory
 import com.typeway.launcher.ui.system.KeyboardUtils
 import com.typeway.launcher.ui.system.OverlayBackHandler
+import com.typeway.launcher.ui.theme.LocalAmoledBlack
 import com.typeway.launcher.ui.theme.LocalHomeOverlayPalette
 import com.typeway.launcher.ui.theme.rememberHomeOverlayPalette
+import com.typeway.launcher.usage.UsageStatsAccess
 import com.typeway.launcher.weather.WeatherError
 import com.typeway.launcher.weather.WeatherMode
 import com.typeway.launcher.weather.WeatherSnapshot
@@ -322,6 +337,46 @@ fun HomeScreen(
     var widgetOptionsId by remember { mutableStateOf<Int?>(null) }
     var isAllAppsOpen by remember { mutableStateOf(false) }
     var showHomeMenu by remember { mutableStateOf(false) }
+    var showCreateWebShortcutDialog by remember { mutableStateOf(false) }
+    var editingWebShortcut by remember { mutableStateOf<CustomWebShortcut?>(null) }
+    var showUsageAccessDialog by remember { mutableStateOf(false) }
+    val installedBrowsers by viewModel.installedBrowsers.collectAsStateWithLifecycle()
+    val shortcutPinnedToast = stringResource(R.string.pin_shortcut_added_toast)
+    val usageReminderOnToast = stringResource(R.string.usage_reminder_enabled_toast)
+    val usageReminderOffToast = stringResource(R.string.usage_reminder_disabled_toast)
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { _ ->
+        if (!UsageStatsAccess.isUsageAccessGranted(context) && !AccessibilityStatus.isEnabled(context)) {
+            showUsageAccessDialog = true
+        }
+    }
+
+    fun handleToggleUsageReminder(app: AppEntry) {
+        val pkg = app.packageName
+        if (pkg.isBlank() || pkg == context.packageName) return
+        val currentlyActive = pkg in settings.usageReminderPackages
+        if (currentlyActive) {
+            viewModel.toggleUsageReminderForPackage(pkg)
+            Toast.makeText(context, usageReminderOffToast, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (!settings.usageRemindersEnabled) {
+            viewModel.setUsageRemindersEnabled(true)
+        }
+        viewModel.toggleUsageReminderForPackage(pkg)
+        Toast.makeText(context, usageReminderOnToast, Toast.LENGTH_SHORT).show()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !UsageStatsAccess.hasNotificationPermission(context)
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else if (!UsageStatsAccess.isUsageAccessGranted(context) &&
+            !AccessibilityStatus.isEnabled(context)
+        ) {
+            showUsageAccessDialog = true
+        }
+    }
 
     val overlayOpen = folderSheetRequest != null ||
         appMenuApp != null ||
@@ -331,7 +386,10 @@ fun HomeScreen(
         renameFolderTarget != null ||
         widgetOptionsId != null ||
         isAllAppsOpen ||
-        showHomeMenu
+        showHomeMenu ||
+        showCreateWebShortcutDialog ||
+        editingWebShortcut != null ||
+        showUsageAccessDialog
     val anyOverlayOpen = overlayOpen || rootOverlayOpen
     val currentFocusState by rememberUpdatedState(
         HomeFocusState(isAllAppsOpen = isAllAppsOpen, isAnyOverlayOpen = anyOverlayOpen),
@@ -366,6 +424,9 @@ fun HomeScreen(
         renameFolderTarget = null
         widgetOptionsId = null
         showHomeMenu = false
+        showCreateWebShortcutDialog = false
+        editingWebShortcut = null
+        showUsageAccessDialog = false
     }
 
     fun closeOverlayForLaunch() {
@@ -975,11 +1036,17 @@ fun HomeScreen(
                             .fillMaxWidth(),
                     ) { searching ->
                         if (searching) {
+                            val activeUsagePackages = if (settings.usageRemindersEnabled) {
+                                settings.usageReminderPackages
+                            } else {
+                                emptySet()
+                            }
                             SearchModeContent(
                                 query = query,
                                 plan = searchPlan,
                                 inlineResult = inlineResult,
                                 appsById = appsByIdSearch,
+                                monitoredUsagePackages = activeUsagePackages,
                                 quickMatchesById = quickMatchesById,
                                 contactsById = contactsById,
                                 filesByUri = filesByUri,
@@ -1125,12 +1192,18 @@ fun HomeScreen(
         }
 
         if (isAllAppsOpen) {
+            val activeUsagePackages = if (settings.usageRemindersEnabled) {
+                settings.usageReminderPackages
+            } else {
+                emptySet()
+            }
             AppDrawerOverlay(
                 apps = drawerApps,
                 topStripApps = aToZTopStripApps,
                 topStripMode = settings.aToZTopStripMode,
                 railSize = settings.aToZRailSize,
                 railSide = settings.aToZRailSide,
+                monitoredUsagePackages = activeUsagePackages,
                 onLaunchApp = { app ->
                     isAllAppsOpen = false
                     focusManager.clearFocus(force = true)
@@ -1188,6 +1261,10 @@ fun HomeScreen(
                     closeOverlayForLaunch()
                     viewModel.launchApp(app)
                 },
+                onLongPressApp = { app ->
+                    folderSheetRequest = null
+                    appMenuApp = app
+                },
                 onRename = { name -> viewModel.renameFolder(folder.id, name) },
                 onToggleApp = { componentKey -> viewModel.toggleAppInFolder(folder.id, componentKey) },
             )
@@ -1196,6 +1273,9 @@ fun HomeScreen(
 
     val menuApp = appMenuApp
     if (menuApp != null) {
+        val canRemind = menuApp.packageName.isNotBlank() && menuApp.packageName != context.packageName
+        val reminderActive = settings.usageRemindersEnabled &&
+            menuApp.packageName in settings.usageReminderPackages
         AppContextMenuSheet(
             app = menuApp,
             isFavorite = FavoritesOps.isPinned(favorites, menuApp.id),
@@ -1205,6 +1285,11 @@ fun HomeScreen(
                 closeOverlayForLaunch()
                 viewModel.launchShortcut(menuApp, shortcut)
             },
+            onPinShortcut = { shortcut ->
+                viewModel.pinNativeShortcutToFavorites(menuApp, shortcut)
+                Toast.makeText(context, shortcutPinnedToast, Toast.LENGTH_SHORT).show()
+                closeOverlayAndRestoreKeyboard()
+            },
             onToggleFavorite = {
                 viewModel.toggleFavorite(menuApp)
                 closeOverlayAndRestoreKeyboard()
@@ -1212,6 +1297,27 @@ fun HomeScreen(
             onAddToFolder = {
                 appMenuApp = null
                 addToFolderApp = menuApp
+            },
+            isUsageReminderActive = reminderActive,
+            onToggleUsageReminder = if (canRemind) {
+                {
+                    appMenuApp = null
+                    handleToggleUsageReminder(menuApp)
+                    if (!showUsageAccessDialog && !isAllAppsOpen) {
+                        restoreSearchFocusAndKeyboard()
+                    }
+                }
+            } else {
+                null
+            },
+            onEditWebShortcut = if (menuApp.kind == AppEntryKind.WEB_SHORTCUT) {
+                {
+                    val found = viewModel.findCustomWebShortcut(menuApp)
+                    appMenuApp = null
+                    if (found != null) editingWebShortcut = found
+                }
+            } else {
+                null
             },
             onEditAliases = {
                 appMenuApp = null
@@ -1221,15 +1327,36 @@ fun HomeScreen(
                 closeOverlayAndRestoreKeyboard()
                 viewModel.hideApp(menuApp.id)
             },
-            onAppInfo = {
-                closeOverlayForLaunch()
-                viewModel.openAppInfo(menuApp.packageName)
-            },
-            onDismiss = { closeOverlayAndRestoreKeyboard() },
-            onUninstall = if (viewModel.canUninstallPackage(menuApp.packageName)) {
+            onAppInfo = if (menuApp.packageName.isNotBlank()) {
                 {
                     closeOverlayForLaunch()
-                    viewModel.uninstallPackage(menuApp.packageName)
+                    viewModel.openAppDetails(context, menuApp)
+                }
+            } else {
+                null
+            },
+            onDismiss = { closeOverlayAndRestoreKeyboard() },
+            onRemoveShortcut = when (menuApp.kind) {
+                AppEntryKind.WEB_SHORTCUT -> {
+                    {
+                        closeOverlayAndRestoreKeyboard()
+                        viewModel.deleteWebShortcut(menuApp)
+                    }
+                }
+
+                AppEntryKind.PINNED_SHORTCUT -> {
+                    {
+                        closeOverlayAndRestoreKeyboard()
+                        viewModel.removePinnedShortcut(menuApp)
+                    }
+                }
+
+                AppEntryKind.APP -> null
+            },
+            onUninstall = if (viewModel.canUninstallApp(menuApp)) {
+                {
+                    closeOverlayForLaunch()
+                    viewModel.uninstallApp(context, menuApp)
                 }
             } else {
                 null
@@ -1257,9 +1384,22 @@ fun HomeScreen(
                     FavoriteItemType.FOLDER -> favItem.folder?.name ?: favItem.id
                 }
             }
-            val subtitle = stringResource(
-                if (isFolder) R.string.favorite_kind_folder else R.string.favorite_kind_app,
-            )
+            val subtitle = when {
+                isFolder -> stringResource(R.string.favorite_kind_folder)
+                favoriteApp?.kind == AppEntryKind.WEB_SHORTCUT ->
+                    favoriteApp.webUrl?.let(WebShortcutUrlUtils::extractDisplayHost)
+                        ?.takeIf { it.isNotEmpty() }
+                        ?: stringResource(R.string.favorite_kind_web_shortcut)
+                favoriteApp?.kind == AppEntryKind.PINNED_SHORTCUT ->
+                    stringResource(R.string.favorite_kind_pinned_shortcut)
+                else -> stringResource(R.string.favorite_kind_app)
+            }
+            val canRemindFav = favoriteApp != null &&
+                favoriteApp.packageName.isNotBlank() &&
+                favoriteApp.packageName != context.packageName
+            val favReminderActive = favoriteApp != null &&
+                settings.usageRemindersEnabled &&
+                favoriteApp.packageName in settings.usageReminderPackages
             FavoriteItemActionsSheet(
                 title = title,
                 subtitle = subtitle,
@@ -1329,10 +1469,34 @@ fun HomeScreen(
                         viewModel.launchShortcut(app, shortcut)
                     }
                 },
+                onPinShortcut = favoriteApp?.let { app ->
+                    { shortcut ->
+                        viewModel.pinNativeShortcutToFavorites(app, shortcut)
+                        Toast.makeText(context, shortcutPinnedToast, Toast.LENGTH_SHORT).show()
+                        closeOverlayAndRestoreKeyboard()
+                    }
+                },
                 onAddToFolder = favoriteApp?.let { app ->
                     {
                         favoriteMenuTarget = null
                         addToFolderApp = app
+                    }
+                },
+                isUsageReminderActive = favReminderActive,
+                onToggleUsageReminder = favoriteApp?.takeIf { canRemindFav }?.let { app ->
+                    {
+                        favoriteMenuTarget = null
+                        handleToggleUsageReminder(app)
+                        if (!showUsageAccessDialog) {
+                            restoreSearchFocusAndKeyboard()
+                        }
+                    }
+                },
+                onEditWebShortcut = favoriteApp?.takeIf { it.kind == AppEntryKind.WEB_SHORTCUT }?.let { app ->
+                    {
+                        val found = viewModel.findCustomWebShortcut(app)
+                        favoriteMenuTarget = null
+                        if (found != null) editingWebShortcut = found
                     }
                 },
                 onEditAliases = favoriteApp?.let { app ->
@@ -1347,17 +1511,36 @@ fun HomeScreen(
                         viewModel.hideApp(app.id)
                     }
                 },
-                onAppInfo = favoriteApp?.let { app ->
+                onAppInfo = favoriteApp?.takeIf { it.packageName.isNotBlank() }?.let { app ->
                     {
                         closeOverlayForLaunch()
-                        viewModel.openAppInfo(app.packageName)
+                        viewModel.openAppDetails(context, app)
+                    }
+                },
+                onDeleteShortcutPermanently = favoriteApp?.let { app ->
+                    when (app.kind) {
+                        AppEntryKind.WEB_SHORTCUT -> {
+                            {
+                                closeOverlayAndRestoreKeyboard()
+                                viewModel.deleteWebShortcut(app)
+                            }
+                        }
+
+                        AppEntryKind.PINNED_SHORTCUT -> {
+                            {
+                                closeOverlayAndRestoreKeyboard()
+                                viewModel.removePinnedShortcut(app)
+                            }
+                        }
+
+                        AppEntryKind.APP -> null
                     }
                 },
                 onUninstall = favoriteApp?.let { app ->
-                    if (viewModel.canUninstallPackage(app.packageName)) {
+                    if (viewModel.canUninstallApp(app)) {
                         {
                             closeOverlayForLaunch()
-                            viewModel.uninstallPackage(app.packageName)
+                            viewModel.uninstallApp(context, app)
                         }
                     } else {
                         null
@@ -1408,6 +1591,10 @@ fun HomeScreen(
 
     if (showHomeMenu) {
         HomeQuickMenuSheet(
+            onAddWebShortcut = {
+                showHomeMenu = false
+                showCreateWebShortcutDialog = true
+            },
             onOpenSettings = {
                 showHomeMenu = false
                 openSettingsAction()
@@ -1420,6 +1607,39 @@ fun HomeScreen(
                 showHomeMenu = false
                 closeOverlayAndRestoreKeyboard()
             },
+        )
+    }
+
+    if (showCreateWebShortcutDialog || editingWebShortcut != null) {
+        val targetShortcut = editingWebShortcut
+        WebShortcutDialog(
+            initialShortcut = targetShortcut,
+            installedBrowsers = installedBrowsers,
+            onSave = { label, url, browserPkg, pinToFavs ->
+                val ok = viewModel.saveWebShortcut(
+                    existingId = targetShortcut?.id,
+                    rawLabel = label,
+                    rawUrl = url,
+                    browserPackage = browserPkg,
+                    pinToFavorites = pinToFavs,
+                )
+                if (ok) {
+                    Toast.makeText(context, shortcutPinnedToast, Toast.LENGTH_SHORT).show()
+                    closeOverlayAndRestoreKeyboard()
+                }
+                ok
+            },
+            onDismiss = { closeOverlayAndRestoreKeyboard() },
+        )
+    }
+
+    if (showUsageAccessDialog) {
+        UsageAccessPermissionDialog(
+            onOpenUsageAccess = {
+                showUsageAccessDialog = false
+                UsageStatsAccess.openUsageAccessSettings(context)
+            },
+            onDismiss = { closeOverlayAndRestoreKeyboard() },
         )
     }
 
@@ -1446,6 +1666,7 @@ private fun SearchModeContent(
     plan: List<SearchSlot>,
     inlineResult: InlineResult?,
     appsById: Map<String, AppEntry>,
+    monitoredUsagePackages: Set<String>,
     quickMatchesById: Map<String, SystemActionMatch>,
     contactsById: Map<String, ContactEntry>,
     filesByUri: Map<String, FileEntry>,
@@ -1484,6 +1705,7 @@ private fun SearchModeContent(
                 plan = plan,
                 inlineResult = inlineResult,
                 appsById = appsById,
+                monitoredUsagePackages = monitoredUsagePackages,
                 quickMatchesById = quickMatchesById,
                 contactsById = contactsById,
                 filesByUri = filesByUri,
@@ -1696,12 +1918,14 @@ private fun NoResults(query: String, modifier: Modifier = Modifier) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SearchResultsList(
     query: String,
     plan: List<SearchSlot>,
     inlineResult: InlineResult?,
     appsById: Map<String, AppEntry>,
+    monitoredUsagePackages: Set<String>,
     quickMatchesById: Map<String, SystemActionMatch>,
     contactsById: Map<String, ContactEntry>,
     filesByUri: Map<String, FileEntry>,
@@ -1780,8 +2004,11 @@ private fun SearchResultsList(
                         app = app,
                         isTopMatch = slot.isTopMatch,
                         showEnterHint = showEnterHint && slot.isTopMatch,
+                        hasUsageReminder = app.packageName.isNotBlank() &&
+                            app.packageName in monitoredUsagePackages,
                         onClick = { onLaunchApp(app) },
                         onLongClick = { onLongPressApp(app) },
+                        modifier = Modifier.animateItem(),
                     )
                 }
 
@@ -1932,6 +2159,7 @@ private fun AppResultRow(
     app: AppEntry,
     isTopMatch: Boolean,
     showEnterHint: Boolean,
+    hasUsageReminder: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -1941,12 +2169,24 @@ private fun AppResultRow(
     val containerColor = if (isTopMatch) {
         MaterialTheme.colorScheme.secondaryContainer
     } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
+        MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f)
     }
     val contentColor = if (isTopMatch) {
         MaterialTheme.colorScheme.onSecondaryContainer
     } else {
         MaterialTheme.colorScheme.onSurface
+    }
+    val border = if (isTopMatch) {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+    } else {
+        null
+    }
+    val subtitle = remember(app.kind, app.webUrl) {
+        if (app.kind == AppEntryKind.WEB_SHORTCUT) {
+            app.webUrl?.let(WebShortcutUrlUtils::extractDisplayHost)?.takeIf { it.isNotEmpty() }
+        } else {
+            null
+        }
     }
 
     Surface(
@@ -1963,6 +2203,7 @@ private fun AppResultRow(
         shape = shape,
         color = containerColor,
         contentColor = contentColor,
+        border = border,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -1970,13 +2211,37 @@ private fun AppResultRow(
         ) {
             AppIcon(app = app, size = 44.dp)
             Spacer(modifier = Modifier.width(14.dp))
-            Text(
-                text = app.label,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = app.label,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = if (isTopMatch) FontWeight.SemiBold else FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = contentColor.copy(alpha = 0.72f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (hasUsageReminder) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Icon(
+                    imageVector = Icons.Filled.Timer,
+                    contentDescription = stringResource(R.string.usage_reminder_active_cd),
+                    tint = if (isTopMatch) {
+                        MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+                    } else {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
+                    },
+                    modifier = Modifier.size(16.dp),
+                )
+            }
             if (isTopMatch && showEnterHint) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
@@ -2003,13 +2268,21 @@ private fun SearchBar(
     modifier: Modifier = Modifier,
 ) {
     val currentOnSearchBarTap by rememberUpdatedState(onSearchBarTap)
+    val amoled = LocalAmoledBlack.current
+    val searchBorder = BorderStroke(
+        width = 1.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(
+            alpha = if (amoled) 0.55f else 0.28f,
+        ),
+    )
 
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = searchBorder,
         tonalElevation = 2.dp,
-        shadowElevation = 1.dp,
+        shadowElevation = 2.dp,
     ) {
         Row(
             modifier = Modifier
@@ -2097,7 +2370,11 @@ private fun SearchBar(
                 },
             )
 
-            if (query.isNotEmpty()) {
+            AnimatedVisibility(
+                visible = query.isNotEmpty(),
+                enter = fadeIn(tween(120)) + scaleIn(tween(140)),
+                exit = fadeOut(tween(90)) + scaleOut(tween(110)),
+            ) {
                 IconButton(onClick = onClear, enabled = searchEnabled) {
                     Icon(
                         imageVector = Icons.Filled.Close,

@@ -1,43 +1,61 @@
 package com.typeway.launcher.data
 
+import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
+import android.content.pm.ShortcutInfo
 import android.graphics.Bitmap
 import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.Drawable
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
+import android.provider.Settings
 import androidx.annotation.RequiresApi
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import com.typeway.launcher.R
 import com.typeway.launcher.SettingsActivity
 import com.typeway.launcher.iconpack.IconPackManager
+import com.typeway.launcher.usage.AppUsageReminderMonitor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
 
+/** Lightweight model for an installed web browser selectable in custom web shortcuts. */
+@Immutable
+data class BrowserAppInfo(
+    val packageName: String,
+    val label: String,
+)
+
 /**
- * Loads all launchable apps across every user profile via [LauncherApps] and keeps them fresh
- * through [LauncherApps.Callback] when packages are installed, removed, changed or made
- * unavailable. Supports external icon packs and keeps the standalone Typeway Settings launcher
- * entry visible (while skipping MainActivity).
+ * Loads all launchable apps and OS-pinned shortcuts (such as browser "Add to Home screen" web
+ * shortcuts) across every user profile via [LauncherApps], keeping them fresh through
+ * [LauncherApps.Callback] when packages or pinned shortcuts change. Supports external icon packs
+ * and keeps the standalone Typeway Settings launcher entry visible (while skipping MainActivity).
  */
 class AppRepository(context: Context) {
 
@@ -67,6 +85,7 @@ class AppRepository(context: Context) {
                 iconPackManager.invalidate(packageName)
                 onActiveIconPackUnavailable?.invoke(packageName)
             }
+            AppUsageReminderMonitor.getInstance(appContext).onPackageRemoved(packageName)
             refresh()
         }
 
@@ -98,6 +117,14 @@ class AppRepository(context: Context) {
             }
             refresh()
         }
+
+        override fun onShortcutsChanged(
+            packageName: String,
+            shortcuts: MutableList<ShortcutInfo>,
+            user: UserHandle,
+        ) {
+            refresh()
+        }
     }
 
     init {
@@ -108,6 +135,9 @@ class AppRepository(context: Context) {
                 callbackRegistered = true
             }
             refresh()
+        }
+        scope.launch {
+            externalRefreshSignals.collect { refresh() }
         }
     }
 
@@ -120,25 +150,116 @@ class AppRepository(context: Context) {
         refresh()
     }
 
-    /** Re-reads launchable activities across all profiles. Safe to call repeatedly; newer win. */
+    /** Re-reads launchable activities and pinned shortcuts across all profiles. */
     fun refresh() {
         if (launcherApps == null) return
         refreshJob?.cancel()
         refreshJob = scope.launch {
             val loaded = runCatching { loadApps() }.getOrNull() ?: return@launch
-            // A newer refresh may have cancelled this one while icons were loading.
             if (!isActive) return@launch
             _apps.value = loaded
         }
     }
 
-    /** Launches the app's main activity on its exact user profile. Returns false instead of crashing. */
+    /** Launches a regular app's main activity on its exact user profile. */
     fun launch(app: AppEntry): Boolean {
         val service = launcherApps ?: return false
         val user = app.userHandle ?: Process.myUserHandle()
         return runCatching {
             service.startMainActivity(app.componentName, user, null, null)
         }.isSuccess
+    }
+
+    /**
+     * True only for removable (non-system, non-Typeway) installed app packages on [app]'s profile.
+     * Pinned shortcuts and custom web shortcuts use "Remove shortcut" instead of package uninstall.
+     */
+    fun canUninstall(app: AppEntry): Boolean {
+        if (app.kind != AppEntryKind.APP) return false
+        if (app.packageName == appContext.packageName) return false
+        val user = app.userHandle ?: Process.myUserHandle()
+        val info: ApplicationInfo = runCatching {
+            launcherApps?.getApplicationInfo(app.packageName, 0, user)
+        }.getOrNull()
+            ?: runCatching {
+                appContext.packageManager.getApplicationInfo(app.packageName, 0)
+            }.getOrNull()
+            ?: return false
+        return (info.flags and ApplicationInfo.FLAG_SYSTEM) == 0
+    }
+
+    /**
+     * Invokes Android's system package uninstaller dialog (`ACTION_DELETE` with `EXTRA_USER` for
+     * work profiles / Samsung Dual Messenger) using the foreground [context] when available.
+     */
+    @Suppress("DEPRECATION")
+    fun requestUninstall(context: Context, app: AppEntry): Boolean {
+        if (!canUninstall(app)) return false
+        val user = app.userHandle ?: Process.myUserHandle()
+        val packageUri = Uri.fromParts("package", app.packageName, null)
+        val useNewTask = context !is Activity
+
+        val deleteIntent = Intent(Intent.ACTION_DELETE, packageUri).apply {
+            putExtra(Intent.EXTRA_USER, user)
+            if (useNewTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        if (runCatching { context.startActivity(deleteIntent) }.isSuccess) return true
+
+        val fallbackUninstall = Intent(Intent.ACTION_UNINSTALL_PACKAGE, packageUri).apply {
+            putExtra(Intent.EXTRA_USER, user)
+            if (useNewTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        if (runCatching { context.startActivity(fallbackUninstall) }.isSuccess) return true
+
+        // Final safety net: open App Details on the exact profile so the user is never stuck.
+        openAppDetails(context, app)
+        return false
+    }
+
+    /** Opens system App Info on the exact [UserHandle] profile when possible. */
+    fun openAppDetails(context: Context, app: AppEntry) {
+        val user = app.userHandle ?: Process.myUserHandle()
+        if (app.kind == AppEntryKind.APP) {
+            val openedViaLauncherApps = runCatching {
+                launcherApps?.startAppDetailsActivity(app.componentName, user, null, null)
+                launcherApps != null
+            }.getOrDefault(false)
+            if (openedViaLauncherApps) return
+        }
+        if (app.packageName.isBlank()) return
+        val intent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", app.packageName, null),
+        ).apply {
+            if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
+    }
+
+    /** Enumerates installed web browsers capable of opening HTTPS links. */
+    suspend fun discoverInstalledBrowsers(): List<BrowserAppInfo> = withContext(Dispatchers.IO) {
+        val pm = appContext.packageManager
+        val probe = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+        val resolved = runCatching {
+            pm.queryIntentActivities(probe, PackageManager.MATCH_ALL)
+        }.getOrNull().orEmpty()
+
+        resolved
+            .mapNotNull { info ->
+                val pkg = info.activityInfo?.packageName?.takeIf {
+                    it.isNotBlank() && it != appContext.packageName && it != "android"
+                } ?: return@mapNotNull null
+                val label = runCatching {
+                    val appInfo = pm.getApplicationInfo(pkg, 0)
+                    pm.getApplicationLabel(appInfo)?.toString()?.trim()
+                }.getOrNull()?.takeIf { it.isNotEmpty() }
+                    ?: runCatching { info.loadLabel(pm)?.toString()?.trim() }.getOrNull()
+                    ?: pkg
+                BrowserAppInfo(packageName = pkg, label = label)
+            }
+            .distinctBy { it.packageName }
+            .sortedBy { it.label.lowercase(Locale.getDefault()) }
     }
 
     /** Unregisters the package callback and cancels in-flight work. Called from ViewModel.onCleared. */
@@ -165,6 +286,7 @@ class AppRepository(context: Context) {
         val metrics = appContext.resources.displayMetrics
         val densityDpi = metrics.densityDpi
         val iconSizePx = (ICON_SIZE_DP * metrics.density).roundToInt().coerceAtLeast(1)
+        val extractMonochrome = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
         val activePack = activeIconPack
         val packAvailable = if (activePack != null) {
@@ -189,14 +311,14 @@ class AppRepository(context: Context) {
             }.getOrDefault(0L)
         }
 
+        val canReadShortcuts = runCatching { service.hasShortcutHostPermission() }.getOrDefault(false)
+
         for (user in profiles) {
             val userSerial = runCatching { userManager?.getSerialNumberForUser(user) }.getOrNull()
                 ?: ComponentKeys.PRIMARY_USER_SERIAL_NUMBER
             val activities = runCatching { service.getActivityList(null, user) }.getOrNull().orEmpty()
             for (info in activities) {
                 val component = info.componentName
-                // Include our standalone SettingsActivity launcher entry; skip MainActivity/others
-                // so Typeway Settings appears exactly once and MainActivity never duplicates it.
                 if (component.packageName == appContext.packageName &&
                     component.className != SettingsActivity::class.java.name
                 ) {
@@ -205,7 +327,6 @@ class AppRepository(context: Context) {
 
                 val label = info.label?.toString()?.trim().takeUnless { it.isNullOrEmpty() }
                     ?: component.packageName
-                val systemIcon = loadSystemIcon(info, component, user, packageManager, densityDpi, iconSizePx)
                 val packIcon = if (packAvailable) {
                     iconPackManager.getIconBitmap(
                         packageName = component.packageName,
@@ -217,6 +338,23 @@ class AppRepository(context: Context) {
                 } else {
                     null
                 }
+                // Single-pass drawable load: avoids decoding the same APK adaptive icon 3x on startup.
+                val rawDrawable = if (packIcon == null || extractMonochrome) {
+                    loadRawActivityDrawable(info, component, packageManager, densityDpi)
+                } else {
+                    null
+                }
+                val systemIcon = if (packIcon == null) {
+                    rasterizeBadgedIcon(rawDrawable, user, packageManager, iconSizePx)
+                } else {
+                    null
+                }
+                val monochromeIcon = if (extractMonochrome) {
+                    extractMonochromeIcon(rawDrawable, component, packageManager, iconSizePx)
+                } else {
+                    null
+                }
+
                 val id = ComponentKeys.forComponent(component.flattenToString(), userSerial)
                 if (!seenIds.add(id)) continue
 
@@ -227,16 +365,56 @@ class AppRepository(context: Context) {
                     packageName = component.packageName,
                     activityName = component.className,
                     icon = packIcon ?: systemIcon,
-                    monochromeIcon = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        extractMonochromeIcon(info, component, densityDpi, iconSizePx)
-                    } else {
-                        null
-                    },
+                    monochromeIcon = monochromeIcon,
                     userSerialNumber = userSerial,
                     userHandle = user,
                     iconFromPack = packIcon != null,
                     firstInstallTime = installTimeFor(component.packageName),
                 )
+            }
+
+            // Include OS-pinned shortcuts (such as Chrome / Samsung Internet / Firefox "Add to Home
+            // screen" web shortcuts) whenever Typeway is the active default Home host.
+            if (canReadShortcuts) {
+                val pinnedShortcuts = runCatching {
+                    val query = LauncherApps.ShortcutQuery()
+                        .setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)
+                    service.getShortcuts(query, user).orEmpty()
+                }.getOrElse { emptyList() }
+
+                for (shortcut in pinnedShortcuts) {
+                    if (!shortcut.isEnabled) continue
+                    val pkg = shortcut.`package`
+                    val shortcutId = shortcut.id
+                    if (pkg.isNullOrBlank() || shortcutId.isNullOrBlank()) continue
+                    val id = WebShortcutUrlUtils.pinnedComponentKey(pkg, shortcutId, userSerial)
+                    if (!seenIds.add(id)) continue
+
+                    val shortLabel = shortcut.shortLabel?.toString()?.trim().orEmpty()
+                    val longLabel = shortcut.longLabel?.toString()?.trim().orEmpty()
+                    val label = shortLabel.ifEmpty { longLabel.ifEmpty { shortcutId } }
+                    val shortcutDrawable = runCatching {
+                        service.getShortcutIconDrawable(shortcut, densityDpi)
+                    }.getOrNull()
+                    val iconBitmap = rasterizeBadgedIcon(shortcutDrawable, user, packageManager, iconSizePx)
+                    val activityComponent = shortcut.activity ?: ComponentName(pkg, shortcutId)
+
+                    entries += AppEntry(
+                        id = id,
+                        label = label,
+                        componentName = activityComponent,
+                        packageName = pkg,
+                        activityName = activityComponent.className,
+                        icon = iconBitmap,
+                        monochromeIcon = null,
+                        userSerialNumber = userSerial,
+                        userHandle = user,
+                        iconFromPack = false,
+                        firstInstallTime = shortcut.lastChangedTimestamp,
+                        kind = AppEntryKind.PINNED_SHORTCUT,
+                        pinnedShortcutId = shortcutId,
+                    )
+                }
             }
         }
 
@@ -246,7 +424,8 @@ class AppRepository(context: Context) {
             ?: ComponentKeys.PRIMARY_USER_SERIAL_NUMBER
         val settingsClassName = SettingsActivity::class.java.name
         val settingsPresent = entries.any {
-            it.packageName == appContext.packageName &&
+            it.kind == AppEntryKind.APP &&
+                it.packageName == appContext.packageName &&
                 it.activityName == settingsClassName &&
                 it.userSerialNumber == primarySerial
         }
@@ -260,17 +439,6 @@ class AppRepository(context: Context) {
                     ?.takeIf { it.isNotEmpty() }
                     ?: appContext.getString(R.string.settings_app_label)
                 val rawDrawable = runCatching { activityInfo.loadIcon(packageManager) }.getOrNull()
-                val systemIcon = rawDrawable?.let { drawable ->
-                    val badged = runCatching { packageManager.getUserBadgedIcon(drawable, primaryUser) }
-                        .getOrDefault(drawable)
-                    runCatching {
-                        badged.toBitmap(
-                            width = iconSizePx,
-                            height = iconSizePx,
-                            config = Bitmap.Config.ARGB_8888,
-                        ).asImageBitmap()
-                    }.getOrNull()
-                }
                 val packIcon = if (packAvailable) {
                     iconPackManager.getIconBitmap(
                         packageName = component.packageName,
@@ -279,6 +447,11 @@ class AppRepository(context: Context) {
                         userSerialNumber = primarySerial,
                         sizePx = iconSizePx,
                     )
+                } else {
+                    null
+                }
+                val systemIcon = if (packIcon == null) {
+                    rasterizeBadgedIcon(rawDrawable, primaryUser, packageManager, iconSizePx)
                 } else {
                     null
                 }
@@ -291,7 +464,7 @@ class AppRepository(context: Context) {
                         packageName = component.packageName,
                         activityName = component.className,
                         icon = packIcon ?: systemIcon,
-                        monochromeIcon = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        monochromeIcon = if (extractMonochrome) {
                             extractMonochromeFromDrawable(rawDrawable, iconSizePx)
                         } else {
                             null
@@ -313,18 +486,22 @@ class AppRepository(context: Context) {
         )
     }
 
-    /** Loads the system activity icon and applies the profile badge (work profile / Dual Messenger). */
-    private fun loadSystemIcon(
+    private fun loadRawActivityDrawable(
         info: LauncherActivityInfo,
         component: ComponentName,
-        user: UserHandle,
         packageManager: PackageManager,
         densityDpi: Int,
+    ): Drawable? =
+        runCatching { info.getIcon(densityDpi) }.getOrNull()
+            ?: runCatching { packageManager.getActivityIcon(component) }.getOrNull()
+
+    private fun rasterizeBadgedIcon(
+        drawable: Drawable?,
+        user: UserHandle,
+        packageManager: PackageManager,
         iconSizePx: Int,
     ): ImageBitmap? {
-        val drawable = runCatching { info.getIcon(densityDpi) }.getOrNull()
-            ?: runCatching { packageManager.getActivityIcon(component) }.getOrNull()
-            ?: return null
+        if (drawable == null) return null
         val badged = runCatching { packageManager.getUserBadgedIcon(drawable, user) }.getOrDefault(drawable)
         return runCatching {
             badged.toBitmap(
@@ -337,33 +514,24 @@ class AppRepository(context: Context) {
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun extractMonochromeIcon(
-        info: LauncherActivityInfo,
+        primaryDrawable: Drawable?,
         component: ComponentName,
-        densityDpi: Int,
+        packageManager: PackageManager,
         iconSizePx: Int,
     ): ImageBitmap? {
-        val candidates = listOfNotNull(
-            runCatching { info.getIcon(densityDpi) }.getOrNull(),
-            runCatching { appContext.packageManager.getActivityIcon(component) }.getOrNull(),
-        )
-        for (drawable in candidates) {
-            val adaptive = drawable as? AdaptiveIconDrawable ?: continue
-            val monochrome = adaptive.monochrome ?: continue
-            val bitmap = runCatching {
-                monochrome.toBitmap(
-                    width = iconSizePx,
-                    height = iconSizePx,
-                    config = Bitmap.Config.ARGB_8888,
-                ).asImageBitmap()
-            }.getOrNull()
-            if (bitmap != null) return bitmap
+        extractMonochromeFromDrawable(primaryDrawable, iconSizePx)?.let { return it }
+        // Only fall back to unbadged PackageManager icon if LauncherActivityInfo returned a
+        // flattened non-adaptive wrapper (e.g. work-profile badge wrapper).
+        if (primaryDrawable !is AdaptiveIconDrawable) {
+            val unbadged = runCatching { packageManager.getActivityIcon(component) }.getOrNull()
+            extractMonochromeFromDrawable(unbadged, iconSizePx)?.let { return it }
         }
         return null
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun extractMonochromeFromDrawable(
-        drawable: android.graphics.drawable.Drawable?,
+        drawable: Drawable?,
         iconSizePx: Int,
     ): ImageBitmap? {
         val adaptive = drawable as? AdaptiveIconDrawable ?: return null
@@ -377,7 +545,13 @@ class AppRepository(context: Context) {
         }.getOrNull()
     }
 
-    private companion object {
-        const val ICON_SIZE_DP = 48f
+    companion object {
+        private const val ICON_SIZE_DP = 48f
+        private val externalRefreshSignals = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+        /** Triggers an immediate catalog refresh across live AppRepository instances in-process. */
+        fun notifyShortcutsChanged() {
+            externalRefreshSignals.tryEmit(Unit)
+        }
     }
 }

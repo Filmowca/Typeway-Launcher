@@ -360,6 +360,9 @@ fun HomeAndWidgetsSettingsScreen(
                 onAddWidget = onAddWidget,
             )
 
+            SettingsSectionHeader(text = stringResource(R.string.settings_section_web_shortcuts))
+            WebShortcutsSettingsCard(viewModel = viewModel)
+
             SettingsSectionHeader(text = stringResource(R.string.settings_section_weather))
             WeatherSettingsSection(
                 viewModel = viewModel,
@@ -475,6 +478,9 @@ fun AppListAndHiddenSettingsScreen(
         SettingsSubScreenContent(padding) {
             SettingsSectionHeader(text = stringResource(R.string.settings_section_a_to_z_drawer))
             AtoZDrowerSettingsCard(viewModel = viewModel, settings = settings)
+
+            SettingsSectionHeader(text = stringResource(R.string.settings_section_usage_reminders))
+            UsageRemindersSettingsSection(viewModel = viewModel, settings = settings)
 
             SettingsSectionHeader(text = stringResource(R.string.settings_section_hidden_apps_privacy))
             HiddenAppsSettingsSection(viewModel = viewModel, settings = settings)

@@ -229,4 +229,17 @@ class AppSearchMatcherTest {
         assertEquals(AppSearchMatcher.SCORE_EXACT, results[0].score)
         assertEquals(AppSearchMatcher.SCORE_PREFIX, results[1].score)
     }
+
+    @Test
+    fun `pre-indexed searchPrepared produces identical ranking to direct search`() {
+        val apps = sampleApps + app("chatgpt_web", "ChatGPT", aliases = listOf("chatgpt.com", "ai"))
+        val prepared = matcher.prepare(apps)
+        val bonuses = mapOf("ytmusic" to 42.0, "gmaps" to 18.5)
+        for (query in listOf("yt", "zabka", "gogle maps", "chatgpt.com", "not", "gm")) {
+            assertEquals(
+                matcher.search(query, apps, bonuses),
+                matcher.searchPrepared(query, prepared, bonuses),
+            )
+        }
+    }
 }

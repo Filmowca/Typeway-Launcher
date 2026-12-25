@@ -8,6 +8,7 @@ import android.graphics.Rect
 import android.os.Bundle
 import android.os.Process
 import android.os.UserHandle
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
@@ -16,6 +17,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 /** UI model for one static/dynamic app shortcut. */
+@Immutable
 data class AppShortcut(
     val id: String,
     val packageName: String,
@@ -25,6 +27,7 @@ data class AppShortcut(
     val userSerialNumber: Long = 0L,
 )
 
+@Immutable
 data class ShortcutsUiState(
     val appId: String,
     val shortcuts: List<AppShortcut> = emptyList(),
@@ -32,7 +35,7 @@ data class ShortcutsUiState(
 )
 
 /**
- * Queries static (manifest) and dynamic shortcuts through LauncherApps, guarded by
+ * Queries static (manifest), dynamic, and pinned shortcuts through LauncherApps, guarded by
  * [LauncherApps.hasShortcutHostPermission] so it never throws SecurityException while Typeway is
  * not the default Home app.
  */
@@ -48,6 +51,7 @@ class AppShortcutsRepository(context: Context) {
     }.getOrDefault(false)
 
     suspend fun loadShortcuts(app: AppEntry): List<AppShortcut> = withContext(Dispatchers.IO) {
+        if (app.kind != AppEntryKind.APP) return@withContext emptyList()
         val service = launcherApps ?: return@withContext emptyList()
         if (!canQueryShortcuts()) return@withContext emptyList()
         val userHandle = app.userHandle ?: Process.myUserHandle()
@@ -97,18 +101,66 @@ class AppShortcutsRepository(context: Context) {
     fun launchShortcut(
         shortcut: AppShortcut,
         userHandle: UserHandle = Process.myUserHandle(),
+    ): Boolean = launchShortcutById(shortcut.packageName, shortcut.id, userHandle)
+
+    fun launchShortcutById(
+        packageName: String,
+        shortcutId: String,
+        userHandle: UserHandle = Process.myUserHandle(),
     ): Boolean {
         val service = launcherApps ?: return false
         if (!canQueryShortcuts()) return false
         return runCatching {
             service.startShortcut(
-                shortcut.packageName,
-                shortcut.id,
+                packageName,
+                shortcutId,
                 null as Rect?,
                 null as Bundle?,
                 userHandle,
             )
         }.isSuccess
+    }
+
+    /** Pins a static/dynamic shortcut into the OS pinned-shortcut set for [packageName]. */
+    suspend fun pinShortcut(
+        packageName: String,
+        shortcutId: String,
+        userHandle: UserHandle = Process.myUserHandle(),
+    ): Boolean = withContext(Dispatchers.IO) {
+        val service = launcherApps ?: return@withContext false
+        if (!canQueryShortcuts()) return@withContext false
+        runCatching {
+            val existingIds = service.getShortcuts(
+                LauncherApps.ShortcutQuery()
+                    .setPackage(packageName)
+                    .setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED),
+                userHandle,
+            ).orEmpty().map { it.id }
+            if (shortcutId !in existingIds) {
+                service.pinShortcuts(packageName, (existingIds + shortcutId).distinct(), userHandle)
+            }
+            true
+        }.getOrDefault(false)
+    }
+
+    /** Unpins an OS-pinned shortcut (e.g. browser "Add to Home screen" shortcut) for [packageName]. */
+    suspend fun unpinShortcut(
+        packageName: String,
+        shortcutId: String,
+        userHandle: UserHandle = Process.myUserHandle(),
+    ): Boolean = withContext(Dispatchers.IO) {
+        val service = launcherApps ?: return@withContext false
+        if (!canQueryShortcuts()) return@withContext false
+        runCatching {
+            val remainingIds = service.getShortcuts(
+                LauncherApps.ShortcutQuery()
+                    .setPackage(packageName)
+                    .setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED),
+                userHandle,
+            ).orEmpty().map { it.id }.filterNot { it == shortcutId }
+            service.pinShortcuts(packageName, remainingIds, userHandle)
+            true
+        }.getOrDefault(false)
     }
 
     private companion object {

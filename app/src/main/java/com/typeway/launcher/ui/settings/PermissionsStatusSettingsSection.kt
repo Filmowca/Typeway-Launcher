@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -49,6 +50,7 @@ import com.typeway.launcher.permissions.DeviceStatus
 import com.typeway.launcher.search.FilesSearchMode
 import com.typeway.launcher.service.AccessibilityStatus
 import com.typeway.launcher.update.ApkInstaller
+import com.typeway.launcher.usage.UsageStatsAccess
 
 private fun hasPermission(context: Context, permission: String): Boolean =
     ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
@@ -68,6 +70,7 @@ fun PermissionsStatusSettingsSection(
     var contactsGranted by remember { mutableStateOf(hasPermission(context, Manifest.permission.READ_CONTACTS)) }
     var allFilesAccess by remember { mutableStateOf(viewModel.hasAllFilesAccess()) }
     var notificationAccess by remember { mutableStateOf(NotificationAccess.isGranted(context)) }
+    var usageAccessGranted by remember { mutableStateOf(UsageStatsAccess.isUsageAccessGranted(context)) }
     var accessibilityEnabled by remember { mutableStateOf(AccessibilityStatus.isEnabled(context)) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -77,6 +80,7 @@ fun PermissionsStatusSettingsSection(
         contactsGranted = hasPermission(context, Manifest.permission.READ_CONTACTS)
         allFilesAccess = viewModel.hasAllFilesAccess()
         notificationAccess = NotificationAccess.isGranted(context)
+        usageAccessGranted = UsageStatsAccess.isUsageAccessGranted(context)
         accessibilityEnabled = AccessibilityStatus.isEnabled(context)
     }
 
@@ -181,6 +185,20 @@ fun PermissionsStatusSettingsSection(
             ),
             enabled = notificationAccess,
             onClick = { NotificationAccess.openSettings(context) },
+        )
+        SettingsDivider(inset = 56.dp)
+        PermissionStatusRow(
+            icon = Icons.Filled.Timer,
+            title = stringResource(R.string.permissions_usage_access_title),
+            summary = stringResource(
+                if (usageAccessGranted) {
+                    R.string.permissions_usage_access_on_summary
+                } else {
+                    R.string.permissions_usage_access_off_summary
+                },
+            ),
+            enabled = usageAccessGranted,
+            onClick = { UsageStatsAccess.openUsageAccessSettings(context) },
         )
         SettingsDivider(inset = 56.dp)
         PermissionStatusRow(

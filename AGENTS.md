@@ -182,6 +182,15 @@ The Home screen is one vertical page with three zones:
   - Actions/IME Search launch the top result.
 
 ### 5.3 Bottom — Search Bar & Gestures
+- **App long-press actions, profile-aware uninstall & shortcuts:** long-press menus across Search,
+  Favorites, Folders and A–Z support profile-aware App Info (`LauncherApps.startAppDetailsActivity`),
+  reliable system uninstallation (`REQUEST_DELETE_PACKAGES` + `ACTION_DELETE` with
+  `Intent.EXTRA_USER` launched from the foreground Activity context), one-tap pinning of native App
+  Shortcuts, custom browser/web URL shortcuts (`WebShortcutsRepository`, plus
+  `PinShortcutActivity` handling `android.content.pm.action.CONFIRM_PIN_SHORTCUT` for browser "Add
+  to Home screen"), and opt-in per-app Usage Time Notifications firing after **5 min, 15 min,
+  30 min, and 60 min (1 hour)** of active foreground usage (`AppUsageReminderMonitor` +
+  `UsageTimeReminderLogic`).
 - Docked directly above the IME using `WindowInsets.ime` / `imePadding()` together with
   `navigationBarsPadding()` / `systemBarsPadding()`.
 - Must adapt automatically to **any third-party keyboard** (Samsung Keyboard, Gboard, SwiftKey,

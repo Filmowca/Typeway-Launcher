@@ -106,7 +106,9 @@ fun AtAGlanceSection(
     val showWeatherSegment = settings.weatherMode == WeatherMode.OPEN_METEO ||
         settings.weatherMode == WeatherMode.MET_NORWAY
     val showCalendar = settings.calendarEnabled && calendarPermissionGranted
-    val nowMillis = System.currentTimeMillis()
+    val nowMillis = remember(now) {
+        now.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    }
     val palette = LocalHomeOverlayPalette.current
     val centered = settings.atAGlanceAlignment == AtAGlanceAlignment.CENTER
     val clockWeight = when (settings.clockFontWeight) {

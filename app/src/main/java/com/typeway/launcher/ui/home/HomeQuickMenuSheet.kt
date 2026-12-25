@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,13 +28,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.typeway.launcher.R
 
-/** Minimal long-press Home wallpaper menu; keeps the in-launcher Settings entry point available. */
+/** Long-press Home wallpaper menu: add browser/web shortcut, open Settings, or replay setup guide. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeQuickMenuSheet(
     onOpenSettings: () -> Unit,
     onRunSetupGuide: () -> Unit,
     onDismiss: () -> Unit,
+    onAddWebShortcut: (() -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -53,6 +55,13 @@ fun HomeQuickMenuSheet(
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.size(8.dp))
+            if (onAddWebShortcut != null) {
+                HomeMenuRow(
+                    icon = Icons.Filled.Language,
+                    label = stringResource(R.string.web_shortcut_add_action),
+                    onClick = onAddWebShortcut,
+                )
+            }
             HomeMenuRow(
                 icon = Icons.Filled.Settings,
                 label = stringResource(R.string.settings_title),

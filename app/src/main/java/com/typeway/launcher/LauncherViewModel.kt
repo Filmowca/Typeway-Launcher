@@ -1,19 +1,17 @@
 package com.typeway.launcher
 
-import android.Manifest
 import android.app.Application
+import android.content.ComponentName
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Process
 import android.provider.AlarmClock
 import android.provider.CalendarContract
 import android.provider.ContactsContract
 import android.provider.Settings
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.typeway.launcher.backup.BackupError
@@ -23,29 +21,33 @@ import com.typeway.launcher.backup.BackupUiState
 import com.typeway.launcher.calendar.CalendarRepository
 import com.typeway.launcher.calendar.LocalCalendarInfo
 import com.typeway.launcher.calendar.UpcomingEvent
+import com.typeway.launcher.data.AToZRailSide
+import com.typeway.launcher.data.AToZRailSize
+import com.typeway.launcher.data.AToZTopStripMode
 import com.typeway.launcher.data.AppCustomization
 import com.typeway.launcher.data.AppCustomizationCodec
 import com.typeway.launcher.data.AppCustomizationOps
 import com.typeway.launcher.data.AppCustomizationRepository
 import com.typeway.launcher.data.AppEntry
+import com.typeway.launcher.data.AppEntryKind
 import com.typeway.launcher.data.AppRepository
 import com.typeway.launcher.data.AppShortcut
 import com.typeway.launcher.data.AppShortcutsRepository
-import com.typeway.launcher.data.FavoriteApp
-import com.typeway.launcher.data.FavoritesConfig
-import com.typeway.launcher.data.FavoritesOps
-import com.typeway.launcher.data.FavoritesRepository
-import com.typeway.launcher.data.FavoritesDisplayMode
-import com.typeway.launcher.data.AToZRailSide
-import com.typeway.launcher.data.AToZRailSize
-import com.typeway.launcher.data.AToZTopStripMode
 import com.typeway.launcher.data.AppThemeMode
 import com.typeway.launcher.data.AtAGlanceAlignment
+import com.typeway.launcher.data.BrowserAppInfo
 import com.typeway.launcher.data.ClockFontWeightOption
 import com.typeway.launcher.data.ColorPaletteOption
+import com.typeway.launcher.data.CustomWebShortcut
+import com.typeway.launcher.data.FavoriteApp
+import com.typeway.launcher.data.FavoritesConfig
+import com.typeway.launcher.data.FavoritesDisplayMode
+import com.typeway.launcher.data.FavoritesOps
+import com.typeway.launcher.data.FavoritesRepository
 import com.typeway.launcher.data.FrecencyCalculator
-import com.typeway.launcher.data.HomeTextColor
 import com.typeway.launcher.data.HomeButtonAction
+import com.typeway.launcher.data.HomeTextColor
+import com.typeway.launcher.data.PinnedShortcutRecord
 import com.typeway.launcher.data.SettingsRepository
 import com.typeway.launcher.data.ShortcutsUiState
 import com.typeway.launcher.data.SupportReminderDecision
@@ -53,6 +55,9 @@ import com.typeway.launcher.data.SupportReminderManager
 import com.typeway.launcher.data.UsageData
 import com.typeway.launcher.data.UsageRepository
 import com.typeway.launcher.data.UserSettings
+import com.typeway.launcher.data.WebShortcutUrlUtils
+import com.typeway.launcher.data.WebShortcutsData
+import com.typeway.launcher.data.WebShortcutsRepository
 import com.typeway.launcher.iconpack.IconPackInfo
 import com.typeway.launcher.iconpack.IconPackManager
 import com.typeway.launcher.media.NotificationAccess
@@ -65,21 +70,23 @@ import com.typeway.launcher.search.ContactPhoneUtils
 import com.typeway.launcher.search.ContactSearchLogic
 import com.typeway.launcher.search.ContactsSearchProvider
 import com.typeway.launcher.search.FileEntry
-import com.typeway.launcher.search.HiddenAppsAccess
 import com.typeway.launcher.search.FileSearchLogic
 import com.typeway.launcher.search.FilesSearchMode
 import com.typeway.launcher.search.FilesSearchProvider
+import com.typeway.launcher.search.HiddenAppsAccess
+import com.typeway.launcher.search.PreparedSearchCandidate
 import com.typeway.launcher.search.SearchCandidate
 import com.typeway.launcher.search.SearchNormalizer
 import com.typeway.launcher.search.SystemActionId
 import com.typeway.launcher.search.SystemActionsController
 import com.typeway.launcher.search.WebSearchEngine
+import com.typeway.launcher.ui.settings.SettingsCategory
 import com.typeway.launcher.update.ApkInstallOutcome
 import com.typeway.launcher.update.ApkInstaller
 import com.typeway.launcher.update.UpdateChecker
-import com.typeway.launcher.ui.settings.SettingsCategory
 import com.typeway.launcher.update.UpdateInstallState
 import com.typeway.launcher.update.UpdateState
+import com.typeway.launcher.usage.AppUsageReminderMonitor
 import com.typeway.launcher.weather.CoarseLocationProvider
 import com.typeway.launcher.weather.MiWeatherDetector
 import com.typeway.launcher.weather.WeatherError
@@ -91,11 +98,11 @@ import com.typeway.launcher.weather.WeatherSnapshot
 import com.typeway.launcher.weather.geocodeCity
 import com.typeway.launcher.widget.LauncherWidgetHost
 import com.typeway.launcher.widget.WidgetCatalog
-import com.typeway.launcher.widget.clampWidgetHeightDp
 import com.typeway.launcher.widget.WidgetHeight
 import com.typeway.launcher.widget.WidgetProviderEntry
 import com.typeway.launcher.widget.WidgetStackHeight
 import com.typeway.launcher.widget.WidgetStackPlacement
+import com.typeway.launcher.widget.clampWidgetHeightDp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -140,6 +147,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val appRepository = AppRepository(application)
     private val settingsRepository = SettingsRepository(application)
     private val favoritesRepository = FavoritesRepository(application)
+    private val webShortcutsRepository = WebShortcutsRepository(application)
     private val calendarRepository = CalendarRepository(application)
     private val locationProvider = CoarseLocationProvider(application)
     private val usageRepository = UsageRepository(application)
@@ -150,6 +158,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val iconPackManager = IconPackManager(application)
     private val nowPlayingController = NowPlayingController(application)
     private val systemActionsController = SystemActionsController(application)
+    private val usageReminderMonitor = AppUsageReminderMonitor.getInstance(application)
     private val matcher = AppSearchMatcher()
 
     val nowPlaying: StateFlow<NowPlayingState?> = nowPlayingController.state
@@ -195,7 +204,81 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         initialValue = UserSettings(),
     )
 
-    val apps: StateFlow<List<AppEntry>> = appRepository.apps
+    val webShortcutsData: StateFlow<WebShortcutsData> = webShortcutsRepository.shortcutsData.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = WebShortcutsData(),
+    )
+
+    private val _installedBrowsers = MutableStateFlow<List<BrowserAppInfo>>(emptyList())
+    val installedBrowsers: StateFlow<List<BrowserAppInfo>> = _installedBrowsers.asStateFlow()
+
+    /**
+     * Unified catalog of installed apps, OS-pinned shortcuts (e.g. Chrome / Samsung Internet /
+     * Firefox "Add to Home screen"), and custom browser URL shortcuts.
+     */
+    val apps: StateFlow<List<AppEntry>> = combine(
+        appRepository.apps,
+        webShortcutsData,
+    ) { installedApps, shortcutsData ->
+        if (shortcutsData.webShortcuts.isEmpty() && shortcutsData.pinnedShortcuts.isEmpty()) {
+            installedApps
+        } else {
+            val pinnedLabels = shortcutsData.pinnedShortcuts.associate { record ->
+                WebShortcutUrlUtils.pinnedComponentKey(
+                    packageName = record.packageName,
+                    shortcutId = record.shortcutId,
+                    userSerialNumber = record.userSerialNumber,
+                ) to record.customLabel
+            }
+            val iconByPackage = HashMap<String, androidx.compose.ui.graphics.ImageBitmap?>()
+            for (entry in installedApps) {
+                if (entry.kind == AppEntryKind.APP && entry.icon != null && entry.packageName !in iconByPackage) {
+                    iconByPackage[entry.packageName] = entry.icon
+                }
+            }
+
+            val adjustedInstalled = installedApps.map { entry ->
+                if (entry.kind == AppEntryKind.PINNED_SHORTCUT) {
+                    val custom = pinnedLabels[entry.id]?.trim()?.takeIf { it.isNotEmpty() }
+                    if (custom != null && custom != entry.label) entry.copy(label = custom) else entry
+                } else {
+                    entry
+                }
+            }
+
+            val customWebEntries = shortcutsData.webShortcuts.mapNotNull { shortcut ->
+                val cleanUrl = WebShortcutUrlUtils.normalizeUrl(shortcut.url) ?: return@mapNotNull null
+                val browserPkg = shortcut.browserPackage?.trim()?.takeIf { it.isNotEmpty() }
+                val id = WebShortcutUrlUtils.webComponentKey(shortcut.id)
+                val label = WebShortcutUrlUtils.suggestLabel(shortcut.label, cleanUrl)
+                AppEntry(
+                    id = id,
+                    label = label,
+                    componentName = ComponentName(appContext.packageName, "web.${shortcut.id}"),
+                    packageName = browserPkg.orEmpty(),
+                    activityName = cleanUrl,
+                    icon = browserPkg?.let { iconByPackage[it] },
+                    monochromeIcon = null,
+                    iconFromPack = false,
+                    firstInstallTime = shortcut.createdAtEpochMs,
+                    kind = AppEntryKind.WEB_SHORTCUT,
+                    webUrl = cleanUrl,
+                )
+            }
+
+            (adjustedInstalled + customWebEntries).sortedWith(
+                compareBy<AppEntry> { it.label.lowercase(Locale.getDefault()) }
+                    .thenBy { it.packageName }
+                    .thenBy { it.activityName }
+                    .thenBy { it.userSerialNumber },
+            )
+        }
+    }.flowOn(Dispatchers.Default).stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = emptyList(),
+    )
 
     val favorites: StateFlow<FavoritesConfig> = favoritesRepository.favorites.stateIn(
         scope = viewModelScope,
@@ -219,14 +302,50 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val shortcutsState: StateFlow<ShortcutsUiState?> = _shortcutsState.asStateFlow()
 
     /**
-     * Ranked app results for the current query; #1 match is first. Hidden apps stay filtered out
-     * unless the exact secret phrase is typed (and biometric unlock, if enabled, has succeeded),
-     * in which case all hidden apps are revealed.
+     * Pre-normalized search index rebuilt ONLY when the app catalog or custom aliases/hidden list
+     * changes — never on keystrokes. Eliminates per-keystroke normalization across 200+ apps.
+     */
+    private val preparedSearchIndex = combine(
+        apps,
+        customization,
+    ) { catalog, custom ->
+        val byId = catalog.associateBy { it.id }
+        val visibleCandidates = catalog.asSequence()
+            .filter { it.id !in custom.hiddenKeys }
+            .map { app ->
+                SearchCandidate(
+                    id = app.id,
+                    label = app.label,
+                    aliases = aliasesForSearch(app, custom),
+                )
+            }
+            .toList()
+        val hiddenSorted = if (custom.hiddenKeys.isEmpty()) {
+            emptyList()
+        } else {
+            catalog.asSequence()
+                .filter { it.id in custom.hiddenKeys }
+                .sortedWith(
+                    compareBy<AppEntry> { SearchNormalizer.normalize(it.label) }
+                        .thenBy { it.id },
+                )
+                .toList()
+        }
+        PreparedCatalogIndex(
+            byId = byId,
+            preparedVisible = matcher.prepare(visibleCandidates),
+            hiddenAppsSorted = hiddenSorted,
+        )
+    }.flowOn(Dispatchers.Default)
+
+    /**
+     * Ranked app & shortcut results for the current query; #1 match is first. Hidden apps stay
+     * filtered out unless the exact secret phrase is typed (and biometric unlock, if enabled, has
+     * succeeded), in which case all hidden apps are revealed.
      */
     val searchResults: StateFlow<List<AppEntry>> = combine(
-        appRepository.apps,
+        preparedSearchIndex,
         _query,
-        customization,
         usageData,
         combine(
             settingsRepository.settings
@@ -240,7 +359,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 unlocked = unlocked,
             )
         },
-    ) { apps, rawQuery, custom, usage, hiddenAccess ->
+    ) { index, rawQuery, usage, hiddenAccess ->
         if (rawQuery.isBlank()) {
             emptyList()
         } else {
@@ -248,29 +367,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val canRevealHidden = isSecretPhrase &&
                 (!hiddenAccess.biometricEnabled || hiddenAccess.unlocked)
             if (canRevealHidden) {
-                apps.asSequence()
-                    .filter { it.id in custom.hiddenKeys }
-                    .sortedWith(
-                        compareBy<AppEntry> { SearchNormalizer.normalize(it.label) }
-                            .thenBy { it.id },
-                    )
-                    .toList()
+                index.hiddenAppsSorted
             } else {
-                val byId = apps.associateBy { it.id }
-                val candidates = apps.asSequence()
-                    .filter { it.id !in custom.hiddenKeys }
-                    .map { app ->
-                        SearchCandidate(
-                            id = app.id,
-                            label = app.label,
-                            aliases = aliasesForSearch(app, custom),
-                        )
-                    }
-                    .toList()
                 val normalizedQuery = SearchNormalizer.normalize(rawQuery)
                 val frecency = FrecencyCalculator.bonuses(usage, System.currentTimeMillis(), normalizedQuery)
-                matcher.search(rawQuery, candidates, frecency)
-                    .mapNotNull { result -> byId[result.candidate.id] }
+                matcher.searchPrepared(rawQuery, index.preparedVisible, frecency)
+                    .mapNotNull { result -> index.byId[result.candidate.id] }
             }
         }
     }.flowOn(Dispatchers.Default).stateIn(
@@ -281,16 +383,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /** Up to 8 apps shown in the A–Z drawer bottom section below Z (recently installed or most used). */
     val aToZTopStripApps: StateFlow<List<AppEntry>> = combine(
-        appRepository.apps,
+        apps,
         usageData,
         settingsRepository.settings.map { it.aToZTopStripMode }.distinctUntilChanged(),
         customization,
-    ) { apps, usage, mode, custom ->
-        val visible = apps.filter { it.id !in custom.hiddenKeys }
+    ) { catalog, usage, mode, custom ->
+        val visible = catalog.filter { it.id !in custom.hiddenKeys }
         when (mode) {
             AToZTopStripMode.OFF -> emptyList()
             AToZTopStripMode.RECENTLY_INSTALLED -> visible
-                .filter { it.firstInstallTime > 0L }
+                .filter { it.kind == AppEntryKind.APP && it.firstInstallTime > 0L }
                 .sortedWith(
                     compareByDescending<AppEntry> { it.firstInstallTime }
                         .thenBy { SearchNormalizer.normalize(it.label) }
@@ -349,6 +451,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _iconPacksLoading = MutableStateFlow(false)
     val iconPacksLoading: StateFlow<Boolean> = _iconPacksLoading.asStateFlow()
     private var iconPacksJob: Job? = null
+    private var browsersJob: Job? = null
     private var appInForeground = false
 
     /** Up to 4 contact matches for the current query (only when Search Contacts is enabled). */
@@ -441,10 +544,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private var pendingUpdateAssetName: String? = null
 
     init {
-        // Persist the first-use timestamp once so the voluntary support reminder schedule is stable.
         viewModelScope.launch { settingsRepository.ensureFirstUseTimestamp() }
 
-        // Resolve the selected external icon pack whenever the persisted preference changes.
         viewModelScope.launch {
             settingsRepository.settings
                 .map { it.iconPackPackage }
@@ -461,7 +562,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             }
         }
 
-        // First-run onboarding gate: existing users with saved favorites are auto-marked done.
+        // Refresh installed browsers, WhatsApp presence, and icon packs ONLY when installed
+        // packages actually change (instead of querying PackageManager on every Home press).
+        viewModelScope.launch {
+            appRepository.apps
+                .map { list -> list.size to list.hashCode() }
+                .distinctUntilChanged()
+                .collect {
+                    _whatsappAvailable.value = detectWhatsApp()
+                    refreshInstalledBrowsers()
+                    refreshIconPacks()
+                }
+        }
+
         viewModelScope.launch {
             val current = settingsRepository.settings.first()
             if (current.onboardingCompleted) {
@@ -483,7 +596,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 .collect { completed -> if (completed) _onboardingGate.value = false }
         }
 
-        // Changing/clearing the secret phrase or biometric protection re-locks hidden apps.
         viewModelScope.launch {
             settingsRepository.settings
                 .map { it.hiddenAppsSecretPhrase to it.hiddenAppsBiometricEnabled }
@@ -491,47 +603,41 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 .collect { _hiddenAppsUnlocked.value = false }
         }
 
-        // "Now Playing" follows its toggle and only runs while Typeway is in the foreground.
         viewModelScope.launch {
             settingsRepository.settings
                 .map { it.nowPlayingEnabled }
                 .distinctUntilChanged()
                 .collect { enabled -> syncNowPlaying(enabled) }
         }
-        refreshIconPacks()
 
-        // Auto-launch a single search match (default OFF).
+        // Auto-launch a single search match (default OFF): reuses pre-indexed searchResults
+        // instead of running a duplicate full-catalog search on the Main thread.
         viewModelScope.launch {
             combine(
-                appRepository.apps,
                 _query,
-                settingsRepository.settings,
-                customization,
-            ) { apps, rawQuery, userSettings, custom ->
-                AutoLaunchInput(
-                    apps = apps,
+                searchResults,
+                settingsRepository.settings
+                    .map { it.autoLaunchSingleMatch to it.hiddenAppsSecretPhrase }
+                    .distinctUntilChanged(),
+            ) { rawQuery, currentResults, (autoLaunchEnabled, secretPhrase) ->
+                AutoLaunchSnapshot(
                     query = rawQuery,
-                    settings = userSettings,
-                    customization = custom,
+                    results = currentResults,
+                    enabled = autoLaunchEnabled,
+                    secretPhrase = secretPhrase,
                 )
-            }.collectLatest { input ->
-                maybeAutoLaunch(input)
+            }.collectLatest { snapshot ->
+                maybeAutoLaunch(snapshot)
             }
         }
 
-        // Calendar settings (enable toggle / calendar selection) are the single source of truth
-        // for refreshing the At a Glance events.
         viewModelScope.launch {
-            // Use the DataStore flow directly (not the StateFlow with its default value) so the
-            // first emitted value reflects persisted settings and never triggers a spurious fetch.
             settingsRepository.settings
                 .map { CalendarTrigger(enabled = it.calendarEnabled, selectedIds = it.selectedCalendarIds) }
                 .distinctUntilChanged()
                 .collect { trigger -> refreshCalendarEventsFor(trigger) }
         }
 
-        // Weather source/location changes refresh immediately; the first persisted emission
-        // (including after app restarts) respects the 30-minute cache TTL.
         viewModelScope.launch {
             settingsRepository.settings
                 .map { WeatherTrigger(mode = it.weatherMode, city = it.weatherCity, useCoarse = it.weatherUseCoarseLocation) }
@@ -543,7 +649,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 }
         }
 
-        // Opt-in contacts search: reload whenever the toggle changes or permission is granted.
         viewModelScope.launch {
             settingsRepository.settings
                 .map { it.contactsSearchEnabled }
@@ -559,7 +664,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 }
         }
 
-        // Opt-in files search: rebuild the lightweight index when mode or SAF folders change.
         viewModelScope.launch {
             settingsRepository.settings
                 .map { FilesTrigger(mode = it.filesSearchMode, folderUris = it.filesFolderUris) }
@@ -575,37 +679,33 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     }
                 }
         }
-
-        _whatsappAvailable.value = detectWhatsApp()
     }
 
-    // --- Lifecycle hooks (called by MainActivity / HomeScreen) -----------------------------
+    // --- Lifecycle hooks (called by MainActivity / SettingsActivity / HomeScreen) ----------
 
-    /** Called from Activity.onStart: connects widgets and resumes foreground media observation. */
     fun onAppStart() {
         appInForeground = true
         widgetHost.startListeningSafely()
         syncNowPlaying()
     }
 
-    /** Called from Activity.onStop: stops widget updates and clears Now Playing while backgrounded. */
     fun onAppStop() {
         appInForeground = false
         widgetHost.stopListeningSafely()
         nowPlayingController.stop()
+        usageReminderMonitor.onLauncherStopped()
     }
 
-    /** Called from Activity.onResume: refresh calendar, weather, statuses and media access. */
     fun onAppResume() {
         _isLaunching.value = false
+        usageReminderMonitor.onLauncherResumed()
         refreshCalendarOnResume()
         refreshWeather(force = false)
-        refreshContacts(force = true)
+        // Use cached contacts on routine Home resumes; full reload happens on permission/toggle change.
+        refreshContacts(force = false)
         refreshFiles(force = false)
-        _whatsappAvailable.value = detectWhatsApp()
         resumePendingUpdateInstall()
         nowPlayingController.onPermissionMaybeChanged()
-        refreshIconPacks()
     }
 
     private fun syncNowPlaying(enabled: Boolean = settings.value.nowPlayingEnabled) {
@@ -616,7 +716,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** Called by HomeScreen on ON_RESUME to reset the launch guard. */
     fun onResume() {
         _isLaunching.value = false
     }
@@ -676,11 +775,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _screen.value = LauncherScreen.Settings
     }
 
-    /**
-     * Handles the system Home intent: returns to Home from other in-launcher screens and always
-     * emits a fresh monotonic reset event so HomeScreen can clear overlays, reset the query and
-     * run the configured Home-button action (default: reset everything & show keyboard).
-     */
     fun handleHomeIntent() {
         if (_onboardingGate.value != false) return
         if (_screen.value != LauncherScreen.Home) {
@@ -695,7 +789,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     // --- Voluntary support reminder --------------------------------------------------------
 
-    /** Evaluates the reminder schedule; call only when the idle Home screen is visible. */
     fun evaluateSupportReminder(nowMs: Long = System.currentTimeMillis()) {
         viewModelScope.launch {
             settingsRepository.ensureFirstUseTimestamp(nowMs)
@@ -714,7 +807,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** Saves the reminder outcome once and dismisses the dialog. */
     fun completeSupportReminder(neverShowAgain: Boolean) {
         val decision = _supportReminderDecision.value ?: return
         _supportReminderDecision.value = null
@@ -863,7 +955,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { settingsRepository.moveWidgetSlot(appWidgetId, delta) }
     }
 
-
     fun setSupportCardCollapsed(collapsed: Boolean) {
         viewModelScope.launch { settingsRepository.setSupportCardCollapsed(collapsed) }
     }
@@ -886,6 +977,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             } finally {
                 _iconPacksLoading.value = false
             }
+        }
+    }
+
+    fun refreshInstalledBrowsers() {
+        browsersJob?.cancel()
+        browsersJob = viewModelScope.launch {
+            _installedBrowsers.value = appRepository.discoverInstalledBrowsers()
         }
     }
 
@@ -937,12 +1035,158 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { settingsRepository.setWeatherAppPackage(packageName) }
     }
 
-    // --- Launching apps & system targets ---------------------------------------------------
+    // --- Opt-in app usage time reminders (5 / 15 / 30 / 60 min) ---------------------------
+
+    fun setUsageRemindersEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setUsageRemindersEnabled(enabled) }
+    }
+
+    fun toggleUsageReminderForPackage(packageName: String) {
+        if (packageName.isBlank() || packageName == appContext.packageName) return
+        viewModelScope.launch { settingsRepository.toggleUsageReminderPackage(packageName) }
+    }
+
+    fun setUsageReminderPackages(packages: Set<String>) {
+        viewModelScope.launch {
+            settingsRepository.setUsageReminderPackages(packages - appContext.packageName)
+        }
+    }
+
+    fun isUsageReminderEnabledFor(app: AppEntry): Boolean =
+        app.packageName.isNotBlank() &&
+            app.packageName != appContext.packageName &&
+            app.packageName in settings.value.usageReminderPackages
+
+    // --- Custom Web Shortcuts & Browser Pinned Shortcuts -----------------------------------
 
     /**
-     * Launches [app] and resets the search state so returning to Typeway starts from a clean,
-     * idle search bar. Launch failures are swallowed (never crash) and timers are reset.
+     * Creates or updates a custom browser URL shortcut. Returns false if [rawUrl] is not a valid
+     * HTTP/HTTPS web address.
      */
+    fun saveWebShortcut(
+        existingId: String?,
+        rawLabel: String,
+        rawUrl: String,
+        browserPackage: String?,
+        pinToFavorites: Boolean,
+    ): Boolean {
+        val cleanUrl = WebShortcutUrlUtils.normalizeUrl(rawUrl) ?: return false
+        val id = existingId?.trim()?.takeIf { it.isNotEmpty() } ?: UUID.randomUUID().toString()
+        val label = WebShortcutUrlUtils.suggestLabel(rawLabel, cleanUrl)
+        val cleanBrowser = browserPackage?.trim()?.takeIf { it.isNotEmpty() }
+        val componentKey = WebShortcutUrlUtils.webComponentKey(id)
+        val existing = webShortcutsData.value.webShortcuts.firstOrNull { it.id == id }
+        val shortcut = CustomWebShortcut(
+            id = id,
+            label = label,
+            url = cleanUrl,
+            browserPackage = cleanBrowser,
+            createdAtEpochMs = existing?.createdAtEpochMs?.takeIf { it > 0L }
+                ?: System.currentTimeMillis(),
+        )
+        viewModelScope.launch {
+            webShortcutsRepository.upsertWebShortcut(shortcut)
+            if (pinToFavorites) {
+                favoritesRepository.update { config ->
+                    FavoritesOps.pinApp(
+                        config,
+                        FavoriteApp(
+                            componentKey = componentKey,
+                            packageName = cleanBrowser.orEmpty(),
+                            className = cleanUrl,
+                        ),
+                    )
+                }
+            }
+        }
+        return true
+    }
+
+    fun findCustomWebShortcut(app: AppEntry): CustomWebShortcut? {
+        val shortcutId = WebShortcutUrlUtils.parseWebShortcutId(app.id) ?: return null
+        return webShortcutsData.value.webShortcuts.firstOrNull { it.id == shortcutId }
+    }
+
+    fun deleteWebShortcut(app: AppEntry) {
+        val shortcutId = WebShortcutUrlUtils.parseWebShortcutId(app.id) ?: return
+        viewModelScope.launch {
+            webShortcutsRepository.removeWebShortcut(shortcutId)
+            favoritesRepository.update { config -> removeComponentEverywhere(config, app.id) }
+            customizationRepository.update { custom ->
+                AppCustomizationOps.unhideApp(
+                    AppCustomizationOps.setAliases(custom, app.id, emptyList()),
+                    app.id,
+                )
+            }
+        }
+    }
+
+    /** Removes an OS-pinned shortcut (e.g. Chrome/Firefox "Add to Home screen" shortcut). */
+    fun removePinnedShortcut(app: AppEntry) {
+        val shortcutId = app.pinnedShortcutId ?: return
+        val user = app.userHandle ?: Process.myUserHandle()
+        viewModelScope.launch {
+            shortcutsRepository.unpinShortcut(app.packageName, shortcutId, user)
+            webShortcutsRepository.removePinnedShortcutRecord(
+                packageName = app.packageName,
+                shortcutId = shortcutId,
+                userSerialNumber = app.userSerialNumber,
+            )
+            favoritesRepository.update { config -> removeComponentEverywhere(config, app.id) }
+            appRepository.refresh()
+        }
+    }
+
+    /** Pins a native static/dynamic App Shortcut directly onto Typeway's Favorites & Search. */
+    fun pinNativeShortcutToFavorites(app: AppEntry, shortcut: AppShortcut) {
+        val user = app.userHandle ?: Process.myUserHandle()
+        val componentKey = WebShortcutUrlUtils.pinnedComponentKey(
+            packageName = shortcut.packageName,
+            shortcutId = shortcut.id,
+            userSerialNumber = shortcut.userSerialNumber,
+        )
+        viewModelScope.launch {
+            val pinned = shortcutsRepository.pinShortcut(shortcut.packageName, shortcut.id, user)
+            if (!pinned) return@launch
+            webShortcutsRepository.upsertPinnedShortcutRecord(
+                PinnedShortcutRecord(
+                    packageName = shortcut.packageName,
+                    shortcutId = shortcut.id,
+                    customLabel = null,
+                    userSerialNumber = shortcut.userSerialNumber,
+                    pinnedAtEpochMs = System.currentTimeMillis(),
+                ),
+            )
+            favoritesRepository.update { config ->
+                FavoritesOps.pinApp(
+                    config,
+                    FavoriteApp(
+                        componentKey = componentKey,
+                        packageName = shortcut.packageName,
+                        className = shortcut.id,
+                        userSerialNumber = shortcut.userSerialNumber,
+                    ),
+                )
+            }
+            appRepository.refresh()
+        }
+    }
+
+    private fun removeComponentEverywhere(
+        config: FavoritesConfig,
+        componentKey: String,
+    ): FavoritesConfig {
+        var next = FavoritesOps.removeApp(config, componentKey)
+        for (folder in FavoritesOps.folders(next)) {
+            if (componentKey in folder.appKeys) {
+                next = FavoritesOps.removeAppFromFolder(next, folder.id, componentKey)
+            }
+        }
+        return next
+    }
+
+    // --- Launching apps, shortcuts & system targets ----------------------------------------
+
     fun launchApp(app: AppEntry) {
         val querySnapshot = _query.value
         if (settings.value.clearSearchOnAppLaunch) {
@@ -950,17 +1194,61 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
         _hiddenAppsUnlocked.value = false
         _isLaunching.value = true
-        val launched = appRepository.launch(app)
+
+        val (launched, launchedPackage) = when (app.kind) {
+            AppEntryKind.APP -> appRepository.launch(app) to app.packageName
+            AppEntryKind.PINNED_SHORTCUT -> {
+                val shortcutId = app.pinnedShortcutId
+                val ok = if (shortcutId != null) {
+                    shortcutsRepository.launchShortcutById(
+                        packageName = app.packageName,
+                        shortcutId = shortcutId,
+                        userHandle = app.userHandle ?: Process.myUserHandle(),
+                    )
+                } else {
+                    false
+                }
+                ok to app.packageName
+            }
+
+            AppEntryKind.WEB_SHORTCUT -> launchWebShortcut(app)
+        }
+
         if (!launched) {
             _isLaunching.value = false
             return
         }
+        if (launchedPackage.isNotBlank()) {
+            usageReminderMonitor.onAppLaunchedFromLauncher(launchedPackage)
+        }
         recordLaunch(app.id, querySnapshot)
-        // Guards the locked-keyboard IME listener while the target app takes focus.
         viewModelScope.launch {
             delay(LAUNCH_GUARD_MS)
             _isLaunching.value = false
         }
+    }
+
+    private fun launchWebShortcut(app: AppEntry): Pair<Boolean, String> {
+        val url = app.webUrl ?: WebShortcutUrlUtils.normalizeUrl(app.activityName) ?: return false to ""
+        val uri = Uri.parse(url)
+        val preferredBrowser = app.packageName.takeIf { it.isNotBlank() }
+        if (preferredBrowser != null) {
+            val explicit = Intent(Intent.ACTION_VIEW, uri)
+                .addCategory(Intent.CATEGORY_BROWSABLE)
+                .setPackage(preferredBrowser)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (runCatching { appContext.startActivity(explicit) }.isSuccess) {
+                return true to preferredBrowser
+            }
+        }
+        val fallback = Intent(Intent.ACTION_VIEW, uri)
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val resolvedPkg = runCatching {
+            appContext.packageManager.resolveActivity(fallback, 0)?.activityInfo?.packageName
+        }.getOrNull().orEmpty()
+        val ok = runCatching { appContext.startActivity(fallback) }.isSuccess
+        return ok to resolvedPkg
     }
 
     private fun recordLaunch(componentKey: String, querySnapshot: String) {
@@ -975,7 +1263,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun openWebUrl(url: String) {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { appContext.startActivity(intent) }
+        val resolvedPkg = runCatching {
+            appContext.packageManager.resolveActivity(intent, 0)?.activityInfo?.packageName
+        }.getOrNull().orEmpty()
+        if (runCatching { appContext.startActivity(intent) }.isSuccess && resolvedPkg.isNotBlank()) {
+            usageReminderMonitor.onAppLaunchedFromLauncher(resolvedPkg)
+        }
     }
 
     // --- Usage history, aliases, hidden apps & shortcuts -----------------------------------
@@ -1007,8 +1300,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun loadShortcuts(app: AppEntry) {
         shortcutsJob?.cancel()
-        if (!shortcutsRepository.canQueryShortcuts()) {
-            // Not the default Home app yet: never query shortcuts (avoids SecurityException).
+        if (app.kind != AppEntryKind.APP || !shortcutsRepository.canQueryShortcuts()) {
             _shortcutsState.value = ShortcutsUiState(appId = app.id, shortcuts = emptyList(), loading = false)
             return
         }
@@ -1043,6 +1335,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             _isLaunching.value = false
             return
         }
+        usageReminderMonitor.onAppLaunchedFromLauncher(shortcut.packageName)
         recordLaunch(app.id, querySnapshot)
         viewModelScope.launch {
             delay(LAUNCH_GUARD_MS)
@@ -1050,7 +1343,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun openAppDetails(activityContext: Context, app: AppEntry) {
+        appRepository.openAppDetails(activityContext, app)
+    }
+
     fun openAppInfo(packageName: String) {
+        if (packageName.isBlank()) return
         val intent = Intent(
             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
             Uri.fromParts("package", packageName, null),
@@ -1058,16 +1356,29 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         runCatching { appContext.startActivity(intent) }
     }
 
-    /** True only for removable (non-system, non-Typeway) packages with an uninstall entry point. */
+    /** True only for removable (non-system, non-Typeway) app packages on [app]'s exact profile. */
+    fun canUninstallApp(app: AppEntry): Boolean = appRepository.canUninstall(app)
+
+    /** Launches the system uninstaller dialog for [app] on its exact user profile. */
+    fun uninstallApp(activityContext: Context, app: AppEntry) {
+        appRepository.requestUninstall(activityContext, app)
+    }
+
     fun canUninstallPackage(packageName: String): Boolean {
-        if (packageName == appContext.packageName) return false
+        if (packageName.isBlank() || packageName == appContext.packageName) return false
         val info = runCatching { appContext.packageManager.getApplicationInfo(packageName, 0) }.getOrNull()
             ?: return false
-        val systemFlags = ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP
-        return (info.flags and systemFlags) == 0
+        return (info.flags and ApplicationInfo.FLAG_SYSTEM) == 0
     }
 
     fun uninstallPackage(packageName: String) {
+        val matching = apps.value.firstOrNull {
+            it.kind == AppEntryKind.APP && it.packageName == packageName
+        }
+        if (matching != null) {
+            appRepository.requestUninstall(appContext, matching)
+            return
+        }
         if (!canUninstallPackage(packageName)) return
         val intent = Intent(
             Intent.ACTION_DELETE,
@@ -1078,10 +1389,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun openWeatherApp() {
         val saved = settings.value.weatherAppPackage
-        val savedApp = saved?.let { packageName -> apps.value.firstOrNull { it.packageName == packageName } }
-        val targetApp = savedApp ?: MiWeatherDetector.find(apps.value)
+        val savedApp = saved?.let { packageName ->
+            apps.value.firstOrNull { it.kind == AppEntryKind.APP && it.packageName == packageName }
+        }
+        val targetApp = savedApp ?: MiWeatherDetector.find(apps.value.filter { it.kind == AppEntryKind.APP })
         if (targetApp != null) {
-            appRepository.launch(targetApp)
+            if (appRepository.launch(targetApp)) {
+                usageReminderMonitor.onAppLaunchedFromLauncher(targetApp.packageName)
+            }
         } else if (saved != null) {
             launchPackage(saved)
         }
@@ -1091,7 +1406,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val chosen = settings.value.clockAppPackage
         if (chosen != null && launchPackage(chosen)) return
 
-        // Smart default: system clock's alarm screen, then a safe set-alarm fallback.
         val showAlarms = Intent(AlarmClock.ACTION_SHOW_ALARMS)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (runCatching { appContext.startActivity(showAlarms) }.isSuccess) return
@@ -1120,13 +1434,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun launchPackage(packageName: String): Boolean {
-        val entry = apps.value.firstOrNull { it.packageName == packageName }
-        if (entry != null && appRepository.launch(entry)) return true
+        val entry = apps.value.firstOrNull { it.kind == AppEntryKind.APP && it.packageName == packageName }
+        if (entry != null && appRepository.launch(entry)) {
+            usageReminderMonitor.onAppLaunchedFromLauncher(packageName)
+            return true
+        }
 
         val intent = appContext.packageManager.getLaunchIntentForPackage(packageName)?.apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         } ?: return false
-        return runCatching { appContext.startActivity(intent) }.isSuccess
+        val ok = runCatching { appContext.startActivity(intent) }.isSuccess
+        if (ok) usageReminderMonitor.onAppLaunchedFromLauncher(packageName)
+        return ok
     }
 
     // --- Favorites & folders ---------------------------------------------------------------
@@ -1193,19 +1512,28 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private fun AppEntry.toFavoriteApp(): FavoriteApp = FavoriteApp(
         componentKey = id,
         packageName = packageName,
-        className = activityName,
+        className = when (kind) {
+            AppEntryKind.APP -> activityName
+            AppEntryKind.PINNED_SHORTCUT -> pinnedShortcutId ?: activityName
+            AppEntryKind.WEB_SHORTCUT -> webUrl ?: activityName
+        },
         userSerialNumber = userSerialNumber,
     )
 
     private fun aliasesForSearch(app: AppEntry, custom: AppCustomization): List<String> {
         val customAliases = custom.aliases[app.id].orEmpty()
-        return if (app.packageName == appContext.packageName &&
-            app.activityName == SettingsActivity::class.java.name
-        ) {
-            (customAliases + SETTINGS_SEARCH_ALIASES).distinct()
-        } else {
-            customAliases
+        val extra = when {
+            app.kind == AppEntryKind.WEB_SHORTCUT -> {
+                val host = app.webUrl?.let(WebShortcutUrlUtils::extractDisplayHost).orEmpty()
+                listOfNotNull(host.takeIf { it.isNotEmpty() })
+            }
+
+            app.packageName == appContext.packageName &&
+                app.activityName == SettingsActivity::class.java.name -> SETTINGS_SEARCH_ALIASES
+
+            else -> emptyList()
         }
+        return if (extra.isEmpty()) customAliases else (customAliases + extra).distinct()
     }
 
     // --- Calendar (strictly opt-in) --------------------------------------------------------
@@ -1220,7 +1548,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** Loads device calendars and, on first enable, selects all calendars by default. */
     fun refreshCalendars() {
         viewModelScope.launch { loadCalendarsAndInitializeIfNeeded() }
     }
@@ -1241,7 +1568,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** Call only after READ_CALENDAR has been granted (Settings permission flow). */
     fun enableCalendarFromSettings() {
         if (!calendarRepository.hasPermission()) {
             _calendarPermissionGranted.value = false
@@ -1291,7 +1617,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 _calendarEvents.value = calendarRepository.loadUpcomingEvents(latest.selectedCalendarIds)
             } else {
                 if (!granted && current.calendarEnabled) {
-                    // Permission was revoked outside the app: disable the opt-in feature cleanly.
                     settingsRepository.setCalendarEnabled(false)
                 }
                 _calendarEvents.value = emptyList()
@@ -1316,7 +1641,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** Manual refresh action (Settings button, pill refresh button, long-press). */
     fun refreshWeatherNow() {
         refreshWeather(force = true)
     }
@@ -1329,8 +1653,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             _weatherLoading.value = true
             _weatherError.value = null
             try {
-                // Always read persisted settings (not the StateFlow's default initial value) so
-                // startup/resume refreshes see the real mode even before the UI flow catches up.
                 val currentSettings = settingsRepository.settings.first()
                 val mode = currentSettings.weatherMode
                 if (mode != WeatherMode.OPEN_METEO && mode != WeatherMode.MET_NORWAY) {
@@ -1349,7 +1671,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     return@launch
                 }
 
-                // Show matching cached data while refreshing (or when offline), never another mode.
                 if (cached != null && cached.source == mode) {
                     _weather.value = cached
                 } else if (_weather.value?.source != mode) {
@@ -1482,12 +1803,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /**
-     * Downloads the release APK selected by [UpdateChecker] (signed `-release.apk` preferred,
-     * never `-unsigned.apk`) into the FileProvider cache and hands it to the package installer.
-     * If Android requires "Install unknown apps" permission first, opens that settings screen
-     * and retries automatically when the app resumes with the permission granted.
-     */
     fun downloadAndInstallUpdate() {
         if (!BuildConfig.ENABLE_IN_APP_UPDATER) return
         val available = _updateState.value as? UpdateState.UpdateAvailable ?: return
@@ -1498,7 +1813,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             return
         }
 
-        // Reuse a verified download from a previous attempt for the same release asset.
         val pending = pendingUpdateApkFile
         if (pendingUpdateAssetName == apkName &&
             pending != null &&
@@ -1529,7 +1843,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** Retries a pending update install after returning from the "Install unknown apps" screen. */
     private fun resumePendingUpdateInstall() {
         if (!BuildConfig.ENABLE_IN_APP_UPDATER) return
         val pending = pendingUpdateApkFile ?: return
@@ -1681,7 +1994,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val url = ContactPhoneUtils.whatsappUrl(contact.phoneNumber) ?: return
         val packageName = WHATSAPP_PACKAGES.firstOrNull { isPackageInstalled(it) } ?: return
         val appIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(packageName)
-        if (!startExternalActivity(appIntent)) {
+        if (startExternalActivity(appIntent)) {
+            usageReminderMonitor.onAppLaunchedFromLauncher(packageName)
+        } else {
             startExternalActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         }
     }
@@ -1712,6 +2027,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                         customization = customizationRepository.customization.first(),
                         usage = if (includeUsage) usageRepository.usageData.first() else null,
                         includeUsage = includeUsage,
+                        webShortcuts = webShortcutsRepository.shortcutsData.first().webShortcuts,
                     )
                     val bytes = BackupManager.encode(backup).toByteArray(Charsets.UTF_8)
                     val resolver = appContext.contentResolver
@@ -1746,6 +2062,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                                 .toSet()
                             val importedSettings = BackupManager.toImportedSettings(backup, accessibleFolders)
                             settingsRepository.applyBackupSettings(importedSettings)
+                            webShortcutsRepository.replaceWebShortcuts(backup.webShortcuts)
                             favoritesRepository.update { backup.favorites }
                             customizationRepository.update { backup.customization }
                             if (includeUsage) {
@@ -1769,33 +2086,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     // --- Auto-launch -----------------------------------------------------------------------
 
-    private suspend fun maybeAutoLaunch(input: AutoLaunchInput) {
-        val rawQuery = input.query
+    private suspend fun maybeAutoLaunch(snapshot: AutoLaunchSnapshot) {
+        val rawQuery = snapshot.query
         if (rawQuery.isBlank()) {
             lastAutoLaunchedQuery = null
             return
         }
-        if (!input.settings.autoLaunchSingleMatch) return
-        // Do not relaunch the same query if an unrelated flow emission (e.g. app refresh) occurs.
+        if (!snapshot.enabled) return
+        if (HiddenAppsAccess.matchesSecretPhrase(rawQuery, snapshot.secretPhrase)) return
         if (rawQuery == lastAutoLaunchedQuery) return
+        if (snapshot.results.size != 1) return
 
-        val candidates = input.apps.asSequence()
-            .filter { it.id !in input.customization.hiddenKeys }
-            .map { app ->
-                SearchCandidate(
-                    id = app.id,
-                    label = app.label,
-                    aliases = aliasesForSearch(app, input.customization),
-                )
-            }
-            .toList()
-        val matches = matcher.search(rawQuery, candidates)
-        if (matches.size != 1) return
-
-        val matchId = matches.first().candidate.id
-        val app = input.apps.firstOrNull { it.id == matchId } ?: return
-
-        // Debounce so fast typing through transient single matches does not launch accidentally.
+        val app = snapshot.results.first()
         delay(AUTO_LAUNCH_DEBOUNCE_MS)
         lastAutoLaunchedQuery = rawQuery
         launchApp(app)
@@ -1812,6 +2114,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         filesJob?.cancel()
         backupJob?.cancel()
         iconPacksJob?.cancel()
+        browsersJob?.cancel()
         nowPlayingController.stop()
         systemActionsController.close()
         contactsProvider.clearCache()
@@ -1821,11 +2124,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         super.onCleared()
     }
 
-    private data class AutoLaunchInput(
-        val apps: List<AppEntry>,
+    private data class PreparedCatalogIndex(
+        val byId: Map<String, AppEntry>,
+        val preparedVisible: List<PreparedSearchCandidate>,
+        val hiddenAppsSorted: List<AppEntry>,
+    )
+
+    private data class AutoLaunchSnapshot(
         val query: String,
-        val settings: UserSettings,
-        val customization: AppCustomization,
+        val results: List<AppEntry>,
+        val enabled: Boolean,
+        val secretPhrase: String,
     )
 
     private data class CalendarTrigger(

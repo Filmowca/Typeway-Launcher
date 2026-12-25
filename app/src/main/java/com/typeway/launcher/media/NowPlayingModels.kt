@@ -1,9 +1,11 @@
 package com.typeway.launcher.media
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlin.math.roundToInt
 
 /** Current media session snapshot shown in the unified Home media & widget panel. */
+@Immutable
 data class NowPlayingState(
     val title: String,
     val artist: String,

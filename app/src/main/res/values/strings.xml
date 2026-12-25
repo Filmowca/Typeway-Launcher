@@ -635,4 +635,63 @@
     <string name="settings_section_version_status">Version status</string>
     <string name="galaxy_store_card_title">Samsung Galaxy Store edition</string>
     <string name="galaxy_store_card_summary">Version %1$s · Updates are delivered securely through the Galaxy Store.</string>
+
+    <!-- Browser &amp; custom web shortcuts -->
+    <string name="pin_shortcut_dialog_title">Add shortcut to Typeway</string>
+    <string name="pin_shortcut_add_to_favorites">Pin to Favorites on Home</string>
+    <string name="pin_shortcut_confirm">Add shortcut</string>
+    <string name="pin_shortcut_added_toast">Shortcut added</string>
+    <string name="pin_shortcut_failed_toast">Could not pin this shortcut.</string>
+    <string name="pin_shortcut_to_favorites_cd">Pin shortcut to Favorites</string>
+    <string name="favorite_kind_web_shortcut">Web shortcut</string>
+    <string name="favorite_kind_pinned_shortcut">Pinned shortcut</string>
+    <string name="web_shortcut_add_action">Add web shortcut</string>
+    <string name="web_shortcut_edit_action">Edit web shortcut</string>
+    <string name="web_shortcut_delete_action">Remove shortcut</string>
+    <string name="web_shortcut_add_title">New web shortcut</string>
+    <string name="web_shortcut_edit_title">Edit web shortcut</string>
+    <string name="web_shortcut_dialog_hint">Create a launcher shortcut to any website or web app. You can also use “Add to Home screen” directly inside your browser.</string>
+    <string name="web_shortcut_url_label">Website address (URL)</string>
+    <string name="web_shortcut_url_placeholder">e.g. youtube.com or https://chat.openai.com</string>
+    <string name="web_shortcut_url_invalid">Enter a valid http:// or https:// web address.</string>
+    <string name="web_shortcut_name_label">Shortcut name</string>
+    <string name="web_shortcut_name_placeholder">Optional — uses domain if empty</string>
+    <string name="web_shortcut_browser_label">Open in browser</string>
+    <string name="web_shortcut_browser_default">System default</string>
+    <string name="settings_section_web_shortcuts">Browser &amp; web shortcuts</string>
+    <string name="settings_web_shortcuts_title">Web app &amp; site shortcuts</string>
+    <string name="settings_web_shortcuts_summary">Pin websites with a chosen browser, or use “Add to Home screen” directly from Chrome, Firefox, Brave or Samsung Internet.</string>
+    <string name="settings_web_shortcuts_empty">No custom web shortcuts yet. Tap below to add one, or pin a page from your browser.</string>
+
+    <!-- Opt-in app usage time reminders (5 / 15 / 30 / 60 min) -->
+    <string name="usage_reminder_channel_name">App usage time reminders</string>
+    <string name="usage_reminder_channel_description">Notifications after 5, 15, 30 and 60 minutes of active usage in selected apps.</string>
+    <string name="usage_reminder_notif_title_minutes">%1$s usage: %2$d min</string>
+    <string name="usage_reminder_notif_title_hour">%1$s usage: 1 hour</string>
+    <string name="usage_reminder_notif_body_minutes">You have been using %1$s for %2$d minutes.</string>
+    <string name="usage_reminder_notif_body_hour">You have been using %1$s for 1 hour. Consider taking a short break.</string>
+    <string name="usage_reminder_notif_body_with_today">%1$s Today total: %2$d min.</string>
+    <string name="usage_reminder_notif_action_home">Go to Home</string>
+    <string name="usage_reminder_intervals_short">5 • 15 • 30 • 60m</string>
+    <string name="action_usage_reminder_enable">Usage time alerts (5/15/30/60m)</string>
+    <string name="action_usage_reminder_disable">Disable usage time alerts</string>
+    <string name="usage_reminder_active_cd">Usage time alerts enabled</string>
+    <string name="usage_reminder_enabled_toast">Usage alerts enabled (5, 15, 30 &amp; 60 min)</string>
+    <string name="usage_reminder_disabled_toast">Usage alerts disabled for this app</string>
+    <string name="usage_reminder_permission_dialog_title">Allow Usage Access for accurate timers</string>
+    <string name="usage_reminder_permission_dialog_message">Grant Usage Access so Typeway can pause and resume the 5, 15, 30 and 60 minute timers accurately when you switch between apps. All checks stay 100%% local on your device.</string>
+    <string name="usage_reminder_open_usage_access">Open Usage Access</string>
+    <string name="usage_reminder_later">Later</string>
+    <string name="settings_section_usage_reminders">Usage time notifications</string>
+    <string name="settings_usage_reminders_title">App usage time notifications</string>
+    <string name="settings_usage_reminders_summary">Receive a gentle reminder after 5 min, 15 min, 30 min and 1 hour of active time in selected apps. You can also toggle this by long-pressing any app.</string>
+    <string name="settings_usage_reminders_empty">No apps selected yet. Add apps below or long-press an app on Home / A–Z.</string>
+    <string name="settings_usage_reminders_add_app">Select apps for reminders</string>
+    <string name="settings_usage_reminders_picker_title">Apps with usage alerts (5/15/30/60m)</string>
+    <string name="settings_usage_reminders_notif_needed">Allow notifications so Typeway can show 5, 15, 30 and 60 minute reminders.</string>
+    <string name="settings_usage_reminders_grant_notif">Allow notifications</string>
+    <string name="settings_usage_reminders_access_needed">Optional: allow Usage Access so timers pause and resume accurately even when you switch apps outside Typeway.</string>
+    <string name="permissions_usage_access_title">Usage Access (App Time Alerts)</string>
+    <string name="permissions_usage_access_on_summary">Granted — accurate 5/15/30/60 min session tracking</string>
+    <string name="permissions_usage_access_off_summary">Not granted — enable only if you use app usage time notifications</string>
 </resources>

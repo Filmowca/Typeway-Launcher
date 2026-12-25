@@ -1,13 +1,33 @@
 package com.typeway.launcher.search
 
 /**
- * A searchable item. Every installed app is a candidate; custom aliases/tags are populated from
- * [com.typeway.launcher.data.AppCustomizationRepository].
+ * A searchable item. Every installed app or shortcut is a candidate; custom aliases/tags are
+ * populated from [com.typeway.launcher.data.AppCustomizationRepository].
  */
 data class SearchCandidate(
     val id: String,
     val label: String,
     val aliases: List<String> = emptyList(),
+)
+
+/**
+ * Pre-normalized representation of a [SearchCandidate] so fast typing in Universal Search never
+ * re-normalizes, re-tokenizes, or re-builds acronyms across 200+ installed apps on every keystroke.
+ */
+class PreparedSearchCandidate internal constructor(
+    val candidate: SearchCandidate,
+    internal val labelTarget: PreparedText?,
+    internal val aliasTargets: List<PreparedText>,
+    internal val sortNormalizedLabel: String,
+)
+
+internal class PreparedText(
+    val normalized: String,
+    val compact: String,
+    val fuzzyText: String,
+    val tokens: List<String>,
+    val fuzzyTokens: List<String>,
+    val acronym: String,
 )
 
 /**
@@ -43,9 +63,23 @@ data class SearchResult(
  */
 class AppSearchMatcher {
 
+    /** Pre-indexes [candidates] once; reuse across keystrokes via [searchPrepared]. */
+    fun prepare(candidates: List<SearchCandidate>): List<PreparedSearchCandidate> =
+        candidates.map(::prepareCandidate)
+
     fun search(
         query: String,
         candidates: List<SearchCandidate>,
+        frecencyBonuses: Map<String, Double> = emptyMap(),
+    ): List<SearchResult> = searchPrepared(
+        query = query,
+        preparedCandidates = prepare(candidates),
+        frecencyBonuses = frecencyBonuses,
+    )
+
+    fun searchPrepared(
+        query: String,
+        preparedCandidates: List<PreparedSearchCandidate>,
         frecencyBonuses: Map<String, Double> = emptyMap(),
     ): List<SearchResult> {
         val normalizedQuery = SearchNormalizer.normalize(query)
@@ -56,9 +90,9 @@ class AppSearchMatcher {
         val fuzzyQuery = compactQuery.filter { it.isLetterOrDigit() }
         val queryTokens = normalizedQuery.split(' ').filter { it.isNotEmpty() }
 
-        return candidates.mapNotNull { candidate ->
-            val baseScore = scoreCandidate(
-                candidate = candidate,
+        return preparedCandidates.mapNotNull { prepared ->
+            val baseScore = scorePreparedCandidate(
+                prepared = prepared,
                 normalizedQuery = normalizedQuery,
                 compactQuery = compactQuery,
                 fuzzyQuery = fuzzyQuery,
@@ -67,43 +101,99 @@ class AppSearchMatcher {
             if (baseScore <= 0) {
                 null
             } else {
-                val rawBonus = frecencyBonuses[candidate.id] ?: 0.0
+                val rawBonus = frecencyBonuses[prepared.candidate.id] ?: 0.0
                 val bonus = if (rawBonus.isFinite() && rawBonus > 0.0) {
                     rawBonus.coerceAtMost(MAX_FRECENCY_BONUS)
                 } else {
                     0.0
                 }
-                SearchResult(candidate = candidate, score = baseScore, frecencyBonus = bonus)
+                IndexedSearchResult(
+                    result = SearchResult(
+                        candidate = prepared.candidate,
+                        score = baseScore,
+                        frecencyBonus = bonus,
+                    ),
+                    sortNormalizedLabel = prepared.sortNormalizedLabel,
+                )
             }
         }.sortedWith(
-            compareByDescending<SearchResult> { it.rankingScore }
-                .thenByDescending { it.score }
-                .thenBy { it.candidate.label.length }
-                .thenBy { SearchNormalizer.normalize(it.candidate.label) }
-                .thenBy { it.candidate.label }
-                .thenBy { it.candidate.id },
+            compareByDescending<IndexedSearchResult> { it.result.rankingScore }
+                .thenByDescending { it.result.score }
+                .thenBy { it.result.candidate.label.length }
+                .thenBy { it.sortNormalizedLabel }
+                .thenBy { it.result.candidate.label }
+                .thenBy { it.result.candidate.id },
+        ).map { it.result }
+    }
+
+    private data class IndexedSearchResult(
+        val result: SearchResult,
+        val sortNormalizedLabel: String,
+    )
+
+    private fun prepareCandidate(candidate: SearchCandidate): PreparedSearchCandidate {
+        val labelTarget = prepareText(candidate.label)
+        val aliasTargets = if (candidate.aliases.isEmpty()) {
+            emptyList()
+        } else {
+            candidate.aliases.mapNotNull { alias ->
+                if (alias.isBlank()) null else prepareText(alias)
+            }
+        }
+        return PreparedSearchCandidate(
+            candidate = candidate,
+            labelTarget = labelTarget,
+            aliasTargets = aliasTargets,
+            sortNormalizedLabel = labelTarget?.normalized ?: SearchNormalizer.normalize(candidate.label),
         )
     }
 
-    private fun scoreCandidate(
-        candidate: SearchCandidate,
+    private fun prepareText(raw: String): PreparedText? {
+        val normalized = SearchNormalizer.normalize(raw)
+        if (normalized.isEmpty()) return null
+        val compactText = compact(normalized)
+        if (compactText.isEmpty()) return null
+        val tokens = SearchNormalizer.tokenize(raw)
+        val acronym = buildString(tokens.size) {
+            for (token in tokens) {
+                if (token.isNotEmpty()) append(token[0])
+            }
+        }
+        val fuzzyText = compactText.filter { it.isLetterOrDigit() }
+        val fuzzyTokens = tokens.mapNotNull { token ->
+            token.filter { it.isLetterOrDigit() }.takeIf { it.isNotEmpty() }
+        }
+        return PreparedText(
+            normalized = normalized,
+            compact = compactText,
+            fuzzyText = fuzzyText,
+            tokens = tokens,
+            fuzzyTokens = fuzzyTokens,
+            acronym = acronym,
+        )
+    }
+
+    private fun scorePreparedCandidate(
+        prepared: PreparedSearchCandidate,
         normalizedQuery: String,
         compactQuery: String,
         fuzzyQuery: String,
         queryTokens: List<String>,
     ): Int {
-        var best = scoreText(
-            text = candidate.label,
-            normalizedQuery = normalizedQuery,
-            compactQuery = compactQuery,
-            fuzzyQuery = fuzzyQuery,
-            queryTokens = queryTokens,
-            penalty = 0,
-        )
-        for (alias in candidate.aliases) {
-            if (alias.isBlank()) continue
-            val aliasScore = scoreText(
-                text = alias,
+        var best = prepared.labelTarget?.let { target ->
+            scorePreparedText(
+                target = target,
+                normalizedQuery = normalizedQuery,
+                compactQuery = compactQuery,
+                fuzzyQuery = fuzzyQuery,
+                queryTokens = queryTokens,
+                penalty = 0,
+            )
+        } ?: 0
+
+        for (aliasTarget in prepared.aliasTargets) {
+            val aliasScore = scorePreparedText(
+                target = aliasTarget,
                 normalizedQuery = normalizedQuery,
                 compactQuery = compactQuery,
                 fuzzyQuery = fuzzyQuery,
@@ -115,44 +205,31 @@ class AppSearchMatcher {
         return best
     }
 
-    private fun scoreText(
-        text: String,
+    private fun scorePreparedText(
+        target: PreparedText,
         normalizedQuery: String,
         compactQuery: String,
         fuzzyQuery: String,
         queryTokens: List<String>,
         penalty: Int,
     ): Int {
-        val normalizedText = SearchNormalizer.normalize(text)
-        if (normalizedText.isEmpty()) return 0
-
-        val compactText = compact(normalizedText)
-        if (compactText.isEmpty()) return 0
-
-        val tokens = SearchNormalizer.tokenize(text)
-        val acronym = buildString(tokens.size) {
-            for (token in tokens) {
-                if (token.isNotEmpty()) append(token[0])
-            }
-        }
-
         val classScore = when {
-            normalizedText == normalizedQuery || compactText == compactQuery ->
+            target.normalized == normalizedQuery || target.compact == compactQuery ->
                 SCORE_EXACT - penalty
 
-            normalizedText.startsWith(normalizedQuery) || compactText.startsWith(compactQuery) ->
+            target.normalized.startsWith(normalizedQuery) || target.compact.startsWith(compactQuery) ->
                 SCORE_PREFIX - penalty
 
-            tokensMatchQueryPrefixes(tokens, queryTokens) ->
+            tokensMatchQueryPrefixes(target.tokens, queryTokens) ->
                 SCORE_WORD_PREFIX - penalty
 
-            acronym.isNotEmpty() && acronym == compactQuery ->
+            target.acronym.isNotEmpty() && target.acronym == compactQuery ->
                 SCORE_ACRONYM_EXACT - penalty
 
-            acronym.isNotEmpty() && acronym.startsWith(compactQuery) ->
+            target.acronym.isNotEmpty() && target.acronym.startsWith(compactQuery) ->
                 SCORE_ACRONYM_PREFIX - penalty
 
-            normalizedText.contains(normalizedQuery) || compactText.contains(compactQuery) ->
+            target.normalized.contains(normalizedQuery) || target.compact.contains(compactQuery) ->
                 SCORE_SUBSTRING - penalty
 
             else -> 0
@@ -164,8 +241,7 @@ class AppSearchMatcher {
 
         val fuzzyBest = fuzzyScore(
             fuzzyQuery = fuzzyQuery,
-            normalizedText = normalizedText,
-            tokens = tokens,
+            target = target,
             singleTokenQuery = queryTokens.size == 1,
         )
         return if (fuzzyBest > 0) (fuzzyBest - penalty).coerceAtLeast(1) else 0
@@ -173,23 +249,17 @@ class AppSearchMatcher {
 
     private fun fuzzyScore(
         fuzzyQuery: String,
-        normalizedText: String,
-        tokens: List<String>,
+        target: PreparedText,
         singleTokenQuery: Boolean,
     ): Int {
-        val fuzzyText = normalizedText.filter { it.isLetterOrDigit() }
-        if (fuzzyText.isEmpty()) return 0
+        if (target.fuzzyText.isEmpty()) return 0
 
         var best = 0
-        // Whole label/alias: catches multi-word typos such as "gogle maps".
-        FuzzyMatcher.typoScore(fuzzyQuery, fuzzyText)?.let { best = maxOf(best, it) }
-        FuzzyMatcher.subsequenceScore(fuzzyQuery, fuzzyText)?.let { best = maxOf(best, it) }
+        FuzzyMatcher.typoScore(fuzzyQuery, target.fuzzyText)?.let { best = maxOf(best, it) }
+        FuzzyMatcher.subsequenceScore(fuzzyQuery, target.fuzzyText)?.let { best = maxOf(best, it) }
 
-        // Single-token typo against individual words: catches typos on one word of multi-word labels.
         if (singleTokenQuery) {
-            for (token in tokens) {
-                val fuzzyToken = token.filter { it.isLetterOrDigit() }
-                if (fuzzyToken.isEmpty()) continue
+            for (fuzzyToken in target.fuzzyTokens) {
                 FuzzyMatcher.typoScore(fuzzyQuery, fuzzyToken)?.let { best = maxOf(best, it) }
                 FuzzyMatcher.subsequenceScore(fuzzyQuery, fuzzyToken)?.let { best = maxOf(best, it) }
             }

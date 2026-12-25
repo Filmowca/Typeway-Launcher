@@ -1,5 +1,6 @@
 package com.typeway.launcher.data
 
+import androidx.compose.runtime.Immutable
 import com.typeway.launcher.search.FilesSearchMode
 import com.typeway.launcher.search.WebSearchEngine
 import com.typeway.launcher.weather.WeatherMode
@@ -101,6 +102,7 @@ enum class AToZRailSide {
  * - weather is OFF (zero network calls) until a source is chosen
  * - automatic location is off until chosen with permission
  */
+@Immutable
 data class UserSettings(
     // Keyboard & search
     val allowHidingKeyboard: Boolean = true,
@@ -171,6 +173,10 @@ data class UserSettings(
 
     // Clock
     val clockAppPackage: String? = null,
+
+    // Opt-in app usage time reminders (5 / 15 / 30 / 60 min)
+    val usageRemindersEnabled: Boolean = true,
+    val usageReminderPackages: Set<String> = emptySet(),
 ) {
     companion object {
         const val DEFAULT_WALLPAPER_SCRIM_ALPHA = 0.30f
