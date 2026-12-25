@@ -1,6 +1,6 @@
 # Samsung Galaxy Store Submission Kit
 
-Everything needed to publish **Typeway Launcher 1.0.0** to Samsung Galaxy Store from Samsung
+Everything needed to publish **Typeway Launcher 1.1.0** to Samsung Galaxy Store from Samsung
 Seller Portal. This kit targets the `galaxy` distribution flavor, which is fully Galaxy Store
 compliant (no `REQUEST_INSTALL_PACKAGES`, no in-app APK updater, no GitHub update checks).
 
@@ -20,7 +20,7 @@ compliant (no `REQUEST_INSTALL_PACKAGES`, no in-app APK updater, no GitHub updat
 - **App Name:** `Typeway Launcher`
 - **Package / Application ID:** `com.typeway.launcher` (same for `github` and `galaxy` flavors)
 - **Category:** `Personalization`
-- **Version:** `1.0.0` (`versionCode = 13`)
+- **Version:** `1.1.0` (`versionCode = 14`)
 - **Privacy Policy URL:** `https://filmowca.github.io/typeway-launcher/privacy.html`
 - **Support URL:** `https://github.com/Filmowca/typeway-launcher/issues`
 - **License:** Source-Available — Free for Personal Use (All Rights Reserved) · final price **Free**
@@ -76,9 +76,9 @@ Restore and a clean version status visible. The voluntary Support card stays unc
 
 When repository signing secrets are configured, GitHub Actions builds and signs both flavors:
 
-- GitHub Release asset: `typeway-v1.0.0-github-release.apk`
-- Galaxy Store artifact: Actions run artifact **`typeway-v1.0.0-galaxy-store-apk`**
-  (the signed `typeway-v1.0.0-galaxy-release.apk`)
+- GitHub Release asset: `typeway-v1.1.0-github-release.apk`
+- Galaxy Store artifact: Actions run artifact **`typeway-v1.1.0-galaxy-store-apk`**
+  (the signed `typeway-v1.1.0-galaxy-release.apk`)
 
 Download the `typeway-v<version>-galaxy-store-apk` artifact from the latest successful Actions
 run and upload that APK to Samsung Seller Portal. It uses the exact same `applicationId` and
@@ -115,5 +115,5 @@ Full copy-paste notes are at the bottom of `LISTING_EN.txt`. Key points for Sams
 - [ ] Upload the four screenshots in `screenshots/` (1080 × 1920 px)
 - [ ] Enter Privacy Policy URL: `https://filmowca.github.io/typeway-launcher/privacy.html`
 - [ ] Select Category: **Personalization**; Price: **Free**
-- [ ] Download `typeway-v1.0.0-galaxy-store-apk` from GitHub Actions and upload it as the APK
+- [ ] Download `typeway-v1.1.0-galaxy-store-apk` from GitHub Actions and upload it as the APK
 - [ ] Verify reviewed APK has no `REQUEST_INSTALL_PACKAGES` permission

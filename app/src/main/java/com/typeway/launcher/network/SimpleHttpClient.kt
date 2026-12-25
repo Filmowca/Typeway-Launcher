@@ -1,5 +1,6 @@
 package com.typeway.launcher.network
 
+import com.typeway.launcher.BuildConfig
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -15,9 +16,10 @@ object SimpleHttpClient {
 
     /**
      * Compliant User-Agent required by MET Norway's terms and also used for Open-Meteo / GitHub.
-     * Keep the version in sync with `versionName` in app/build.gradle.kts.
+     * Automatically tracks `versionName` from `app/build.gradle.kts` via [BuildConfig.VERSION_NAME].
      */
-    const val USER_AGENT = "TypewayLauncher/1.0.0 (https://github.com/Filmowca/typeway-launcher)"
+    const val USER_AGENT =
+        "TypewayLauncher/${BuildConfig.VERSION_NAME} (https://github.com/Filmowca/typeway-launcher)"
 
     private const val MAX_REDIRECTS = 5
     private const val BUFFER_SIZE = 64 * 1024

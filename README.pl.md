@@ -48,7 +48,7 @@ Pobierz podpisany plik **`typeway-v<version>-github-release.apk`** z [najnowszeg
 - **Wsparcie Obtainium** — wklej `https://github.com/Filmowca/Typeway-Launcher` w [Obtainium](https://github.com/ImranR98/Obtainium), aby automatycznie śledzić wydania GitHub.
 - **Wydania zapasowe** — jeśli wydanie zostanie zbudowane bez sekretów podpisywania, publikowany jest zapasowy plik `-debug.apk`. Zalecane są podpisane wydania release, dzięki którym każda aktualizacja instaluje się czysto na poprzedniej wersji.
 
-> **Aktualna wersja źródeł:** `1.0.0` (`versionCode = 13`) · Android 8.0+ (`minSdk 26`) · `targetSdk 35`
+> **Aktualna wersja źródeł:** `1.1.0` (`versionCode = 14`) · Android 8.0+ (`minSdk 26`) · `targetSdk 35`
 
 ---
 
@@ -197,7 +197,7 @@ Tylko funkcje, które naprawdę ich potrzebują, proszą o nie w momencie włąc
 Tak. Aplikacje ze wszystkich dostępnych profili użytkownika są widoczne z oznaczeniami służbowymi/sklonowanymi, uruchamianie i skróty trafiają w dokładny profil, a klucze ulubionych, aliasów i ukrytych apek zachowują zgodność wsteczną ze starszymi danymi i kopiami zapasowymi.
 
 **Jaka jest aktualna wersja?**
-Wersja źródeł **`1.0.0`** (`versionCode = 13`). Odznaka najnowszego wydania na górze zawsze pokazuje najświeższe wydanie opublikowane na GitHubie.
+Wersja źródeł **`1.1.0`** (`versionCode = 14`). Odznaka najnowszego wydania na górze zawsze pokazuje najświeższe wydanie opublikowane na GitHubie.
 
 ---
 

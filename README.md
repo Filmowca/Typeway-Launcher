@@ -48,7 +48,7 @@ Get the signed **`typeway-v<version>-github-release.apk`** from the [latest GitH
 - **Obtainium support** — paste `https://github.com/Filmowca/Typeway-Launcher` into [Obtainium](https://github.com/ImranR98/Obtainium) to track GitHub Releases automatically.
 - **Fallback builds** — if a release is built without signing secrets, a `-debug.apk` fallback is published instead. Signed release builds are recommended so each update installs cleanly over the previous one.
 
-> **Current source version:** `1.0.0` (`versionCode = 13`) · Android 8.0+ (`minSdk 26`) · `targetSdk 35`
+> **Current source version:** `1.1.0` (`versionCode = 14`) · Android 8.0+ (`minSdk 26`) · `targetSdk 35`
 
 ---
 
@@ -197,7 +197,7 @@ Only features that need a permission ask for it, at the moment you enable them. 
 Yes. Apps from all available user profiles are listed with work/cloned badges, launch and shortcuts target the exact profile, and favorites/aliases/hidden-app keys remain backward compatible with older local data and backups.
 
 **What is the current version?**
-Source version **`1.0.0`** (`versionCode = 13`). The Latest Release badge at the top always reflects the newest published GitHub Release.
+Source version **`1.1.0`** (`versionCode = 14`). The Latest Release badge at the top always reflects the newest published GitHub Release.
 
 ---
 

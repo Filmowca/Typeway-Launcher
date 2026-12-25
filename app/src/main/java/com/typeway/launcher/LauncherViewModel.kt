@@ -2169,7 +2169,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         const val AUTO_LAUNCH_DEBOUNCE_MS = 320L
         const val LAUNCH_GUARD_MS = 1_200L
         const val WEATHER_CACHE_TTL_MS = 30L * 60L * 1000L
-        const val FALLBACK_VERSION_NAME = "1.0.0"
+        const val FALLBACK_VERSION_NAME = BuildConfig.VERSION_NAME
         const val CONTACT_RESULT_LIMIT = 4
         const val FILE_RESULT_LIMIT = 5
         const val TOP_STRIP_LIMIT = 8

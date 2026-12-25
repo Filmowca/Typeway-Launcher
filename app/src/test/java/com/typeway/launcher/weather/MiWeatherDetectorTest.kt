@@ -23,8 +23,13 @@ class WeatherHelpersTest {
     fun `met norway user agent is compliant`() {
         assertTrue(
             com.typeway.launcher.network.SimpleHttpClient.USER_AGENT
-                .startsWith("TypewayLauncher/1.0.0 (https://github.com/Filmowca/typeway-launcher)"),
+                .startsWith(
+                    "TypewayLauncher/${com.typeway.launcher.BuildConfig.VERSION_NAME} " +
+                        "(https://github.com/Filmowca/typeway-launcher)",
+                ),
         )
+        assertEquals("1.1.0", com.typeway.launcher.BuildConfig.VERSION_NAME)
+        assertEquals(14, com.typeway.launcher.BuildConfig.VERSION_CODE)
     }
 
     @Test

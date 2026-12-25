@@ -645,10 +645,10 @@ fun ClockSettingsSection(
     }
 }
 
-/** Installed app versionName with a defensive fallback matching the current milestone. */
+/** Installed app versionName with a defensive fallback matching BuildConfig.VERSION_NAME. */
 fun installedAppVersionName(context: Context): String = runCatching {
     context.packageManager.getPackageInfo(context.packageName, 0).versionName
-}.getOrNull()?.takeIf { it.isNotBlank() } ?: "1.0.0"
+}.getOrNull()?.takeIf { it.isNotBlank() } ?: BuildConfig.VERSION_NAME
 
 /** Installed app versionCode (API 28+ longVersionCode, legacy fallback). */
 @Suppress("DEPRECATION")
@@ -659,7 +659,7 @@ fun installedAppVersionCode(context: Context): Int = runCatching {
     } else {
         info.versionCode
     }
-}.getOrDefault(13)
+}.getOrDefault(BuildConfig.VERSION_CODE)
 
 /** Manual GitHub release updater (checks only when the user taps the button). */
 @Composable

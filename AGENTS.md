@@ -437,7 +437,7 @@ Backup & Restore. v0.5.0 release hardening adds consistent release signing, R8 r
   launches the package installer with `FLAG_GRANT_READ_URI_PERMISSION | FLAG_ACTIVITY_NEW_TASK`
   after the `canRequestPackageInstalls()` / `ACTION_MANAGE_UNKNOWN_APP_SOURCES` flow. All update
   actions are guarded by `BuildConfig.ENABLE_IN_APP_UPDATER`.
-- **Version:** `versionCode = 13`, `versionName = "1.0.0"` (Milestone 12).
+- **Version:** `versionCode = 14`, `versionName = "1.1.0"` (Milestone 13).
 - **Serialization dependency:** `kotlinx-serialization-json` (1.8.1) with the Kotlin serialization
   Gradle plugin (same version as Kotlin); used for favorites, widget slots, weather place/cache,
   launch usage/frecency, and app customization (aliases + hidden apps). No Room/KSP plugins.
@@ -480,7 +480,9 @@ Backup & Restore. v0.5.0 release hardening adds consistent release signing, R8 r
 - Automatically creates/updates a GitHub Release with `softprops/action-gh-release@v2` on pushes
   to `main`, `v*` tags, or manual dispatch with `publish_release == true`, attaching
   `typeway-v<version>-github-release.apk` (signed) or `typeway-v<version>-debug.apk` (no signing
-  secrets).
+  secrets). Release notes are generated once via GitHub's `releases/generate-notes` API against the
+  previous distinct release tag and written via `body_path` (`append_body: false`) so rebuilding an
+  existing tag overwrites the body cleanly and never appends duplicate `Full Changelog` blocks.
 
 ### Local commands
 Requires JDK 17, Android SDK Platform 35 + Build-Tools 34/35, and Gradle 8.11.1 (or Android Studio).
@@ -492,7 +494,7 @@ gradle assembleGithubDebug assembleGalaxyDebug
 gradle assembleGithubRelease assembleGalaxyRelease
 ```
 
-## 10. Current Architecture (Milestone 12)
+## 10. Current Architecture (Milestone 13 — v1.1.0)
 
 ```
 app/src/main/java/com/typeway/launcher/
@@ -500,23 +502,27 @@ app/src/main/java/com/typeway/launcher/
 │                                # icons, widget host lifecycle, picker dialog, bind/configure flow,
 │                                # onNewIntent Home reset tick + IME show callback, A–Z overlay mirror
 │                                # for pre-IME Back interception
-├── LauncherViewModel.kt         # Search (apps+contacts+files), favorites, calendar, weather, widgets,
-│                                # media state, updates, shortcuts, usage/customization, SAF backup
+├── PinShortcutActivity.kt       # Translucent M3 dialog handling CONFIRM_PIN_SHORTCUT ("Add to Home screen")
+├── LauncherViewModel.kt         # Pre-indexed search (apps+shortcuts+contacts+files), favorites, calendar,
+│                                # weather, widgets, media state, updates, usage reminders, SAF backup
 │                                # export/import, support-reminder evaluation, Settings deep-link request
 ├── backup/BackupManager.kt      # @Serializable TypewayBackup (schemaVersion 1), pretty JSON codec, validation
 ├── calendar/                    # CalendarContract repository + pure CalendarEventLogic
 ├── data/
-│   ├── AppEntry.kt / AppRepository.kt        # LauncherApps enumeration, live refresh, adaptive monochrome layer
+│   ├── AppEntry.kt / AppRepository.kt        # LauncherApps + pinned-shortcut enumeration, single-pass icon
+│   │                                         # + monochrome decode, browser discovery, profile-aware uninstall
 │   ├── FavoritesModels.kt / FavoritesRepository.kt  # JSON favorites/folders in DataStore
+│   ├── WebShortcutsModels.kt / WebShortcutsRepository.kt # Custom HTTP/HTTPS shortcuts + pinned label records
 │   ├── UsageRepository.kt       # launchCount / lastLaunch / recent picks + FrecencyCalculator
 │   ├── AppCustomizationRepository.kt # @Serializable aliases/tags + hidden app keys
-│   ├── AppShortcutsRepository.kt # static/dynamic shortcuts via LauncherApps (permission-guarded)
+│   ├── AppShortcutsRepository.kt # static/dynamic/pinned shortcuts via LauncherApps (permission-guarded)
 │   ├── SupportReminderManager.kt # pure 2-day / 90-day / quarterly support-reminder schedule
 │   ├── UserSettings.kt / SettingsRepository.kt # all settings incl. contacts/files modes, themed icons,
-│   │                                           # layout/rail/support-reminder fields, panel placement,
-│   │                                           # backup apply
+│   │                                           # layout/rail/support-reminder/usage-reminder fields, backup apply
 ├── SettingsActivity.kt          # Standalone Typeway Settings LAUNCHER activity (onboarding gate, widget flow)
-├── network/SimpleHttpClient.kt  # HttpURLConnection GET + GitHub APK download, User-Agent (1.0.0)
+├── network/SimpleHttpClient.kt  # HttpURLConnection GET + GitHub APK download, User-Agent (BuildConfig.VERSION_NAME)
+├── usage/                       # Opt-in 5/15/30/60 min app usage reminders (UsageTimeReminderLogic,
+│                                # AppUsageReminderMonitor, UsageStatsAccess, UsageReminderNotifier, alarm receiver)
 ├── search/
 │   ├── SearchNormalizer.kt / AppSearchMatcher.kt / FuzzyMatcher.kt
 │   ├── InlineCalculator.kt / WebSearch.kt
@@ -757,6 +763,18 @@ an earlier one unless explicitly asked.
   `store/galaxy/` kit (512×512 adaptive-icon PNG icon, EN/PL listing + reviewer notes, 1080×1920
   screenshots, submission README and Pillow screenshot script). Bumped to `1.0.0`
   (`versionCode = 13`) with updated tests/docs; real device screenshots showcase included.
+- **Milestone 13 — Browser/Web Shortcuts, App Usage Time Alerts, Uninstall Fix & Performance (done, v1.1.0):**
+  Fixed Android 9–16 long-press app uninstallation (`REQUEST_DELETE_PACKAGES` + profile-aware
+  `ACTION_DELETE` with `Intent.EXTRA_USER` from foreground `Activity` context, plus long-press
+  context menus inside open Folders). Added native browser "Add to Home screen" support
+  (`PinShortcutActivity` handling `CONFIRM_PIN_SHORTCUT`, live `FLAG_MATCH_PINNED` sync, one-tap
+  pinning of native App Shortcuts) and custom HTTP/HTTPS web shortcuts with target browser
+  selection (`WebShortcutsRepository`, backed up in schema 1). Added opt-in per-app Usage Time
+  Notifications at **5 min, 15 min, 30 min, and 60 min** (`AppUsageReminderMonitor` +
+  `UsageTimeReminderLogic`, `POST_NOTIFICATIONS` + `PACKAGE_USAGE_STATS` + optional Accessibility
+  window transitions). Pre-indexed search candidates (`PreparedSearchCandidate`), single-pass
+  startup icon + monochrome decoding, `@Immutable` Compose stability, Material 3 hairline contrast
+  polish, idempotent CI release-note generation, and bump to `1.1.0` (`versionCode = 14`).
 - **Future work** (only when explicitly requested as a new milestone):
   - Further home-screen/widget enhancements, performance polish, additional gesture customization.
 
@@ -788,3 +806,9 @@ an earlier one unless explicitly asked.
    `local.properties` or build outputs.
 10. **Document changes** that alter architecture, build setup, CI, or this specification by updating
     `AGENTS.md` in the same change.
+11. **Release versioning discipline:** every release-bound feature or bugfix batch merged/pushed to
+    `main` must increment `versionCode` by `+1` and bump `versionName` in `app/build.gradle.kts`,
+    and add a matching `## [<versionName>]` section at the top of `CHANGELOG.md`. Never ship new
+    release commits without bumping `versionCode`/`versionName`, otherwise GitHub Actions will
+    overwrite the previous `v<versionName>` release tag instead of publishing a new version
+    detectable by the in-app updater and external stores.
