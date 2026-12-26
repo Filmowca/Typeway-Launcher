@@ -111,6 +111,8 @@ class PowerFeaturesV12Test {
         assertNotNull(snapshot)
         val eurToPln = InlineCalculator.evaluate("50€ na zł", currencyRates = snapshot)
         assertEquals("215 PLN", eurToPln?.displayValue)
+        val noConnector = InlineCalculator.evaluate("108 usd eur", currencyRates = snapshot)
+        assertEquals("100 EUR", noConnector?.displayValue)
         val usdToEur = InlineCalculator.evaluate("108 usd to eur", currencyRates = snapshot)
         assertEquals("100 EUR", usdToEur?.displayValue)
         // Without rates snapshot, currency conversion returns null (zero network default).
@@ -120,6 +122,7 @@ class PowerFeaturesV12Test {
     @Test
     fun `quick notes parse add search and remove cleanly without colliding with phones`() {
         assertEquals("kupić mleko", QuickNotesOps.parseCreateCommand("+ kupić mleko"))
+        assertEquals("kupić mleko", QuickNotesOps.parseCreateCommand("+kupić mleko"))
         assertNull(QuickNotesOps.parseCreateCommand("+48 600 123 456"))
         assertNull(QuickNotesOps.parseCreateCommand("+5"))
         assertNull(QuickNotesOps.parseCreateCommand("+   "))
@@ -129,6 +132,8 @@ class PowerFeaturesV12Test {
         data = QuickNotesOps.addNote(data, "Spotkanie o 15:00", nowMs = 200L, id = "n2")
         val matches = QuickNotesOps.search(data.notes, "mleko")
         assertEquals(listOf("n1"), matches.map { it.id })
+        val allNotes = QuickNotesOps.search(data.notes, "notatki")
+        assertEquals(listOf("n2", "n1"), allNotes.map { it.id })
 
         val stack = HomeStackPlanner.plan(
             nowPlaying = null,

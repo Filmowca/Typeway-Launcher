@@ -217,6 +217,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _onboardingGate = MutableStateFlow<Boolean?>(null)
     val onboardingGate: StateFlow<Boolean?> = _onboardingGate.asStateFlow()
 
+    /** True once the first persisted UserSettings snapshot has been emitted from DataStore. */
+    private val _settingsLoaded = MutableStateFlow(false)
+    val settingsLoaded: StateFlow<Boolean> = _settingsLoaded.asStateFlow()
+
     val settings: StateFlow<UserSettings> = settingsRepository.settings.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
@@ -663,6 +667,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     init {
         viewModelScope.launch { settingsRepository.ensureFirstUseTimestamp() }
+        viewModelScope.launch {
+            settingsRepository.settings.first()
+            _settingsLoaded.value = true
+        }
+        viewModelScope.launch {
+            settingsRepository.settings
+                .map { it.notificationBadgesEnabled }
+                .distinctUntilChanged()
+                .collect { enabled ->
+                    if (enabled) NotificationBadgesStore.requestRefresh(appContext)
+                }
+        }
 
         viewModelScope.launch {
             settingsRepository.settings
@@ -777,7 +793,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
         viewModelScope.launch {
             settingsRepository.settings
-                .map { CalendarTrigger(enabled = it.calendarEnabled, selectedIds = it.selectedCalendarIds) }
+                .map {
+                    CalendarTrigger(
+                        enabled = it.calendarEnabled,
+                        searchEnabled = it.searchCalendarEventsEnabled,
+                        selectedIds = it.selectedCalendarIds,
+                    )
+                }
                 .distinctUntilChanged()
                 .collect { trigger -> refreshCalendarEventsFor(trigger) }
         }
@@ -850,6 +872,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         refreshFiles(force = false)
         if (settings.value.currencyConversionEnabled) {
             viewModelScope.launch { currencyRatesRepository.refreshIfStale(force = false) }
+        }
+        if (settings.value.notificationBadgesEnabled) {
+            NotificationBadgesStore.requestRefresh(appContext)
+        }
+        if (settings.value.searchAppShortcutsEnabled &&
+            _searchableShortcuts.value.isEmpty() &&
+            shortcutsRepository.canQueryShortcuts()
+        ) {
+            viewModelScope.launch {
+                _searchableShortcuts.value = shortcutsRepository.loadAllSearchableShortcuts(apps.value)
+            }
         }
         resumePendingUpdateInstall()
         nowPlayingController.onPermissionMaybeChanged()
@@ -1265,7 +1298,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun setNotificationBadgesEnabled(enabled: Boolean) {
-        viewModelScope.launch { settingsRepository.setNotificationBadgesEnabled(enabled) }
+        viewModelScope.launch {
+            settingsRepository.setNotificationBadgesEnabled(enabled)
+            if (enabled) NotificationBadgesStore.requestRefresh(appContext)
+        }
     }
 
     fun setNotificationBadgeStyle(style: NotificationBadgeStyle) {
@@ -1373,6 +1409,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setAppCustomIcon(componentKey: String, packPackage: String?, drawableName: String?) {
         updateCustomization { config ->
             AppCustomizationOps.setCustomIcon(config, componentKey, packPackage, drawableName)
+        }
+    }
+
+    fun setAppCustomIconFromApp(componentKey: String, sourceApp: AppEntry) {
+        val spec = "app:${sourceApp.componentName.flattenToString()}"
+        updateCustomization { config ->
+            AppCustomizationOps.setCustomIconSpec(config, componentKey, spec)
         }
     }
 
@@ -1941,10 +1984,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private suspend fun refreshCalendarEventsFor(trigger: CalendarTrigger) {
         val granted = calendarRepository.hasPermission()
         _calendarPermissionGranted.value = granted
-        if (trigger.enabled && granted) {
-            _calendarEvents.value = calendarRepository.loadUpcomingEvents(trigger.selectedIds)
+        _calendarEvents.value = if (trigger.enabled && granted) {
+            calendarRepository.loadUpcomingEvents(trigger.selectedIds)
         } else {
-            _calendarEvents.value = emptyList()
+            emptyList()
+        }
+        _searchableCalendarEvents.value = if (trigger.searchEnabled && granted) {
+            calendarRepository.loadSearchableEvents(trigger.selectedIds)
+        } else {
+            emptyList()
         }
     }
 
@@ -2553,6 +2601,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private data class CalendarTrigger(
         val enabled: Boolean,
+        val searchEnabled: Boolean,
         val selectedIds: Set<Long>,
     )
 

@@ -147,6 +147,24 @@ object AppCustomizationOps {
         }
         return config.copy(customIcons = updated)
     }
+
+    fun setCustomIconSpec(
+        config: AppCustomization,
+        componentKey: String,
+        spec: String?,
+    ): AppCustomization {
+        if (componentKey.isBlank()) return config
+        val clean = spec?.trim()?.takeIf { it.isNotEmpty() }
+        val updated = config.customIcons.toMutableMap()
+        if (clean == null) {
+            if (!updated.containsKey(componentKey)) return config
+            updated.remove(componentKey)
+        } else {
+            if (updated[componentKey] == clean) return config
+            updated[componentKey] = clean
+        }
+        return config.copy(customIcons = updated)
+    }
 }
 
 // Dedicated local-only DataStore file for aliases/tags and hidden apps.

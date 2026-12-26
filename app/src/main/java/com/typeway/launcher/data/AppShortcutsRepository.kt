@@ -5,6 +5,7 @@ import android.content.pm.LauncherApps
 import android.content.pm.ShortcutInfo
 import android.graphics.Bitmap
 import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
 import android.os.Process
 import android.os.UserHandle
@@ -183,14 +184,42 @@ class AppShortcutsRepository(context: Context) {
 
             val results = ArrayList<SearchableAppShortcut>()
             val seenKeys = HashSet<String>()
+            val baseFlags = LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
+                LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    LauncherApps.ShortcutQuery.FLAG_MATCH_CACHED
+                } else {
+                    0
+                }
             for ((serial, userHandle) in handlesBySerial) {
-                val shortcuts = runCatching {
-                    val query = LauncherApps.ShortcutQuery().setQueryFlags(
-                        LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
-                            LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST,
-                    )
+                var shortcuts = runCatching {
+                    val query = LauncherApps.ShortcutQuery().setQueryFlags(baseFlags)
                     service.getShortcuts(query, userHandle).orEmpty()
                 }.getOrElse { emptyList() }
+
+                // OEM fallback: some Android builds return empty for wildcard setPackage(null),
+                // so fall back to per-package queries on IO when bulk query yields nothing.
+                if (shortcuts.isEmpty()) {
+                    val perPkg = ArrayList<ShortcutInfo>()
+                    val packages = regularApps
+                        .asSequence()
+                        .filter { it.userSerialNumber == serial }
+                        .map { it.packageName }
+                        .distinct()
+                        .take(120)
+                        .toList()
+                    for (pkg in packages) {
+                        val pkgShortcuts = runCatching {
+                            val q = LauncherApps.ShortcutQuery()
+                                .setPackage(pkg)
+                                .setQueryFlags(baseFlags)
+                            service.getShortcuts(q, userHandle).orEmpty()
+                        }.getOrElse { emptyList() }
+                        perPkg.addAll(pkgShortcuts)
+                        if (perPkg.size >= MAX_SEARCHABLE_SHORTCUTS) break
+                    }
+                    shortcuts = perPkg
+                }
 
                 for (info in shortcuts) {
                     if (!info.isEnabled) continue

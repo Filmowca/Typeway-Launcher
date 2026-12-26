@@ -14,6 +14,10 @@
          uninstaller dialog via ACTION_DELETE when the user taps Uninstall in an app menu. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
+    <!-- Normal install-time permission required by AlarmClock ACTION_SET_TIMER / ACTION_SET_ALARM
+         for spotlight "timer 10m" and "alarm 7:30" commands. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+
     <!-- Opt-in only: requested at runtime on Android 13+ when enabling app usage time reminders. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
@@ -65,6 +69,15 @@
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SET_ALARM" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SET_TIMER" />
+        </intent>
+        <intent>
+            <action android:name="android.media.action.STILL_IMAGE_CAMERA" />
         </intent>
     </queries>
 

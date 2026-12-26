@@ -5,7 +5,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,7 +39,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.abs
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -401,22 +404,40 @@ private fun Modifier.favoriteSwipeUpGesture(
 ): Modifier {
     if (!enabled) return this
     return this.pointerInput(enabled) {
-        var totalDragY = 0f
-        var triggered = false
-        val thresholdPx = 36.dp.toPx()
-        detectVerticalDragGestures(
-            onDragStart = {
-                totalDragY = 0f
-                triggered = false
-            },
-            onVerticalDrag = { _, dragAmount ->
-                totalDragY += dragAmount
-                if (!triggered && totalDragY <= -thresholdPx) {
+        val thresholdPx = 32.dp.toPx()
+        val touchSlopPx = viewConfiguration.touchSlop
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Main)
+            val pointerId = down.id
+            val startX = down.position.x
+            val startY = down.position.y
+            var triggered = false
+
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Main)
+                val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                if (!change.pressed) break
+
+                val dx = change.position.x - startX
+                val dy = change.position.y - startY
+
+                if (triggered) {
+                    change.consume()
+                    continue
+                }
+
+                // Yield immediately to horizontal Favorites grid scrolling.
+                if (abs(dx) > touchSlopPx && abs(dx) > abs(dy)) {
+                    break
+                }
+
+                if (dy <= -thresholdPx && abs(dy) > abs(dx) * 1.3f) {
                     triggered = true
+                    change.consume()
                     onSwipeUp()
                 }
-            },
-        )
+            }
+        }
     }
 }
 

@@ -118,7 +118,9 @@ class CurrencyRatesRepository(context: Context) {
             return cached
         }
         val body = withContext(Dispatchers.IO) {
-            runCatching { SimpleHttpClient.get(FRANKFURTER_ENDPOINT) }.getOrNull()
+            FRANKFURTER_ENDPOINTS.firstNotNullOfOrNull { url ->
+                runCatching { SimpleHttpClient.get(url) }.getOrNull()
+            }
         } ?: return cached
         val parsed = CurrencyRatesParser.parseFrankfurterJson(body, nowMs) ?: return cached
         dataStore.edit { prefs ->
@@ -132,7 +134,10 @@ class CurrencyRatesRepository(context: Context) {
     }
 
     companion object {
-        private const val FRANKFURTER_ENDPOINT = "https://api.frankfurter.dev/v1/latest?base=EUR"
+        private val FRANKFURTER_ENDPOINTS = listOf(
+            "https://api.frankfurter.dev/v1/latest?base=EUR",
+            "https://api.frankfurter.app/latest?from=EUR",
+        )
         private const val REFRESH_TTL_MS = 12L * 60L * 60L * 1000L
     }
 }

@@ -54,16 +54,17 @@ object QuickNotesOps {
     const val MAX_NOTE_LENGTH = 500
 
     /**
-     * Parses a `+ <note>` save command. Returns the trimmed note text, or null if [query] is not
-     * a quick-note creation command. Requires a space after `+` (or a non-digit next character) so
-     * arithmetic like `+5+3` or phone numbers `+48 600 123 456` are never hijacked.
+     * Parses a `+ <note>` or `+<word...>` save command. Returns the trimmed note text, or null if
+     * [query] is not a quick-note creation command. Rejects `+` followed by a digit so arithmetic
+     * (`+5+3`) and international phone numbers (`+48 600 123 456`) are never hijacked.
      */
     fun parseCreateCommand(query: String): String? {
         val trimmed = query.trimStart()
         if (!trimmed.startsWith("+")) return null
         val afterPlus = trimmed.substring(1)
-        // Must start with whitespace after '+' so "+48..." phone numbers and "+5" math stay untouched.
-        if (afterPlus.isEmpty() || !afterPlus.first().isWhitespace()) return null
+        if (afterPlus.isEmpty()) return null
+        val first = afterPlus.first()
+        if (!first.isWhitespace() && !first.isLetter()) return null
         val content = afterPlus.trim().take(MAX_NOTE_LENGTH)
         return content.takeIf { it.isNotEmpty() }
     }
@@ -86,10 +87,15 @@ object QuickNotesOps {
         return if (updated.size == data.notes.size) data else data.copy(notes = updated)
     }
 
+    private val LIST_ALL_KEYWORDS = setOf("note", "notes", "notatka", "notatki", "scratchpad")
+
     fun search(notes: List<QuickNote>, query: String, limit: Int = 5): List<QuickNote> {
         if (notes.isEmpty()) return emptyList()
         val norm = SearchNormalizer.normalize(query)
         if (norm.isEmpty()) return emptyList()
+        if (norm in LIST_ALL_KEYWORDS) {
+            return notes.sortedByDescending { it.createdAtEpochMs }.take(limit)
+        }
         val tokens = norm.split(' ').filter { it.isNotEmpty() }
         if (tokens.isEmpty()) return emptyList()
         return notes

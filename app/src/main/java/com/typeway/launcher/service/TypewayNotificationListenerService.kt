@@ -2,8 +2,11 @@ package com.typeway.launcher.service
 
 import android.app.Notification
 import android.app.PendingIntent
+import android.content.ComponentName
+import android.content.Context
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import com.typeway.launcher.media.NotificationAccess
 import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,6 +62,25 @@ object NotificationBadgesStore {
         }.getOrDefault(false)
     }
 
+    /**
+     * Refreshes the in-memory notification snapshot immediately if the listener is connected,
+     * or asks Android to rebind the listener if Notification Access is granted but disconnected.
+     */
+    fun requestRefresh(context: Context) {
+        val service = serviceRef?.get()
+        if (service != null) {
+            service.refreshNow()
+            return
+        }
+        if (NotificationAccess.isGranted(context)) {
+            runCatching {
+                NotificationListenerService.requestRebind(
+                    ComponentName(context.applicationContext, TypewayNotificationListenerService::class.java),
+                )
+            }
+        }
+    }
+
     fun countForPackage(
         map: Map<String, List<ActiveAppNotification>>,
         packageName: String,
@@ -100,6 +122,10 @@ class TypewayNotificationListenerService : NotificationListenerService() {
         refreshSnapshot()
     }
 
+    internal fun refreshNow() {
+        refreshSnapshot()
+    }
+
     private fun refreshSnapshot() {
         val active = runCatching { activeNotifications }.getOrNull() ?: return
         val selfPkg = packageName
@@ -121,8 +147,15 @@ class TypewayNotificationListenerService : NotificationListenerService() {
 
             val extras = notification.extras
             val title = extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
+                .ifEmpty {
+                    extras?.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()?.trim().orEmpty()
+                }
+                .ifEmpty {
+                    extras?.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.trim().orEmpty()
+                }
             val text = extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim()
                 ?: extras?.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim()
+                ?: extras?.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)?.toString()?.trim()
                 ?: ""
 
             val list = grouped.getOrPut(sbn.packageName) { ArrayList() }

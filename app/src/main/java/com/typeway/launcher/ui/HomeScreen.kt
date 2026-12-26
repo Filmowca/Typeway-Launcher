@@ -22,7 +22,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -695,6 +694,8 @@ fun HomeScreen(
         }
     }
 
+    // Upward swipe on idle Home opens the A–Z drawer, running in PointerEventPass.Final so any
+    // Favorite icon with a configured swipe-up action consumes its upward drag first.
     val swipeUpForDrawerModifier = Modifier.pointerInput(
         anyOverlayOpen,
         query.isNotBlank(),
@@ -702,18 +703,20 @@ fun HomeScreen(
     ) {
         if (anyOverlayOpen || query.isNotBlank() || !settings.swipeUpDrawerEnabled) return@pointerInput
         awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
             val pointerId = down.id
             val startX = down.position.x
             val startY = down.position.y
             val threshold = SWIPE_OPEN_DRAWER_THRESHOLD.toPx()
             while (true) {
-                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val event = awaitPointerEvent(PointerEventPass.Final)
                 val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                if (change.isConsumed) break
                 if (!change.pressed) break
                 val dx = change.position.x - startX
                 val dy = change.position.y - startY
                 if (dy < -threshold && abs(dy) > abs(dx) * 1.2f) {
+                    change.consume()
                     openAppDrawer()
                     break
                 }
@@ -939,6 +942,52 @@ fun HomeScreen(
         }
     }
 
+    // Horizontal swipe on idle Home background (D15), running in PointerEventPass.Final so
+    // HorizontalPager (widgets/Now Playing) and LazyHorizontalGrid (Favorites) consume their
+    // horizontal scrolls first without conflict.
+    val hasHorizontalHomeSwipe = settings.swipeLeftAction != HomeSwipeAction.NONE ||
+        settings.swipeRightAction != HomeSwipeAction.NONE
+    val swipeHorizontalModifier = Modifier.pointerInput(
+        anyOverlayOpen,
+        query.isEmpty(),
+        hasHorizontalHomeSwipe,
+        settings.swipeLeftAction,
+        settings.swipeLeftAppPackage,
+        settings.swipeRightAction,
+        settings.swipeRightAppPackage,
+    ) {
+        if (anyOverlayOpen || query.isNotEmpty() || !hasHorizontalHomeSwipe) return@pointerInput
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
+            val pointerId = down.id
+            val startX = down.position.x
+            val startY = down.position.y
+            val threshold = SWIPE_HORIZONTAL_THRESHOLD.toPx()
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Final)
+                val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                if (change.isConsumed) break
+                if (!change.pressed) break
+                val dx = change.position.x - startX
+                val dy = change.position.y - startY
+                if (abs(dy) > threshold && abs(dy) > abs(dx)) break
+                if (abs(dx) >= threshold && abs(dx) > abs(dy) * 1.3f) {
+                    if (dx < 0f && settings.swipeLeftAction != HomeSwipeAction.NONE) {
+                        change.consume()
+                        typewayHaptics.confirm()
+                        executeHomeSwipe(settings.swipeLeftAction, settings.swipeLeftAppPackage)
+                        break
+                    } else if (dx > 0f && settings.swipeRightAction != HomeSwipeAction.NONE) {
+                        change.consume()
+                        typewayHaptics.confirm()
+                        executeHomeSwipe(settings.swipeRightAction, settings.swipeRightAppPackage)
+                        break
+                    }
+                }
+            }
+        }
+    }
+
     fun executeTopSearchResult() {
         if (!settings.enterLaunchesTopResult) return
         val top = searchPlan.firstOrNull() ?: return
@@ -1039,80 +1088,47 @@ fun HomeScreen(
     }
 
     // Transparent root over the system wallpaper + a single configurable dim scrim.
-    Box(modifier = modifier.fillMaxSize()) {
-        val hasHorizontalHomeSwipe = settings.swipeLeftAction != HomeSwipeAction.NONE ||
-            settings.swipeRightAction != HomeSwipeAction.NONE
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = settings.wallpaperScrimAlpha))
-                .pointerInput(anyOverlayOpen, settings.doubleTapLockEnabled) {
-                    if (!anyOverlayOpen) {
-                        detectTapGestures(
-                            onDoubleTap = {
-                                if (settings.doubleTapLockEnabled) {
-                                    if (viewModel.lockScreen()) {
-                                        typewayHaptics.confirm()
-                                    } else {
-                                        Toast.makeText(
-                                            context,
-                                            lockScreenUnavailableMessage,
-                                            Toast.LENGTH_SHORT,
-                                        ).show()
-                                    }
-                                }
-                            },
-                            onLongPress = {
-                                typewayHaptics.longPress()
-                                prepareOverlay()
-                                showHomeMenu = true
-                            },
-                        )
-                    }
-                }
-                .pointerInput(
-                    anyOverlayOpen,
-                    query.isEmpty(),
-                    hasHorizontalHomeSwipe,
-                    settings.swipeLeftAction,
-                    settings.swipeLeftAppPackage,
-                    settings.swipeRightAction,
-                    settings.swipeRightAppPackage,
-                ) {
-                    if (anyOverlayOpen || query.isNotEmpty() || !hasHorizontalHomeSwipe) return@pointerInput
-                    var dragX = 0f
-                    var triggered = false
-                    val thresholdPx = SWIPE_HORIZONTAL_THRESHOLD.toPx()
-                    detectHorizontalDragGestures(
-                        onDragStart = {
-                            dragX = 0f
-                            triggered = false
-                        },
-                        onHorizontalDrag = { _, dragAmount ->
-                            dragX += dragAmount
-                            if (!triggered && abs(dragX) >= thresholdPx) {
-                                triggered = true
-                                if (dragX < 0f && settings.swipeLeftAction != HomeSwipeAction.NONE) {
+    // All Home gestures live in ONE parent-child hierarchy (never competing sibling Boxes) so
+    // child interactive views (Favorites, Widgets pager, SearchBar) get Main pass first while
+    // empty-space taps/double-taps/long-presses and unconsumed swipes work reliably everywhere.
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = settings.wallpaperScrimAlpha))
+            .pointerInput(anyOverlayOpen, settings.doubleTapLockEnabled) {
+                if (!anyOverlayOpen) {
+                    detectTapGestures(
+                        onDoubleTap = {
+                            if (settings.doubleTapLockEnabled) {
+                                if (viewModel.lockScreen()) {
                                     typewayHaptics.confirm()
-                                    executeHomeSwipe(settings.swipeLeftAction, settings.swipeLeftAppPackage)
-                                } else if (dragX > 0f && settings.swipeRightAction != HomeSwipeAction.NONE) {
-                                    typewayHaptics.confirm()
-                                    executeHomeSwipe(settings.swipeRightAction, settings.swipeRightAppPackage)
+                                } else {
+                                    Toast.makeText(
+                                        context,
+                                        lockScreenUnavailableMessage,
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
                                 }
                             }
                         },
+                        onLongPress = {
+                            typewayHaptics.longPress()
+                            prepareOverlay()
+                            showHomeMenu = true
+                        },
                     )
-                },
-        )
-
+                }
+            }
+            .then(swipeDownModifier)
+            .then(swipeUpForDrawerModifier)
+            .then(swipeHorizontalModifier),
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .imePadding()
-                .then(swipeDownModifier)
-                .then(swipeUpForDrawerModifier),
+                .imePadding(),
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val density = LocalDensity.current
@@ -1134,8 +1150,13 @@ fun HomeScreen(
                     UserSettings.MIN_FAVORITE_ROWS,
                     UserSettings.MAX_FAVORITE_ROWS,
                 )
+                val effectiveFavDisplayMode = if (settings.textOnlyMode) {
+                    com.typeway.launcher.data.FavoritesDisplayMode.COMPACT_PILLS
+                } else {
+                    settings.favoritesDisplayMode
+                }
                 val favoritesMetrics = remember(
-                    settings.favoritesDisplayMode,
+                    effectiveFavDisplayMode,
                     settings.favoriteIconSizeDp,
                     settings.favoriteColumns,
                     settings.showFavoriteLabels,
@@ -1144,7 +1165,7 @@ fun HomeScreen(
                     density,
                 ) {
                     computeFavoritesLayoutMetrics(
-                        displayMode = settings.favoritesDisplayMode,
+                        displayMode = effectiveFavDisplayMode,
                         iconSize = settings.favoriteIconSizeDp.dp,
                         columns = settings.favoriteColumns,
                         showLabels = settings.showFavoriteLabels,
@@ -1180,7 +1201,10 @@ fun HomeScreen(
                     )
                 }
                 val isWideScreen = settings.adaptiveLayoutEnabled && maxWidth >= 600.dp
-                val useLandscapeTwoColumn = isWideScreen && maxWidth > maxHeight && !isSearching
+                val useLandscapeTwoColumn = settings.adaptiveLayoutEnabled &&
+                    maxWidth >= 500.dp &&
+                    maxWidth > maxHeight &&
+                    !isSearching
                 val desiredStackIndicatorSpace =
                     if (homeStackItems.size >= 2) WIDGET_STACK_INDICATOR_SPACE else 0.dp
                 val desiredPanelTotal = if (homeStackItems.isNotEmpty()) {
@@ -1491,7 +1515,10 @@ fun HomeScreen(
                                     onWhatsAppNumber = viewModel::openWhatsAppNumber,
                                     onOpenQuickAction = { match -> performQuickAction(match.action) },
                                     onCopyCalculator = { result -> copyCalculatorResult(result) },
-                                    onOpenWebUrl = viewModel::openWebUrl,
+                                    onOpenWebUrl = { url ->
+                                        if (settings.clearSearchOnAppLaunch) viewModel.clearQuery()
+                                        viewModel.openWebUrl(url)
+                                    },
                                     onOpenContact = viewModel::openContactCard,
                                     onCallContact = viewModel::dialContact,
                                     onSmsContact = viewModel::smsContact,
@@ -1697,6 +1724,7 @@ fun HomeScreen(
             onPickCustomIcon = if (menuApp.kind == AppEntryKind.APP) {
                 {
                     appMenuApp = null
+                    viewModel.refreshIconPacks()
                     customIconTarget = menuApp
                 }
             } else {
@@ -1918,6 +1946,7 @@ fun HomeScreen(
                 onPickCustomIcon = favoriteApp?.takeIf { it.kind == AppEntryKind.APP }?.let { app ->
                     {
                         favoriteMenuTarget = null
+                        viewModel.refreshIconPacks()
                         customIconTarget = app
                     }
                 },
@@ -2118,12 +2147,17 @@ fun HomeScreen(
         CustomIconPickerSheet(
             appLabel = iconApp.label,
             installedPacks = iconPacks,
+            installedApps = apps,
             initialPackPackage = settings.iconPackPackage,
             hasCustomIcon = customization.customIcons.containsKey(iconApp.id),
             loadDrawableNames = viewModel::listIconPackDrawables,
             loadDrawableBitmap = viewModel::loadIconPackDrawable,
             onSelectIcon = { packPkg, drawableName ->
                 viewModel.setAppCustomIcon(iconApp.id, packPkg, drawableName)
+                closeOverlayAndRestoreKeyboard()
+            },
+            onSelectAppIcon = { chosenApp ->
+                viewModel.setAppCustomIconFromApp(iconApp.id, chosenApp)
                 closeOverlayAndRestoreKeyboard()
             },
             onResetIcon = {

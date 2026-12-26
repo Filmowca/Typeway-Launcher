@@ -221,7 +221,7 @@ object InlineCalculator {
     )
 
     private val CURRENCY_REGEX = Regex(
-        pattern = """^\s*([€$£¥]?)\s*([+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+))\s*([a-zA-Z€$£¥złćśółńźż]+)?\s*(?:to|na|in|->|=>)\s*([a-zA-Z€$£¥złćśółńźż]+)\s*$""",
+        pattern = """^\s*([€$£¥]?)\s*([+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+))\s*([a-zA-Z€$£¥złćśółńźż]+)?\s*(?:(?:to|na|in|->|=>|=)\s*|\s+)([a-zA-Z€$£¥złćśółńźż]+)\s*$""",
         option = RegexOption.IGNORE_CASE,
     )
 

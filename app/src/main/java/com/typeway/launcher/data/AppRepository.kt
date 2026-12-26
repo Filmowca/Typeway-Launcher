@@ -10,6 +10,7 @@ import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.content.pm.ShortcutInfo
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
@@ -377,17 +378,12 @@ class AppRepository(context: Context) {
                     ?: component.packageName
                 val customSpec = customIconsSnapshot[id]
                 val customIcon = if (customSpec != null) {
-                    val slash = customSpec.indexOf('/')
-                    if (slash > 0 && slash < customSpec.lastIndex) {
-                        iconPackManager.loadDrawableByName(
-                            packPackage = customSpec.substring(0, slash),
-                            drawableName = customSpec.substring(slash + 1),
-                            userHandle = user,
-                            sizePx = iconSizePx,
-                        )
-                    } else {
-                        null
-                    }
+                    loadCustomIconSpec(
+                        spec = customSpec,
+                        user = user,
+                        packageManager = packageManager,
+                        iconSizePx = iconSizePx,
+                    )
                 } else {
                     null
                 }
@@ -571,6 +567,28 @@ class AppRepository(context: Context) {
         runCatching { info.getIcon(densityDpi) }.getOrNull()
             ?: runCatching { packageManager.getActivityIcon(component) }.getOrNull()
 
+    private fun loadCustomIconSpec(
+        spec: String,
+        user: UserHandle,
+        packageManager: PackageManager,
+        iconSizePx: Int,
+    ): ImageBitmap? {
+        if (spec.startsWith("app:")) {
+            val flattened = spec.removePrefix("app:")
+            val comp = ComponentName.unflattenFromString(flattened) ?: return null
+            val raw = runCatching { packageManager.getActivityIcon(comp) }.getOrNull() ?: return null
+            return rasterizeBadgedIcon(raw, user, packageManager, iconSizePx)
+        }
+        val slash = spec.indexOf('/')
+        if (slash <= 0 || slash >= spec.lastIndex) return null
+        return iconPackManager.loadDrawableByName(
+            packPackage = spec.substring(0, slash),
+            drawableName = spec.substring(slash + 1),
+            userHandle = user,
+            sizePx = iconSizePx,
+        )
+    }
+
     private fun rasterizeBadgedIcon(
         drawable: Drawable?,
         user: UserHandle,
@@ -578,7 +596,19 @@ class AppRepository(context: Context) {
         iconSizePx: Int,
     ): ImageBitmap? {
         if (drawable == null) return null
-        val badged = runCatching { packageManager.getUserBadgedIcon(drawable, user) }.getOrDefault(drawable)
+        val isPrimaryUser = user == Process.myUserHandle()
+        val unmaskedAdaptive = if (isPrimaryUser && drawable is AdaptiveIconDrawable) {
+            renderFullBleedAdaptiveIcon(drawable, iconSizePx)
+        } else {
+            null
+        }
+        if (unmaskedAdaptive != null) return unmaskedAdaptive
+
+        val badged = if (isPrimaryUser) {
+            drawable
+        } else {
+            runCatching { packageManager.getUserBadgedIcon(drawable, user) }.getOrDefault(drawable)
+        }
         return runCatching {
             badged.toBitmap(
                 width = iconSizePx,
@@ -587,6 +617,34 @@ class AppRepository(context: Context) {
             ).asImageBitmap()
         }.getOrNull()
     }
+
+    /**
+     * Renders an [AdaptiveIconDrawable]'s background + foreground edge-to-edge without Android's
+     * OEM mask (e.g. Samsung squircle), so Typeway's own icon shapes (Squircle, Circle, Teardrop,
+     * Hexagon, Rounded Square) clip cleanly with zero pre-baked transparent corners.
+     */
+    private fun renderFullBleedAdaptiveIcon(
+        adaptive: AdaptiveIconDrawable,
+        sizePx: Int,
+    ): ImageBitmap? = runCatching {
+        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        // Adaptive icon layers are 108dp with a 72dp viewport (extra inset = 18/72 = 0.25 on each side).
+        val inset = (sizePx * AdaptiveIconDrawable.getExtraInsetFraction()).roundToInt()
+        val left = -inset
+        val top = -inset
+        val right = sizePx + inset
+        val bottom = sizePx + inset
+        adaptive.background?.let { bg ->
+            bg.setBounds(left, top, right, bottom)
+            bg.draw(canvas)
+        }
+        adaptive.foreground?.let { fg ->
+            fg.setBounds(left, top, right, bottom)
+            fg.draw(canvas)
+        }
+        bitmap.asImageBitmap()
+    }.getOrNull()
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun extractMonochromeIcon(

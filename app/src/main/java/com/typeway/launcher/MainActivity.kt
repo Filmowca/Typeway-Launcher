@@ -8,6 +8,7 @@ import android.content.pm.ActivityInfo
 import android.os.Build
 import android.os.Bundle
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -62,8 +63,9 @@ class MainActivity : ComponentActivity() {
     private var showWidgetPicker by mutableStateOf(false)
     private var widgetPickerFilter by mutableStateOf<String?>(null)
 
-    // Mirror of Home's A–Z drawer visibility (keeps pre-IME Back interception out of the way).
-    private var isAllAppsOpen = false
+    // Mirror of Home's A–Z drawer visibility (keeps pre-IME Back interception out of the way
+    // and drives live wallpaper blur when Frosted Glass is enabled).
+    private var isAllAppsOpen by mutableStateOf(false)
 
     private val bindPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -112,11 +114,13 @@ class MainActivity : ComponentActivity() {
         val composeView = ComposeView(this).apply {
             setContent {
                 val settings by viewModel.settings.collectAsStateWithLifecycle()
+                val settingsLoaded by viewModel.settingsLoaded.collectAsStateWithLifecycle()
                 val screen by viewModel.screen.collectAsStateWithLifecycle()
                 val onboardingGate by viewModel.onboardingGate.collectAsStateWithLifecycle()
                 val widgetProviders by viewModel.widgetProviders.collectAsStateWithLifecycle()
                 val widgetProvidersLoading by viewModel.widgetProvidersLoading.collectAsStateWithLifecycle()
                 val homeResetTick by viewModel.homeResetTick.collectAsStateWithLifecycle()
+                val query by viewModel.query.collectAsStateWithLifecycle()
                 val systemDark = isSystemInDarkTheme()
                 val darkTheme = resolveIsDarkTheme(settings.appThemeMode, systemDark)
                 val themedIconsActive = settings.themedIconsEnabled &&
@@ -133,16 +137,44 @@ class MainActivity : ComponentActivity() {
                 val lockPortraitNow = settings.lockHomeRotation &&
                     onboardingGate == false &&
                     screen == LauncherScreen.Home
+                val applyWallpaperBlur = settings.frostedGlassEnabled &&
+                    !opaqueScreen &&
+                    (query.isNotBlank() || isAllAppsOpen)
                 SideEffect {
-                    val targetOrientation = if (lockPortraitNow) {
-                        ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                    } else {
-                        ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                    }
-                    if (this@MainActivity.requestedOrientation != targetOrientation) {
-                        this@MainActivity.requestedOrientation = targetOrientation
+                    if (settingsLoaded) {
+                        // Use SCREEN_ORIENTATION_USER when unlocked so Home can actually rotate
+                        // into landscape on phones when Android Auto-Rotate is enabled, and lock
+                        // strictly to PORTRAIT on Home only when lockHomeRotation is enabled.
+                        val targetOrientation = if (lockPortraitNow) {
+                            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                        } else {
+                            ActivityInfo.SCREEN_ORIENTATION_USER
+                        }
+                        if (this@MainActivity.requestedOrientation != targetOrientation) {
+                            this@MainActivity.requestedOrientation = targetOrientation
+                        }
                     }
                     val activityWindow = this@MainActivity.window
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        val blurRadiusPx = if (applyWallpaperBlur) 42 else if (settings.frostedGlassEnabled && !opaqueScreen) 14 else 0
+                        runCatching {
+                            if (blurRadiusPx > 0) {
+                                activityWindow.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                                val attrs = activityWindow.attributes
+                                if (attrs.blurBehindRadius != blurRadiusPx) {
+                                    attrs.blurBehindRadius = blurRadiusPx
+                                    activityWindow.attributes = attrs
+                                }
+                            } else {
+                                activityWindow.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                                val attrs = activityWindow.attributes
+                                if (attrs.blurBehindRadius != 0) {
+                                    attrs.blurBehindRadius = 0
+                                    activityWindow.attributes = attrs
+                                }
+                            }
+                        }
+                    }
                     val controller = WindowCompat.getInsetsController(activityWindow, activityWindow.decorView)
                     val useDarkIcons = if (opaqueScreen) {
                         !darkTheme
