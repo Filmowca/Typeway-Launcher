@@ -28,8 +28,8 @@ class WeatherHelpersTest {
                         "(https://github.com/Filmowca/typeway-launcher)",
                 ),
         )
-        assertEquals("1.2.0", com.typeway.launcher.BuildConfig.VERSION_NAME)
-        assertEquals(15, com.typeway.launcher.BuildConfig.VERSION_CODE)
+        assertEquals("1.2.1", com.typeway.launcher.BuildConfig.VERSION_NAME)
+        assertEquals(16, com.typeway.launcher.BuildConfig.VERSION_CODE)
     }
 
     @Test

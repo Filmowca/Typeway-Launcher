@@ -3,6 +3,37 @@
 All notable changes to **Typeway Launcher** are documented here.
 Format based on Keep a Changelog; versioning follows semantic releases (`vMAJOR.MINOR.PATCH`).
 
+## [1.2.1] — 2026-12-26
+
+### Fixed
+- **Timers & alarms in Universal Search (`A5`):** declared `com.android.alarm.permission.SET_ALARM`
+  and Clock/Camera `<queries>` intents in `AndroidManifest.xml` so `timer`/`minutnik` and
+  `alarm`/`budzik` commands open the Clock app reliably without `SecurityException`.
+- **Home left/right swipes (`D15`), Favorite icon swipe-up (`D14`), double-tap & long-press:**
+  unified the Home scrim and gesture container into a single parent-child hierarchy using
+  `PointerEventPass.Final` for unconsumed Home swipes and `PointerEventPass.Main` consumption for
+  Favorite swipe-up actions so gestures no longer block or hijack each other.
+- **Icon shapes (`C10`):** full-bleed rendering of `AdaptiveIconDrawable` foreground + background
+  layers without pre-baked OEM squircle corners so Circle, Teardrop, Hexagon, Rounded Square and
+  Squircle masks render crisply.
+- **Frosted Glass (`C12`):** added real native Android 12+ (`API 31+`) window wallpaper blur
+  (`FLAG_BLUR_BEHIND` + `blurBehindRadius`) alongside frosted surfaces.
+- **Home rotation lock & adaptive landscape (`D18`):** wait for DataStore `settingsLoaded` before
+  applying `requestedOrientation`, use `SCREEN_ORIENTATION_USER` when unlocked so phones can rotate
+  into the two-column landscape layout (`>= 500 dp`), and lock Home strictly to portrait when
+  `lockHomeRotation` is enabled.
+- **Notification badges (`B7`), Calendar search (`A3`), and App Shortcuts search (`A1`):** trigger
+  immediate in-memory listener refresh/rebind on resume and toggle, load searchable calendar events
+  independently of the At a Glance toggle, and add `FLAG_MATCH_CACHED` + per-package OEM fallback
+  for searchable app shortcuts.
+- **Custom per-app icons (`C11`), Text-Only height (`C10`), Currency (`A4`) & Quick Notes (`A6`):**
+  added an Installed Apps icon tab in `CustomIconPickerSheet`, synced Favorites height metrics in
+  Text-Only mode, added connector-free currency syntax (`100 usd pln`) + mirror endpoint fallback,
+  and enabled `+note` without space plus `notatki`/`notes` listing.
+
+### Changed
+- Version bumped to **1.2.1** (`versionCode = 16`).
+
 ## [1.2.0] — 2026-12-25
 
 ### Added
