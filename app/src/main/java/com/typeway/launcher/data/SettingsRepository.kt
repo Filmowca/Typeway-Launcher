@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import java.io.IOException
 
@@ -468,6 +470,135 @@ class SettingsRepository(context: Context) {
         }
     }
 
+    // --- Universal search upgrades (A1–A6) -------------------------------------------------
+
+    suspend fun setSearchAppShortcutsEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.SEARCH_APP_SHORTCUTS_ENABLED] = enabled }
+    }
+
+    suspend fun setSearchBangsEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.SEARCH_BANGS_ENABLED] = enabled }
+    }
+
+    suspend fun setSearchCalendarEventsEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.SEARCH_CALENDAR_EVENTS_ENABLED] = enabled }
+    }
+
+    suspend fun setCurrencyConversionEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.CURRENCY_CONVERSION_ENABLED] = enabled }
+    }
+
+    suspend fun setDirectPhoneAndTimerEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.DIRECT_PHONE_AND_TIMER_ENABLED] = enabled }
+    }
+
+    suspend fun setQuickNotesEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.QUICK_NOTES_ENABLED] = enabled }
+    }
+
+    suspend fun setQuickNotesCardInPanel(enabled: Boolean) {
+        dataStore.edit { it[Keys.QUICK_NOTES_CARD_IN_PANEL] = enabled }
+    }
+
+    // --- Notification badges & mindful launch delay (B7–B8) --------------------------------
+
+    suspend fun setNotificationBadgesEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.NOTIFICATION_BADGES_ENABLED] = enabled }
+    }
+
+    suspend fun setNotificationBadgeStyle(style: NotificationBadgeStyle) {
+        dataStore.edit { it[Keys.NOTIFICATION_BADGE_STYLE] = style.name }
+    }
+
+    suspend fun setMindfulDelayEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.MINDFUL_DELAY_ENABLED] = enabled }
+    }
+
+    suspend fun setMindfulDelaySeconds(seconds: Int) {
+        val clean = if (seconds in UserSettings.MINDFUL_DELAY_OPTIONS) {
+            seconds
+        } else {
+            UserSettings.DEFAULT_MINDFUL_DELAY_SECONDS
+        }
+        dataStore.edit { it[Keys.MINDFUL_DELAY_SECONDS] = clean }
+    }
+
+    suspend fun setMindfulDelayPackages(packages: Set<String>) {
+        val clean = packages.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        dataStore.edit { it[Keys.MINDFUL_DELAY_PACKAGES] = clean }
+    }
+
+    suspend fun toggleMindfulDelayPackage(packageName: String) {
+        val clean = packageName.trim()
+        if (clean.isEmpty()) return
+        dataStore.edit { prefs ->
+            val current = prefs[Keys.MINDFUL_DELAY_PACKAGES].orEmpty()
+            prefs[Keys.MINDFUL_DELAY_PACKAGES] = if (clean in current) current - clean else current + clean
+        }
+    }
+
+    // --- Icon styling, glassmorphism & status badges (C10, C12, D17) -----------------------
+
+    suspend fun setIconShape(shape: IconShapeOption) {
+        dataStore.edit { it[Keys.ICON_SHAPE] = shape.name }
+    }
+
+    suspend fun setTextOnlyMode(enabled: Boolean) {
+        dataStore.edit { it[Keys.TEXT_ONLY_MODE] = enabled }
+    }
+
+    suspend fun setFrostedGlassEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.FROSTED_GLASS_ENABLED] = enabled }
+    }
+
+    suspend fun setShowAppStatusBadgesEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.SHOW_APP_STATUS_BADGES_ENABLED] = enabled }
+    }
+
+    // --- Gestures, A–Z categories, adaptive layout & Home rotation lock (D14–D16, D18) -----
+
+    suspend fun setFavoriteIconSwipeEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.FAVORITE_ICON_SWIPE_ENABLED] = enabled }
+    }
+
+    suspend fun setFavoriteSwipeAction(favoriteItemId: String, targetComponentKey: String?) {
+        if (favoriteItemId.isBlank()) return
+        dataStore.edit { prefs ->
+            val current = prefs.decodeStringMap(Keys.FAVORITE_SWIPE_ACTIONS_JSON).toMutableMap()
+            val clean = targetComponentKey?.trim()?.takeIf { it.isNotEmpty() }
+            if (clean == null) current.remove(favoriteItemId) else current[favoriteItemId] = clean
+            prefs[Keys.FAVORITE_SWIPE_ACTIONS_JSON] = encodeStringMap(current)
+        }
+    }
+
+    suspend fun setSwipeLeftAction(action: HomeSwipeAction) {
+        dataStore.edit { it[Keys.SWIPE_LEFT_ACTION] = action.name }
+    }
+
+    suspend fun setSwipeLeftAppPackage(packageName: String?) {
+        dataStore.edit { it.setOrRemove(Keys.SWIPE_LEFT_APP_PACKAGE, packageName) }
+    }
+
+    suspend fun setSwipeRightAction(action: HomeSwipeAction) {
+        dataStore.edit { it[Keys.SWIPE_RIGHT_ACTION] = action.name }
+    }
+
+    suspend fun setSwipeRightAppPackage(packageName: String?) {
+        dataStore.edit { it.setOrRemove(Keys.SWIPE_RIGHT_APP_PACKAGE, packageName) }
+    }
+
+    suspend fun setAToZCategoryBarEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.A_TO_Z_CATEGORY_BAR_ENABLED] = enabled }
+    }
+
+    suspend fun setAdaptiveLayoutEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.ADAPTIVE_LAYOUT_ENABLED] = enabled }
+    }
+
+    suspend fun setLockHomeRotation(locked: Boolean) {
+        dataStore.edit { it[Keys.LOCK_HOME_ROTATION] = locked }
+    }
+
     /** Atomically applies all backup-controlled settings, keeping widgets and weather cache intact. */
     suspend fun applyBackupSettings(settings: UserSettings) {
         dataStore.edit { preferences ->
@@ -556,6 +687,39 @@ class SettingsRepository(context: Context) {
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
                 .toSet()
+            preferences[Keys.SEARCH_APP_SHORTCUTS_ENABLED] = settings.searchAppShortcutsEnabled
+            preferences[Keys.SEARCH_BANGS_ENABLED] = settings.searchBangsEnabled
+            preferences[Keys.SEARCH_CALENDAR_EVENTS_ENABLED] = settings.searchCalendarEventsEnabled
+            preferences[Keys.CURRENCY_CONVERSION_ENABLED] = settings.currencyConversionEnabled
+            preferences[Keys.DIRECT_PHONE_AND_TIMER_ENABLED] = settings.directPhoneAndTimerEnabled
+            preferences[Keys.QUICK_NOTES_ENABLED] = settings.quickNotesEnabled
+            preferences[Keys.QUICK_NOTES_CARD_IN_PANEL] = settings.quickNotesCardInPanel
+            preferences[Keys.NOTIFICATION_BADGES_ENABLED] = settings.notificationBadgesEnabled
+            preferences[Keys.NOTIFICATION_BADGE_STYLE] = settings.notificationBadgeStyle.name
+            preferences[Keys.MINDFUL_DELAY_ENABLED] = settings.mindfulDelayEnabled
+            preferences[Keys.MINDFUL_DELAY_SECONDS] =
+                if (settings.mindfulDelaySeconds in UserSettings.MINDFUL_DELAY_OPTIONS) {
+                    settings.mindfulDelaySeconds
+                } else {
+                    UserSettings.DEFAULT_MINDFUL_DELAY_SECONDS
+                }
+            preferences[Keys.MINDFUL_DELAY_PACKAGES] = settings.mindfulDelayPackages
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .toSet()
+            preferences[Keys.ICON_SHAPE] = settings.iconShape.name
+            preferences[Keys.TEXT_ONLY_MODE] = settings.textOnlyMode
+            preferences[Keys.FROSTED_GLASS_ENABLED] = settings.frostedGlassEnabled
+            preferences[Keys.SHOW_APP_STATUS_BADGES_ENABLED] = settings.showAppStatusBadgesEnabled
+            preferences[Keys.FAVORITE_ICON_SWIPE_ENABLED] = settings.favoriteIconSwipeEnabled
+            preferences[Keys.FAVORITE_SWIPE_ACTIONS_JSON] = encodeStringMap(settings.favoriteSwipeActions)
+            preferences[Keys.SWIPE_LEFT_ACTION] = settings.swipeLeftAction.name
+            preferences.setOrRemove(Keys.SWIPE_LEFT_APP_PACKAGE, settings.swipeLeftAppPackage)
+            preferences[Keys.SWIPE_RIGHT_ACTION] = settings.swipeRightAction.name
+            preferences.setOrRemove(Keys.SWIPE_RIGHT_APP_PACKAGE, settings.swipeRightAppPackage)
+            preferences[Keys.A_TO_Z_CATEGORY_BAR_ENABLED] = settings.aToZCategoryBarEnabled
+            preferences[Keys.ADAPTIVE_LAYOUT_ENABLED] = settings.adaptiveLayoutEnabled
+            preferences[Keys.LOCK_HOME_ROTATION] = settings.lockHomeRotation
         }
     }
 
@@ -657,7 +821,51 @@ class SettingsRepository(context: Context) {
             ?.filter { it.isNotEmpty() }
             ?.toSet()
             .orEmpty(),
+        searchAppShortcutsEnabled = this[Keys.SEARCH_APP_SHORTCUTS_ENABLED] ?: true,
+        searchBangsEnabled = this[Keys.SEARCH_BANGS_ENABLED] ?: true,
+        searchCalendarEventsEnabled = this[Keys.SEARCH_CALENDAR_EVENTS_ENABLED] ?: true,
+        currencyConversionEnabled = this[Keys.CURRENCY_CONVERSION_ENABLED] ?: false,
+        directPhoneAndTimerEnabled = this[Keys.DIRECT_PHONE_AND_TIMER_ENABLED] ?: true,
+        quickNotesEnabled = this[Keys.QUICK_NOTES_ENABLED] ?: true,
+        quickNotesCardInPanel = this[Keys.QUICK_NOTES_CARD_IN_PANEL] ?: true,
+        notificationBadgesEnabled = this[Keys.NOTIFICATION_BADGES_ENABLED] ?: false,
+        notificationBadgeStyle = enumOrDefault(
+            this[Keys.NOTIFICATION_BADGE_STYLE],
+            NotificationBadgeStyle.DOT,
+        ),
+        mindfulDelayEnabled = this[Keys.MINDFUL_DELAY_ENABLED] ?: true,
+        mindfulDelaySeconds = (this[Keys.MINDFUL_DELAY_SECONDS] ?: UserSettings.DEFAULT_MINDFUL_DELAY_SECONDS)
+            .takeIf { it in UserSettings.MINDFUL_DELAY_OPTIONS }
+            ?: UserSettings.DEFAULT_MINDFUL_DELAY_SECONDS,
+        mindfulDelayPackages = this[Keys.MINDFUL_DELAY_PACKAGES]
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.toSet()
+            .orEmpty(),
+        iconShape = enumOrDefault(this[Keys.ICON_SHAPE], IconShapeOption.SQUIRCLE),
+        textOnlyMode = this[Keys.TEXT_ONLY_MODE] ?: false,
+        frostedGlassEnabled = this[Keys.FROSTED_GLASS_ENABLED] ?: false,
+        showAppStatusBadgesEnabled = this[Keys.SHOW_APP_STATUS_BADGES_ENABLED] ?: true,
+        favoriteIconSwipeEnabled = this[Keys.FAVORITE_ICON_SWIPE_ENABLED] ?: true,
+        favoriteSwipeActions = decodeStringMap(Keys.FAVORITE_SWIPE_ACTIONS_JSON),
+        swipeLeftAction = enumOrDefault(this[Keys.SWIPE_LEFT_ACTION], HomeSwipeAction.NONE),
+        swipeLeftAppPackage = this[Keys.SWIPE_LEFT_APP_PACKAGE]?.takeIf { it.isNotBlank() },
+        swipeRightAction = enumOrDefault(this[Keys.SWIPE_RIGHT_ACTION], HomeSwipeAction.NONE),
+        swipeRightAppPackage = this[Keys.SWIPE_RIGHT_APP_PACKAGE]?.takeIf { it.isNotBlank() },
+        aToZCategoryBarEnabled = this[Keys.A_TO_Z_CATEGORY_BAR_ENABLED] ?: true,
+        adaptiveLayoutEnabled = this[Keys.ADAPTIVE_LAYOUT_ENABLED] ?: true,
+        lockHomeRotation = this[Keys.LOCK_HOME_ROTATION] ?: false,
     )
+
+    private fun Preferences.decodeStringMap(key: Preferences.Key<String>): Map<String, String> {
+        val raw = this[key] ?: return emptyMap()
+        return runCatching {
+            json.decodeFromString(MapSerializer(String.serializer(), String.serializer()), raw)
+        }.getOrDefault(emptyMap())
+    }
+
+    private fun encodeStringMap(map: Map<String, String>): String =
+        json.encodeToString(MapSerializer(String.serializer(), String.serializer()), map)
 
     private fun Preferences.decodeWidgets(): List<WidgetSlot> {
         val raw = this[Keys.WIDGETS_JSON] ?: return emptyList()
@@ -735,5 +943,30 @@ class SettingsRepository(context: Context) {
         val CLOCK_APP_PACKAGE = stringPreferencesKey("clock_app_package")
         val USAGE_REMINDERS_ENABLED = booleanPreferencesKey("usage_reminders_enabled")
         val USAGE_REMINDER_PACKAGES = stringSetPreferencesKey("usage_reminder_packages")
+        val SEARCH_APP_SHORTCUTS_ENABLED = booleanPreferencesKey("search_app_shortcuts_enabled")
+        val SEARCH_BANGS_ENABLED = booleanPreferencesKey("search_bangs_enabled")
+        val SEARCH_CALENDAR_EVENTS_ENABLED = booleanPreferencesKey("search_calendar_events_enabled")
+        val CURRENCY_CONVERSION_ENABLED = booleanPreferencesKey("currency_conversion_enabled")
+        val DIRECT_PHONE_AND_TIMER_ENABLED = booleanPreferencesKey("direct_phone_and_timer_enabled")
+        val QUICK_NOTES_ENABLED = booleanPreferencesKey("quick_notes_enabled")
+        val QUICK_NOTES_CARD_IN_PANEL = booleanPreferencesKey("quick_notes_card_in_panel")
+        val NOTIFICATION_BADGES_ENABLED = booleanPreferencesKey("notification_badges_enabled")
+        val NOTIFICATION_BADGE_STYLE = stringPreferencesKey("notification_badge_style")
+        val MINDFUL_DELAY_ENABLED = booleanPreferencesKey("mindful_delay_enabled")
+        val MINDFUL_DELAY_SECONDS = intPreferencesKey("mindful_delay_seconds")
+        val MINDFUL_DELAY_PACKAGES = stringSetPreferencesKey("mindful_delay_packages")
+        val ICON_SHAPE = stringPreferencesKey("icon_shape")
+        val TEXT_ONLY_MODE = booleanPreferencesKey("text_only_mode")
+        val FROSTED_GLASS_ENABLED = booleanPreferencesKey("frosted_glass_enabled")
+        val SHOW_APP_STATUS_BADGES_ENABLED = booleanPreferencesKey("show_app_status_badges_enabled")
+        val FAVORITE_ICON_SWIPE_ENABLED = booleanPreferencesKey("favorite_icon_swipe_enabled")
+        val FAVORITE_SWIPE_ACTIONS_JSON = stringPreferencesKey("favorite_swipe_actions_json")
+        val SWIPE_LEFT_ACTION = stringPreferencesKey("swipe_left_action")
+        val SWIPE_LEFT_APP_PACKAGE = stringPreferencesKey("swipe_left_app_package")
+        val SWIPE_RIGHT_ACTION = stringPreferencesKey("swipe_right_action")
+        val SWIPE_RIGHT_APP_PACKAGE = stringPreferencesKey("swipe_right_app_package")
+        val A_TO_Z_CATEGORY_BAR_ENABLED = booleanPreferencesKey("a_to_z_category_bar_enabled")
+        val ADAPTIVE_LAYOUT_ENABLED = booleanPreferencesKey("adaptive_layout_enabled")
+        val LOCK_HOME_ROTATION = booleanPreferencesKey("lock_home_rotation")
     }
 }

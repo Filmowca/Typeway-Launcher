@@ -17,10 +17,15 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Brightness6
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.FlashlightOff
 import androidx.compose.material.icons.filled.FlashlightOn
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.WifiTethering
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -43,9 +48,14 @@ fun systemActionIcon(action: SystemActionId, flashlightOn: Boolean): ImageVector
     SystemActionId.FLASHLIGHT -> if (flashlightOn) Icons.Filled.FlashlightOn else Icons.Filled.FlashlightOff
     SystemActionId.WIFI -> Icons.Filled.Wifi
     SystemActionId.BLUETOOTH -> Icons.Filled.Bluetooth
+    SystemActionId.NFC -> Icons.Filled.Nfc
+    SystemActionId.HOTSPOT -> Icons.Filled.WifiTethering
+    SystemActionId.LOCATION -> Icons.Filled.LocationOn
+    SystemActionId.MOBILE_NETWORK -> Icons.Filled.SignalCellularAlt
     SystemActionId.BATTERY -> Icons.Filled.BatteryFull
     SystemActionId.SOUND -> Icons.AutoMirrored.Filled.VolumeUp
     SystemActionId.DISPLAY -> Icons.Filled.Brightness6
+    SystemActionId.DARK_MODE -> Icons.Filled.DarkMode
     SystemActionId.APPS -> Icons.Filled.Apps
     SystemActionId.SYSTEM_SETTINGS -> Icons.Filled.Settings
 }
@@ -56,9 +66,14 @@ fun systemActionLabel(action: SystemActionId): String = stringResource(
         SystemActionId.FLASHLIGHT -> R.string.quick_action_flashlight
         SystemActionId.WIFI -> R.string.quick_action_wifi
         SystemActionId.BLUETOOTH -> R.string.quick_action_bluetooth
+        SystemActionId.NFC -> R.string.quick_action_nfc
+        SystemActionId.HOTSPOT -> R.string.quick_action_hotspot
+        SystemActionId.LOCATION -> R.string.quick_action_location
+        SystemActionId.MOBILE_NETWORK -> R.string.quick_action_mobile_network
         SystemActionId.BATTERY -> R.string.quick_action_battery
         SystemActionId.SOUND -> R.string.quick_action_sound
         SystemActionId.DISPLAY -> R.string.quick_action_display
+        SystemActionId.DARK_MODE -> R.string.quick_action_dark_mode
         SystemActionId.APPS -> R.string.quick_action_apps
         SystemActionId.SYSTEM_SETTINGS -> R.string.quick_action_system_settings
     },
@@ -75,9 +90,14 @@ fun systemActionSubtitle(action: SystemActionId, flashlightOn: Boolean): String 
 
         SystemActionId.WIFI -> R.string.quick_action_wifi_subtitle
         SystemActionId.BLUETOOTH -> R.string.quick_action_bluetooth_subtitle
+        SystemActionId.NFC -> R.string.quick_action_nfc_subtitle
+        SystemActionId.HOTSPOT -> R.string.quick_action_hotspot_subtitle
+        SystemActionId.LOCATION -> R.string.quick_action_location_subtitle
+        SystemActionId.MOBILE_NETWORK -> R.string.quick_action_mobile_network_subtitle
         SystemActionId.BATTERY -> R.string.quick_action_battery_subtitle
         SystemActionId.SOUND -> R.string.quick_action_sound_subtitle
         SystemActionId.DISPLAY -> R.string.quick_action_display_subtitle
+        SystemActionId.DARK_MODE -> R.string.quick_action_dark_mode_subtitle
         SystemActionId.APPS -> R.string.quick_action_apps_subtitle
         SystemActionId.SYSTEM_SETTINGS -> R.string.quick_action_system_settings_subtitle
     },

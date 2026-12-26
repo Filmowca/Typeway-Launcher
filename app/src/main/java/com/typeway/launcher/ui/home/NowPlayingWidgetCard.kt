@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import com.typeway.launcher.R
 import com.typeway.launcher.media.NowPlayingFormat
 import com.typeway.launcher.media.NowPlayingState
+import com.typeway.launcher.ui.components.LocalFrostedGlassEnabled
 import com.typeway.launcher.ui.components.rememberTypewayHaptics
 import com.typeway.launcher.ui.theme.LocalAmoledBlack
 
@@ -70,17 +71,18 @@ fun NowPlayingWidgetCard(
 ) {
     val colors = MaterialTheme.colorScheme
     val amoled = LocalAmoledBlack.current
+    val frostedGlass = LocalFrostedGlassEnabled.current
     val haptics = rememberTypewayHaptics()
     val openPlayerLabel = stringResource(R.string.now_playing_open_player)
     val cardShape = RoundedCornerShape(24.dp)
-    // Subtle primaryContainer tint (~12%) over surfaceContainerHigh, kept translucent (~90% alpha)
-    // so the wallpaper still hints through like Android 15/16 system media controls.
+    // Subtle primaryContainer tint (~12%) over surfaceContainerHigh, with deeper frosted
+    // translucency + luminous hairline border when Frosted Glass is enabled.
     val cardColor = lerp(colors.surfaceContainerHigh, colors.primaryContainer, 0.12f)
-        .copy(alpha = 0.90f)
-    val border = if (amoled) {
-        BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.60f))
-    } else {
-        null
+        .copy(alpha = if (frostedGlass) 0.72f else 0.90f)
+    val border = when {
+        frostedGlass -> BorderStroke(1.dp, colors.onSurface.copy(alpha = 0.22f))
+        amoled -> BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.60f))
+        else -> null
     }
 
     Surface(

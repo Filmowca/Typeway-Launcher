@@ -24,16 +24,21 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.SwipeUp
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -77,6 +82,7 @@ import com.typeway.launcher.data.FavoriteFolder
 import com.typeway.launcher.data.FavoritesConfig
 import com.typeway.launcher.data.FavoritesOps
 import com.typeway.launcher.data.WebShortcutUrlUtils
+import com.typeway.launcher.service.ActiveAppNotification
 import com.typeway.launcher.ui.components.AppIcon
 
 @Composable
@@ -326,6 +332,80 @@ private fun resolveAppSheetSubtitle(app: AppEntry, shortcutSubtitle: String): St
         ?: shortcutSubtitle
 }
 
+/** Compact in-memory notification preview + dismiss rows inside app long-press sheets. */
+@Composable
+private fun NotificationsPreviewSection(
+    notifications: List<ActiveAppNotification>,
+    onOpenNotification: (ActiveAppNotification) -> Unit,
+    onDismissNotification: (String) -> Unit,
+) {
+    if (notifications.isEmpty()) return
+    Text(
+        text = stringResource(R.string.notifications_preview_section_label, notifications.size),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+    )
+    notifications.take(3).forEach { notif ->
+        Surface(
+            onClick = { onOpenNotification(notif) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 2.dp),
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Notifications,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    if (notif.title.isNotBlank()) {
+                        Text(
+                            text = notif.title,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (notif.text.isNotBlank()) {
+                        Text(
+                            text = notif.text,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                IconButton(
+                    onClick = { onDismissNotification(notif.key) },
+                    modifier = Modifier.size(34.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.notification_dismiss_cd),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+        }
+    }
+    HorizontalDivider(
+        modifier = Modifier.padding(vertical = 4.dp),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+    )
+}
+
 /** Long-press menu for an app or shortcut from search results, folders, or the A–Z drawer. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -345,6 +425,13 @@ fun AppContextMenuSheet(
     onPinShortcut: ((AppShortcut) -> Unit)? = null,
     isUsageReminderActive: Boolean = false,
     onToggleUsageReminder: (() -> Unit)? = null,
+    isMindfulDelayActive: Boolean = false,
+    onToggleMindfulDelay: (() -> Unit)? = null,
+    activeNotifications: List<ActiveAppNotification> = emptyList(),
+    onOpenNotification: (ActiveAppNotification) -> Unit = {},
+    onDismissNotification: (String) -> Unit = {},
+    onRenameApp: (() -> Unit)? = null,
+    onPickCustomIcon: (() -> Unit)? = null,
     onEditWebShortcut: (() -> Unit)? = null,
     onRemoveShortcut: (() -> Unit)? = null,
 ) {
@@ -378,6 +465,13 @@ fun AppContextMenuSheet(
                     null
                 },
             )
+            if (activeNotifications.isNotEmpty()) {
+                NotificationsPreviewSection(
+                    notifications = activeNotifications,
+                    onOpenNotification = onOpenNotification,
+                    onDismissNotification = onDismissNotification,
+                )
+            }
             if (app.kind == AppEntryKind.APP) {
                 ShortcutsSection(
                     shortcuts = shortcuts,
@@ -424,6 +518,40 @@ fun AppContextMenuSheet(
                         if (isUsageReminderActive) R.string.permission_status_on else R.string.usage_reminder_intervals_short,
                     ),
                     highlighted = isUsageReminderActive,
+                )
+            }
+            if (onToggleMindfulDelay != null) {
+                SheetActionRow(
+                    icon = Icons.Filled.SelfImprovement,
+                    label = stringResource(
+                        if (isMindfulDelayActive) {
+                            R.string.action_mindful_delay_disable
+                        } else {
+                            R.string.action_mindful_delay_enable
+                        },
+                    ),
+                    onClick = onToggleMindfulDelay,
+                    tint = if (isMindfulDelayActive) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    badge = if (isMindfulDelayActive) stringResource(R.string.permission_status_on) else null,
+                    highlighted = isMindfulDelayActive,
+                )
+            }
+            if (onRenameApp != null) {
+                SheetActionRow(
+                    icon = Icons.Filled.DriveFileRenameOutline,
+                    label = stringResource(R.string.action_rename_app),
+                    onClick = onRenameApp,
+                )
+            }
+            if (onPickCustomIcon != null) {
+                SheetActionRow(
+                    icon = Icons.Filled.Image,
+                    label = stringResource(R.string.action_pick_custom_icon),
+                    onClick = onPickCustomIcon,
                 )
             }
             if (onEditWebShortcut != null) {
@@ -493,6 +621,15 @@ fun FavoriteItemActionsSheet(
     onAddToFolder: (() -> Unit)? = null,
     isUsageReminderActive: Boolean = false,
     onToggleUsageReminder: (() -> Unit)? = null,
+    isMindfulDelayActive: Boolean = false,
+    onToggleMindfulDelay: (() -> Unit)? = null,
+    activeNotifications: List<ActiveAppNotification> = emptyList(),
+    onOpenNotification: (ActiveAppNotification) -> Unit = {},
+    onDismissNotification: (String) -> Unit = {},
+    onRenameApp: (() -> Unit)? = null,
+    onPickCustomIcon: (() -> Unit)? = null,
+    swipeUpActionLabel: String? = null,
+    onConfigureSwipeUpAction: (() -> Unit)? = null,
     onEditWebShortcut: (() -> Unit)? = null,
     onEditAliases: (() -> Unit)? = null,
     onHideApp: (() -> Unit)? = null,
@@ -523,6 +660,13 @@ fun FavoriteItemActionsSheet(
                     null
                 },
             )
+            if (!isFolder && activeNotifications.isNotEmpty()) {
+                NotificationsPreviewSection(
+                    notifications = activeNotifications,
+                    onOpenNotification = onOpenNotification,
+                    onDismissNotification = onDismissNotification,
+                )
+            }
             if (!isFolder && (shortcutsLoading || shortcuts.isNotEmpty())) {
                 ShortcutsSection(
                     shortcuts = shortcuts,
@@ -562,6 +706,15 @@ fun FavoriteItemActionsSheet(
                     onClick = onEditFolderApps,
                 )
             }
+            if (onConfigureSwipeUpAction != null) {
+                SheetActionRow(
+                    icon = Icons.Filled.SwipeUp,
+                    label = stringResource(R.string.action_favorite_swipe_up),
+                    onClick = onConfigureSwipeUpAction,
+                    badge = swipeUpActionLabel,
+                    highlighted = !swipeUpActionLabel.isNullOrBlank(),
+                )
+            }
             if (!isFolder) {
                 if (onAddToFolder != null) {
                     SheetActionRow(
@@ -590,6 +743,40 @@ fun FavoriteItemActionsSheet(
                             if (isUsageReminderActive) R.string.permission_status_on else R.string.usage_reminder_intervals_short,
                         ),
                         highlighted = isUsageReminderActive,
+                    )
+                }
+                if (onToggleMindfulDelay != null) {
+                    SheetActionRow(
+                        icon = Icons.Filled.SelfImprovement,
+                        label = stringResource(
+                            if (isMindfulDelayActive) {
+                                R.string.action_mindful_delay_disable
+                            } else {
+                                R.string.action_mindful_delay_enable
+                            },
+                        ),
+                        onClick = onToggleMindfulDelay,
+                        tint = if (isMindfulDelayActive) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        badge = if (isMindfulDelayActive) stringResource(R.string.permission_status_on) else null,
+                        highlighted = isMindfulDelayActive,
+                    )
+                }
+                if (onRenameApp != null) {
+                    SheetActionRow(
+                        icon = Icons.Filled.DriveFileRenameOutline,
+                        label = stringResource(R.string.action_rename_app),
+                        onClick = onRenameApp,
+                    )
+                }
+                if (onPickCustomIcon != null) {
+                    SheetActionRow(
+                        icon = Icons.Filled.Image,
+                        label = stringResource(R.string.action_pick_custom_icon),
+                        onClick = onPickCustomIcon,
                     )
                 }
                 if (onEditWebShortcut != null) {
@@ -1148,4 +1335,60 @@ fun FolderActionsSheet(
             )
         }
     }
+}
+
+/** Dialog for renaming an app with a custom display label (original name remains searchable). */
+@Composable
+fun EditAppLabelDialog(
+    originalLabel: String,
+    currentCustomLabel: String?,
+    onSave: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var text by remember(originalLabel, currentCustomLabel) {
+        mutableStateOf(currentCustomLabel ?: originalLabel)
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.rename_app_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.rename_app_dialog_hint, originalLabel),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = { Text(text = stringResource(R.string.rename_app_field_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val trimmed = text.trim()
+                    val custom = if (trimmed.isEmpty() || trimmed == originalLabel) null else trimmed
+                    onSave(custom)
+                },
+            ) {
+                Text(text = stringResource(R.string.save), fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (currentCustomLabel != null) {
+                    TextButton(onClick = { onSave(null) }) {
+                        Text(text = stringResource(R.string.rename_app_reset))
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(text = stringResource(R.string.cancel))
+                }
+            }
+        },
+    )
 }

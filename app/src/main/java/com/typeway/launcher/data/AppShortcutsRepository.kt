@@ -12,6 +12,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
+import com.typeway.launcher.search.SearchableAppShortcut
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -163,7 +164,66 @@ class AppShortcutsRepository(context: Context) {
         }.getOrDefault(false)
     }
 
+    /**
+     * Bulk-loads static (manifest) and dynamic shortcuts across all profiles present in [apps] so
+     * Universal Search can match deep app shortcuts (e.g. "New note", "Direct message") instantly.
+     */
+    suspend fun loadAllSearchableShortcuts(apps: List<AppEntry>): List<SearchableAppShortcut> =
+        withContext(Dispatchers.IO) {
+            val service = launcherApps ?: return@withContext emptyList()
+            if (!canQueryShortcuts() || apps.isEmpty()) return@withContext emptyList()
+
+            val regularApps = apps.filter { it.kind == AppEntryKind.APP }
+            val appsByPkgAndSerial = HashMap<Pair<String, Long>, AppEntry>(regularApps.size)
+            val handlesBySerial = LinkedHashMap<Long, UserHandle>()
+            for (app in regularApps) {
+                appsByPkgAndSerial.putIfAbsent(app.packageName to app.userSerialNumber, app)
+                handlesBySerial.putIfAbsent(app.userSerialNumber, app.userHandle ?: Process.myUserHandle())
+            }
+
+            val results = ArrayList<SearchableAppShortcut>()
+            val seenKeys = HashSet<String>()
+            for ((serial, userHandle) in handlesBySerial) {
+                val shortcuts = runCatching {
+                    val query = LauncherApps.ShortcutQuery().setQueryFlags(
+                        LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
+                            LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST,
+                    )
+                    service.getShortcuts(query, userHandle).orEmpty()
+                }.getOrElse { emptyList() }
+
+                for (info in shortcuts) {
+                    if (!info.isEnabled) continue
+                    val pkg = info.`package` ?: continue
+                    val parentApp = appsByPkgAndSerial[pkg to serial] ?: continue
+                    val shortLabel = info.shortLabel?.toString()?.trim().orEmpty()
+                    val longLabel = info.longLabel?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+                    val label = shortLabel.ifEmpty { longLabel.orEmpty() }
+                    if (label.isEmpty()) continue
+                    val key = "${parentApp.id}::${info.id}"
+                    if (!seenKeys.add(key)) continue
+
+                    results += SearchableAppShortcut(
+                        key = key,
+                        appId = parentApp.id,
+                        appLabel = parentApp.label,
+                        shortcut = AppShortcut(
+                            id = info.id,
+                            packageName = pkg,
+                            shortLabel = label,
+                            longLabel = longLabel?.takeIf { it != label },
+                            icon = parentApp.icon,
+                            userSerialNumber = serial,
+                        ),
+                    )
+                    if (results.size >= MAX_SEARCHABLE_SHORTCUTS) return@withContext results
+                }
+            }
+            results
+        }
+
     private companion object {
         const val MAX_SHORTCUTS = 4
+        const val MAX_SEARCHABLE_SHORTCUTS = 400
     }
 }

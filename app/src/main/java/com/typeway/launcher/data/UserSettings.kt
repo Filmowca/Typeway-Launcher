@@ -94,6 +94,35 @@ enum class AToZRailSide {
     LEFT,
 }
 
+/** Visual style of in-memory notification indicators on icons (opt-in via Notification Access). */
+@Serializable
+enum class NotificationBadgeStyle {
+    DOT,
+    COUNT,
+}
+
+/** Adaptive icon mask shape applied across Home Favorites, Search, Folders, and A–Z drawer. */
+@Serializable
+enum class IconShapeOption {
+    SQUIRCLE,
+    ROUNDED_SQUARE,
+    CIRCLE,
+    TEARDROP,
+    HEXAGON,
+}
+
+/** Optional horizontal swipe gesture actions on the idle Home screen. */
+@Serializable
+enum class HomeSwipeAction {
+    NONE,
+    CAMERA,
+    FLASHLIGHT,
+    CALCULATOR,
+    AZ_DRAWER,
+    QUICK_NOTE,
+    LAUNCH_APP,
+}
+
 /**
  * Persistent user settings stored in Preferences DataStore.
  *
@@ -177,6 +206,39 @@ data class UserSettings(
     // Opt-in app usage time reminders (5 / 15 / 30 / 60 min)
     val usageRemindersEnabled: Boolean = true,
     val usageReminderPackages: Set<String> = emptySet(),
+
+    // Universal search upgrades (A1–A6)
+    val searchAppShortcutsEnabled: Boolean = true,
+    val searchBangsEnabled: Boolean = true,
+    val searchCalendarEventsEnabled: Boolean = true,
+    val currencyConversionEnabled: Boolean = false,
+    val directPhoneAndTimerEnabled: Boolean = true,
+    val quickNotesEnabled: Boolean = true,
+    val quickNotesCardInPanel: Boolean = true,
+
+    // Notification badges & mindful launch delay (B7–B8)
+    val notificationBadgesEnabled: Boolean = false,
+    val notificationBadgeStyle: NotificationBadgeStyle = NotificationBadgeStyle.DOT,
+    val mindfulDelayEnabled: Boolean = true,
+    val mindfulDelaySeconds: Int = DEFAULT_MINDFUL_DELAY_SECONDS,
+    val mindfulDelayPackages: Set<String> = emptySet(),
+
+    // Icon styling, glassmorphism & Android 15+ status indicators (C10, C12, D17)
+    val iconShape: IconShapeOption = IconShapeOption.SQUIRCLE,
+    val textOnlyMode: Boolean = false,
+    val frostedGlassEnabled: Boolean = false,
+    val showAppStatusBadgesEnabled: Boolean = true,
+
+    // Gestures, A–Z categories, adaptive layout & Home rotation lock (D14–D16, D18)
+    val favoriteIconSwipeEnabled: Boolean = true,
+    val favoriteSwipeActions: Map<String, String> = emptyMap(),
+    val swipeLeftAction: HomeSwipeAction = HomeSwipeAction.NONE,
+    val swipeLeftAppPackage: String? = null,
+    val swipeRightAction: HomeSwipeAction = HomeSwipeAction.NONE,
+    val swipeRightAppPackage: String? = null,
+    val aToZCategoryBarEnabled: Boolean = true,
+    val adaptiveLayoutEnabled: Boolean = true,
+    val lockHomeRotation: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_WALLPAPER_SCRIM_ALPHA = 0.30f
@@ -191,6 +253,8 @@ data class UserSettings(
         const val DEFAULT_FAVORITE_ROWS = 1
         const val MIN_FAVORITE_ROWS = 1
         const val MAX_FAVORITE_ROWS = 2
+        const val DEFAULT_MINDFUL_DELAY_SECONDS = 5
+        val MINDFUL_DELAY_OPTIONS = listOf(3, 5, 10)
         const val DEFAULT_HIDDEN_APPS_SECRET_PHRASE = "#tajne"
     }
 }

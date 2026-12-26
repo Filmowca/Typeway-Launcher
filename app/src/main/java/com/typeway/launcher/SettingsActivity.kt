@@ -27,7 +27,12 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.typeway.launcher.ui.SettingsRoute
+import com.typeway.launcher.ui.components.LocalFrostedGlassEnabled
 import com.typeway.launcher.ui.components.LocalHapticsEnabled
+import com.typeway.launcher.ui.components.LocalIconShapeOption
+import com.typeway.launcher.ui.components.LocalNotificationBadgeStyle
+import com.typeway.launcher.ui.components.LocalShowAppStatusBadges
+import com.typeway.launcher.ui.components.LocalTextOnlyMode
 import com.typeway.launcher.ui.components.LocalThemedIconsEnabled
 import com.typeway.launcher.ui.onboarding.OnboardingScreen
 import com.typeway.launcher.ui.settings.FavoritesManagerRoute
@@ -122,6 +127,11 @@ class SettingsActivity : ComponentActivity() {
                         LocalHapticsEnabled provides settings.hapticsEnabled,
                         LocalAppDarkTheme provides darkTheme,
                         LocalAmoledBlack provides (darkTheme && settings.amoledBlack),
+                        LocalIconShapeOption provides settings.iconShape,
+                        LocalTextOnlyMode provides settings.textOnlyMode,
+                        LocalFrostedGlassEnabled provides settings.frostedGlassEnabled,
+                        LocalShowAppStatusBadges provides settings.showAppStatusBadgesEnabled,
+                        LocalNotificationBadgeStyle provides settings.notificationBadgeStyle,
                     ) {
                         Surface(
                             modifier = Modifier.fillMaxSize(),

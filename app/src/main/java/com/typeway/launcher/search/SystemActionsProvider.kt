@@ -5,9 +5,14 @@ enum class SystemActionId {
     FLASHLIGHT,
     WIFI,
     BLUETOOTH,
+    NFC,
+    HOTSPOT,
+    LOCATION,
+    MOBILE_NETWORK,
     BATTERY,
     SOUND,
     DISPLAY,
+    DARK_MODE,
     APPS,
     SYSTEM_SETTINGS,
 }
@@ -45,6 +50,22 @@ object SystemActionsProvider {
             listOf("bluetooth", "bt"),
         ),
         SystemActionDefinition(
+            SystemActionId.NFC,
+            listOf("nfc", "zblizeniowo", "zbliżeniowo", "platnosci", "płatności"),
+        ),
+        SystemActionDefinition(
+            SystemActionId.HOTSPOT,
+            listOf("hotspot", "tethering", "udostepnianie", "udostępnianie", "router"),
+        ),
+        SystemActionDefinition(
+            SystemActionId.LOCATION,
+            listOf("gps", "location", "lokalizacja", "polozenie", "położenie"),
+        ),
+        SystemActionDefinition(
+            SystemActionId.MOBILE_NETWORK,
+            listOf("dane komorkowe", "dane komórkowe", "mobile data", "5g", "lte", "sim", "roaming"),
+        ),
+        SystemActionDefinition(
             SystemActionId.BATTERY,
             listOf("bateria", "battery", "energia", "baterii", "power"),
         ),
@@ -55,6 +76,10 @@ object SystemActionsProvider {
         SystemActionDefinition(
             SystemActionId.DISPLAY,
             listOf("wyświetlacz", "wyswietlacz", "ekran", "jasność", "jasnosc", "display", "brightness"),
+        ),
+        SystemActionDefinition(
+            SystemActionId.DARK_MODE,
+            listOf("dark mode", "tryb ciemny", "ciemny motyw", "night mode"),
         ),
         SystemActionDefinition(
             SystemActionId.APPS,

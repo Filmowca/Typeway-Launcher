@@ -12,9 +12,14 @@ import com.typeway.launcher.data.CustomWebShortcut
 import com.typeway.launcher.data.FavoritesConfig
 import com.typeway.launcher.data.FavoritesDisplayMode
 import com.typeway.launcher.data.HomeButtonAction
+import com.typeway.launcher.data.HomeSwipeAction
 import com.typeway.launcher.data.HomeTextColor
+import com.typeway.launcher.data.IconShapeOption
+import com.typeway.launcher.data.NotificationBadgeStyle
+import com.typeway.launcher.data.QuickNote
 import com.typeway.launcher.data.UsageData
 import com.typeway.launcher.data.UserSettings
+import com.typeway.launcher.search.CustomSearchBang
 import com.typeway.launcher.search.FilesSearchMode
 import com.typeway.launcher.search.WebSearchEngine
 import com.typeway.launcher.weather.WeatherMode
@@ -46,6 +51,8 @@ data class TypewayBackup(
     val usage: UsageData? = null,
     val supportReminder: BackupSupportReminder = BackupSupportReminder(),
     val webShortcuts: List<CustomWebShortcut> = emptyList(),
+    val customBangs: List<CustomSearchBang> = emptyList(),
+    val quickNotes: List<QuickNote> = emptyList(),
 )
 
 @Serializable
@@ -64,6 +71,13 @@ data class BackupKeyboardAndSearch(
     val contactsSearchEnabled: Boolean = false,
     val filesSearchMode: FilesSearchMode = FilesSearchMode.OFF,
     val filesFolderUris: Set<String> = emptySet(),
+    val searchAppShortcutsEnabled: Boolean = true,
+    val searchBangsEnabled: Boolean = true,
+    val searchCalendarEventsEnabled: Boolean = true,
+    val currencyConversionEnabled: Boolean = false,
+    val directPhoneAndTimerEnabled: Boolean = true,
+    val quickNotesEnabled: Boolean = true,
+    val quickNotesCardInPanel: Boolean = true,
 )
 
 @Serializable
@@ -96,6 +110,21 @@ data class BackupHomeAndVisual(
     // Defaults to true so restoring an older backup (missing field) doesn't re-trigger onboarding.
     val onboardingCompleted: Boolean = true,
     val supportCardCollapsed: Boolean = false,
+    val notificationBadgesEnabled: Boolean = false,
+    val notificationBadgeStyle: NotificationBadgeStyle = NotificationBadgeStyle.DOT,
+    val iconShape: IconShapeOption = IconShapeOption.SQUIRCLE,
+    val textOnlyMode: Boolean = false,
+    val frostedGlassEnabled: Boolean = false,
+    val showAppStatusBadgesEnabled: Boolean = true,
+    val favoriteIconSwipeEnabled: Boolean = true,
+    val favoriteSwipeActions: Map<String, String> = emptyMap(),
+    val swipeLeftAction: HomeSwipeAction = HomeSwipeAction.NONE,
+    val swipeLeftAppPackage: String? = null,
+    val swipeRightAction: HomeSwipeAction = HomeSwipeAction.NONE,
+    val swipeRightAppPackage: String? = null,
+    val aToZCategoryBarEnabled: Boolean = true,
+    val adaptiveLayoutEnabled: Boolean = true,
+    val lockHomeRotation: Boolean = false,
 )
 
 @Serializable
@@ -119,6 +148,9 @@ data class BackupProviders(
     val clockAppPackage: String? = null,
     val usageRemindersEnabled: Boolean = true,
     val usageReminderPackages: Set<String> = emptySet(),
+    val mindfulDelayEnabled: Boolean = true,
+    val mindfulDelaySeconds: Int = UserSettings.DEFAULT_MINDFUL_DELAY_SECONDS,
+    val mindfulDelayPackages: Set<String> = emptySet(),
 )
 
 sealed interface BackupParseResult {
@@ -166,6 +198,8 @@ object BackupManager {
         usage: UsageData?,
         includeUsage: Boolean,
         webShortcuts: List<CustomWebShortcut> = emptyList(),
+        customBangs: List<CustomSearchBang> = emptyList(),
+        quickNotes: List<QuickNote> = emptyList(),
     ): TypewayBackup = TypewayBackup(
         schemaVersion = BACKUP_SCHEMA_VERSION,
         appVersion = appVersion,
@@ -185,6 +219,13 @@ object BackupManager {
             contactsSearchEnabled = settings.contactsSearchEnabled,
             filesSearchMode = settings.filesSearchMode,
             filesFolderUris = settings.filesFolderUris,
+            searchAppShortcutsEnabled = settings.searchAppShortcutsEnabled,
+            searchBangsEnabled = settings.searchBangsEnabled,
+            searchCalendarEventsEnabled = settings.searchCalendarEventsEnabled,
+            currencyConversionEnabled = settings.currencyConversionEnabled,
+            directPhoneAndTimerEnabled = settings.directPhoneAndTimerEnabled,
+            quickNotesEnabled = settings.quickNotesEnabled,
+            quickNotesCardInPanel = settings.quickNotesCardInPanel,
         ),
         homeAndVisual = BackupHomeAndVisual(
             appThemeMode = settings.appThemeMode,
@@ -214,6 +255,21 @@ object BackupManager {
             iconPackPackage = settings.iconPackPackage,
             onboardingCompleted = settings.onboardingCompleted,
             supportCardCollapsed = settings.supportCardCollapsed,
+            notificationBadgesEnabled = settings.notificationBadgesEnabled,
+            notificationBadgeStyle = settings.notificationBadgeStyle,
+            iconShape = settings.iconShape,
+            textOnlyMode = settings.textOnlyMode,
+            frostedGlassEnabled = settings.frostedGlassEnabled,
+            showAppStatusBadgesEnabled = settings.showAppStatusBadgesEnabled,
+            favoriteIconSwipeEnabled = settings.favoriteIconSwipeEnabled,
+            favoriteSwipeActions = settings.favoriteSwipeActions,
+            swipeLeftAction = settings.swipeLeftAction,
+            swipeLeftAppPackage = settings.swipeLeftAppPackage,
+            swipeRightAction = settings.swipeRightAction,
+            swipeRightAppPackage = settings.swipeRightAppPackage,
+            aToZCategoryBarEnabled = settings.aToZCategoryBarEnabled,
+            adaptiveLayoutEnabled = settings.adaptiveLayoutEnabled,
+            lockHomeRotation = settings.lockHomeRotation,
         ),
         favorites = favorites,
         customization = customization,
@@ -229,6 +285,9 @@ object BackupManager {
             clockAppPackage = settings.clockAppPackage,
             usageRemindersEnabled = settings.usageRemindersEnabled,
             usageReminderPackages = settings.usageReminderPackages,
+            mindfulDelayEnabled = settings.mindfulDelayEnabled,
+            mindfulDelaySeconds = settings.mindfulDelaySeconds,
+            mindfulDelayPackages = settings.mindfulDelayPackages,
         ),
         usage = if (includeUsage) usage else null,
         supportReminder = BackupSupportReminder(
@@ -238,6 +297,8 @@ object BackupManager {
             supportReminderNeverShowAgain = settings.supportReminderNeverShowAgain,
         ),
         webShortcuts = webShortcuts,
+        customBangs = customBangs,
+        quickNotes = quickNotes,
     )
 
     fun encode(backup: TypewayBackup): String =
@@ -352,6 +413,36 @@ object BackupManager {
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
                 .toSet(),
+            searchAppShortcutsEnabled = search.searchAppShortcutsEnabled,
+            searchBangsEnabled = search.searchBangsEnabled,
+            searchCalendarEventsEnabled = search.searchCalendarEventsEnabled,
+            currencyConversionEnabled = search.currencyConversionEnabled,
+            directPhoneAndTimerEnabled = search.directPhoneAndTimerEnabled,
+            quickNotesEnabled = search.quickNotesEnabled,
+            quickNotesCardInPanel = search.quickNotesCardInPanel,
+            notificationBadgesEnabled = visual.notificationBadgesEnabled,
+            notificationBadgeStyle = visual.notificationBadgeStyle,
+            mindfulDelayEnabled = providers.mindfulDelayEnabled,
+            mindfulDelaySeconds = providers.mindfulDelaySeconds
+                .takeIf { it in UserSettings.MINDFUL_DELAY_OPTIONS }
+                ?: UserSettings.DEFAULT_MINDFUL_DELAY_SECONDS,
+            mindfulDelayPackages = providers.mindfulDelayPackages
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .toSet(),
+            iconShape = visual.iconShape,
+            textOnlyMode = visual.textOnlyMode,
+            frostedGlassEnabled = visual.frostedGlassEnabled,
+            showAppStatusBadgesEnabled = visual.showAppStatusBadgesEnabled,
+            favoriteIconSwipeEnabled = visual.favoriteIconSwipeEnabled,
+            favoriteSwipeActions = visual.favoriteSwipeActions,
+            swipeLeftAction = visual.swipeLeftAction,
+            swipeLeftAppPackage = visual.swipeLeftAppPackage?.takeIf { it.isNotBlank() },
+            swipeRightAction = visual.swipeRightAction,
+            swipeRightAppPackage = visual.swipeRightAppPackage?.takeIf { it.isNotBlank() },
+            aToZCategoryBarEnabled = visual.aToZCategoryBarEnabled,
+            adaptiveLayoutEnabled = visual.adaptiveLayoutEnabled,
+            lockHomeRotation = visual.lockHomeRotation,
         )
     }
 }

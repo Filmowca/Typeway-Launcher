@@ -4,6 +4,7 @@ import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.os.Build
 import android.os.Bundle
 import android.view.ViewGroup
@@ -33,7 +34,12 @@ import com.typeway.launcher.ui.settings.HiddenAppsManagerRoute
 import com.typeway.launcher.ui.HomeRoute
 import com.typeway.launcher.ui.SettingsRoute
 import com.typeway.launcher.data.HomeTextColor
+import com.typeway.launcher.ui.components.LocalFrostedGlassEnabled
 import com.typeway.launcher.ui.components.LocalHapticsEnabled
+import com.typeway.launcher.ui.components.LocalIconShapeOption
+import com.typeway.launcher.ui.components.LocalNotificationBadgeStyle
+import com.typeway.launcher.ui.components.LocalShowAppStatusBadges
+import com.typeway.launcher.ui.components.LocalTextOnlyMode
 import com.typeway.launcher.ui.components.LocalThemedIconsEnabled
 import com.typeway.launcher.ui.onboarding.OnboardingScreen
 import com.typeway.launcher.ui.settings.WidgetPickerDialog
@@ -124,7 +130,18 @@ class MainActivity : ComponentActivity() {
                 // Home floats over the wallpaper (transparent window + white overlay text), so use
                 // light system-bar icons there; onboarding and opaque settings follow the app theme.
                 val opaqueScreen = onboardingGate != false || screen != LauncherScreen.Home
+                val lockPortraitNow = settings.lockHomeRotation &&
+                    onboardingGate == false &&
+                    screen == LauncherScreen.Home
                 SideEffect {
+                    val targetOrientation = if (lockPortraitNow) {
+                        ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    } else {
+                        ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    }
+                    if (this@MainActivity.requestedOrientation != targetOrientation) {
+                        this@MainActivity.requestedOrientation = targetOrientation
+                    }
                     val activityWindow = this@MainActivity.window
                     val controller = WindowCompat.getInsetsController(activityWindow, activityWindow.decorView)
                     val useDarkIcons = if (opaqueScreen) {
@@ -146,6 +163,11 @@ class MainActivity : ComponentActivity() {
                         LocalHapticsEnabled provides settings.hapticsEnabled,
                         LocalAppDarkTheme provides darkTheme,
                         LocalAmoledBlack provides (darkTheme && settings.amoledBlack),
+                        LocalIconShapeOption provides settings.iconShape,
+                        LocalTextOnlyMode provides settings.textOnlyMode,
+                        LocalFrostedGlassEnabled provides settings.frostedGlassEnabled,
+                        LocalShowAppStatusBadges provides settings.showAppStatusBadgesEnabled,
+                        LocalNotificationBadgeStyle provides settings.notificationBadgeStyle,
                     ) {
                         Surface(
                             modifier = Modifier.fillMaxSize(),

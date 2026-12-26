@@ -87,6 +87,29 @@ class SystemActionsController(context: Context) {
         )
 
         SystemActionId.BLUETOOTH -> startFirst(listOf(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)))
+        SystemActionId.NFC -> startFirst(
+            listOf(
+                Intent(Settings.ACTION_NFC_SETTINGS),
+                Intent(Settings.ACTION_WIRELESS_SETTINGS),
+            ),
+        )
+
+        SystemActionId.HOTSPOT -> startFirst(
+            listOf(
+                Intent(Settings.ACTION_WIRELESS_SETTINGS),
+                Intent(Settings.ACTION_WIFI_SETTINGS),
+            ),
+        )
+
+        SystemActionId.LOCATION -> startFirst(listOf(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)))
+        SystemActionId.MOBILE_NETWORK -> startFirst(
+            listOf(
+                Intent(Settings.ACTION_DATA_ROAMING_SETTINGS),
+                Intent(Settings.ACTION_NETWORK_OPERATOR_SETTINGS),
+                Intent(Settings.ACTION_WIRELESS_SETTINGS),
+            ),
+        )
+
         SystemActionId.BATTERY -> startFirst(
             listOf(
                 Intent(Intent.ACTION_POWER_USAGE_SUMMARY),
@@ -106,6 +129,7 @@ class SystemActionsController(context: Context) {
         )
 
         SystemActionId.DISPLAY -> startFirst(listOf(Intent(Settings.ACTION_DISPLAY_SETTINGS)))
+        SystemActionId.DARK_MODE -> startFirst(listOf(Intent(Settings.ACTION_DISPLAY_SETTINGS)))
         SystemActionId.APPS -> startFirst(listOf(Intent(Settings.ACTION_APPLICATION_SETTINGS)))
         SystemActionId.SYSTEM_SETTINGS -> startFirst(listOf(Intent(Settings.ACTION_SETTINGS)))
     }

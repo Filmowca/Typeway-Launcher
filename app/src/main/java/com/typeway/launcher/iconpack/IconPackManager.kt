@@ -143,6 +143,61 @@ class IconPackManager(context: Context) {
         return bitmap
     }
 
+    /** Lists unique sorted drawable names declared in [packPackage]'s `appfilter.xml`. */
+    fun listDrawableNames(packPackage: String): List<String> {
+        val pkg = packPackage.trim().takeIf { it.isNotEmpty() } ?: return emptyList()
+        val resources = runCatching { packageManager.getResourcesForApplication(pkg) }.getOrNull()
+            ?: return emptyList()
+        val filter = if (pkg == loadedPackageName && loadedFilter != null) {
+            loadedFilter!!
+        } else {
+            parseAppFilter(pkg, resources)
+        }
+        return (filter.components.values.asSequence() + filter.packages.values.asSequence())
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .sorted()
+            .toList()
+    }
+
+    /** Loads a single named drawable from [packPackage] (for per-app custom icon overrides). */
+    fun loadDrawableByName(
+        packPackage: String,
+        drawableName: String,
+        userHandle: UserHandle?,
+        sizePx: Int,
+    ): ImageBitmap? {
+        val pkg = packPackage.trim().takeIf { it.isNotEmpty() } ?: return null
+        val name = drawableName.trim().takeIf { it.isNotEmpty() } ?: return null
+        val cacheKey = "custom|$pkg|$name|${userHandle?.hashCode() ?: 0}|$sizePx"
+        iconCache.get(cacheKey)?.let { return it }
+
+        val resources = runCatching { packageManager.getResourcesForApplication(pkg) }.getOrNull()
+            ?: return null
+        val resourceId = resources.getIdentifier(name, "drawable", pkg)
+            .takeIf { it != 0 }
+            ?: resources.getIdentifier(name, "mipmap", pkg)
+        if (resourceId == 0) return null
+        val drawable = runCatching {
+            resources.getDrawableForDensity(resourceId, densityDpi, null)
+        }.getOrNull() ?: return null
+        val badged = if (userHandle != null) {
+            runCatching { packageManager.getUserBadgedIcon(drawable, userHandle) }.getOrNull() ?: drawable
+        } else {
+            drawable
+        }
+        val bitmap = runCatching {
+            badged.toBitmap(
+                width = sizePx,
+                height = sizePx,
+                config = Bitmap.Config.ARGB_8888,
+            ).asImageBitmap()
+        }.getOrNull() ?: return null
+        iconCache.put(cacheKey, bitmap)
+        return bitmap
+    }
+
     /** Clears cached pack/filter data, e.g. when the active pack is uninstalled or updated. */
     fun invalidate(packageName: String? = null) {
         if (packageName == null || packageName == loadedPackageName) {

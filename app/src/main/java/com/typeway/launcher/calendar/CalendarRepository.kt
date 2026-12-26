@@ -123,4 +123,69 @@ class CalendarRepository(context: Context) {
 
         CalendarEventLogic.selectUpcoming(loaded, selectedCalendarIds, nowMillis)
     }
+
+    /**
+     * Loads a broader local window of events (past 30 days to next 180 days, capped at 250) into
+     * memory only for Universal Search. Never persisted to disk.
+     */
+    suspend fun loadSearchableEvents(
+        selectedCalendarIds: Set<Long>,
+        nowMillis: Long = System.currentTimeMillis(),
+    ): List<UpcomingEvent> = withContext(Dispatchers.IO) {
+        if (!hasPermission()) return@withContext emptyList()
+
+        val lookbackMs = 30L * 24L * 60L * 60L * 1000L
+        val lookaheadMs = 180L * 24L * 60L * 60L * 1000L
+        val queryBuilder = CalendarContract.Instances.CONTENT_URI.buildUpon()
+        ContentUris.appendId(queryBuilder, nowMillis - lookbackMs)
+        ContentUris.appendId(queryBuilder, nowMillis + lookaheadMs)
+        val uri = queryBuilder.build()
+
+        val projection = arrayOf(
+            CalendarContract.Instances.EVENT_ID,
+            CalendarContract.Instances.CALENDAR_ID,
+            CalendarContract.Instances.TITLE,
+            CalendarContract.Instances.BEGIN,
+            CalendarContract.Instances.END,
+            CalendarContract.Instances.ALL_DAY,
+            CalendarContract.Instances.EVENT_LOCATION,
+        )
+        val loaded = mutableListOf<UpcomingEvent>()
+
+        runCatching {
+            contentResolver.query(
+                uri,
+                projection,
+                "${CalendarContract.Instances.VISIBLE} = 1",
+                null,
+                "${CalendarContract.Instances.BEGIN} ASC",
+            )?.use { cursor ->
+                val eventIdIndex = cursor.getColumnIndexOrThrow(CalendarContract.Instances.EVENT_ID)
+                val calendarIdIndex = cursor.getColumnIndexOrThrow(CalendarContract.Instances.CALENDAR_ID)
+                val titleIndex = cursor.getColumnIndexOrThrow(CalendarContract.Instances.TITLE)
+                val beginIndex = cursor.getColumnIndexOrThrow(CalendarContract.Instances.BEGIN)
+                val endIndex = cursor.getColumnIndexOrThrow(CalendarContract.Instances.END)
+                val allDayIndex = cursor.getColumnIndexOrThrow(CalendarContract.Instances.ALL_DAY)
+                val locationIndex = cursor.getColumnIndexOrThrow(CalendarContract.Instances.EVENT_LOCATION)
+
+                while (cursor.moveToNext() && loaded.size < 250) {
+                    val calId = cursor.getLong(calendarIdIndex)
+                    if (selectedCalendarIds.isNotEmpty() && calId !in selectedCalendarIds) continue
+                    val title = cursor.getString(titleIndex)?.trim().orEmpty()
+                    if (title.isEmpty()) continue
+                    loaded += UpcomingEvent(
+                        eventId = cursor.getLong(eventIdIndex),
+                        calendarId = calId,
+                        title = title,
+                        beginMillis = cursor.getLong(beginIndex),
+                        endMillis = cursor.getLong(endIndex),
+                        allDay = cursor.getInt(allDayIndex) != 0,
+                        location = cursor.getString(locationIndex)?.trim()?.takeIf { it.isNotEmpty() },
+                    )
+                }
+            }
+        }
+
+        loaded.distinctBy { "${it.eventId}:${it.beginMillis}" }
+    }
 }

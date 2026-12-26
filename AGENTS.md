@@ -775,6 +775,23 @@ an earlier one unless explicitly asked.
   window transitions). Pre-indexed search candidates (`PreparedSearchCandidate`), single-pass
   startup icon + monochrome decoding, `@Immutable` Compose stability, Material 3 hairline contrast
   polish, idempotent CI release-note generation, and bump to `1.1.0` (`versionCode = 14`).
+- **Milestone 14 — Power Search, Wellbeing, Visual Customization, Gestures & Adaptive Layout (done, v1.2.0):**
+  Added 17 user-configurable features with optional Settings toggles across the existing 7 Settings
+  categories, full EN/PL localization, backward-compatible SAF Backup & Restore (`schemaVersion = 1`),
+  and JVM unit tests (`PowerFeaturesV12Test`): searchable deep App Shortcuts (A1), built-in & custom
+  Search Bangs (`!yt`, `!w`, `!m`, `!g`, `!ddg`, `!a`, `!amz`, `!gh`, `!r`, `!play`, `!tr`, A2),
+  in-memory Calendar Event search (A3), extended Calculator (digital/volume/area/speed/time/Kelvin,
+  offline world timezones, date countdowns, and opt-in ECB/Frankfurter currency converter defaulting
+  to OFF with 12h local DataStore cache, A4), expanded Quick Actions (NFC/Hotspot/GPS/Mobile Network/
+  Dark Mode) + direct phone numbers & timer/alarm Clock commands (A5), Quick Local Scratchpad Notes
+  (`+ <note>`, search/copy/delete, optional Quick Notes panel card, A6), opt-in in-memory
+  Notification Badges (`DOT`/`COUNT`) & long-press preview/dismiss (B7), Mindful Launch Delay
+  ("Weź oddech" 3/5/10 s breathing pause, B8), Icon Shapes & Text-Only Minimalist Mode (C10), App
+  Rename (preserving original searchability) & Per-App Custom Icon picker (C11), Frosted Glass
+  surfaces (C12), Swipe-Up on Favorite Icons (D14), Home Swipe Left/Right Gestures (D15), offline
+  A–Z Categories & Tags filter bar (D16), Android 15+ Archived & Digital Wellbeing Suspended badges
+  (D17), Responsive Landscape/Tablet/Foldable layout (D18), and Home-screen-only Portrait Rotation
+  Lock (`lockHomeRotation`). Bumped to `1.2.0` (`versionCode = 15`).
 - **Future work** (only when explicitly requested as a new milestone):
   - Further home-screen/widget enhancements, performance polish, additional gesture customization.
 

@@ -45,6 +45,14 @@ data class AppEntry(
     val pinnedShortcutId: String? = null,
     /** Normalized HTTP/HTTPS URL for [AppEntryKind.WEB_SHORTCUT]. */
     val webUrl: String? = null,
+    /** Original system label preserved when the user assigns a custom display label. */
+    val originalLabel: String = label,
+    /** True when paused by Digital Wellbeing / Focus Mode (`ApplicationInfo.FLAG_SUSPENDED`). */
+    val isSuspended: Boolean = false,
+    /** True when archived on Android 15+ (`ApplicationInfo.isArchived`). */
+    val isArchived: Boolean = false,
+    /** Local offline category for the A–Z drawer category filter bar. */
+    val category: AppCategory = AppCategory.OTHER,
 ) {
     val isShortcut: Boolean
         get() = kind != AppEntryKind.APP

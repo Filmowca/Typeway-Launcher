@@ -67,6 +67,7 @@ import com.typeway.launcher.data.AToZRailSide
 import com.typeway.launcher.data.AToZRailSize
 import com.typeway.launcher.data.AToZTopStripMode
 import com.typeway.launcher.data.FavoritesDisplayMode
+import com.typeway.launcher.data.NotificationBadgeStyle
 import com.typeway.launcher.data.UserSettings
 import com.typeway.launcher.media.NotificationAccess
 import com.typeway.launcher.permissions.DeviceStatus
@@ -188,6 +189,7 @@ fun HomeAndWidgetsSettingsSection(
 
     var showNowPlayingPermissionDialog by remember { mutableStateOf(false) }
     var pendingNowPlayingEnable by remember { mutableStateOf(false) }
+    var pendingBadgesEnable by remember { mutableStateOf(false) }
     var notificationAccess by remember { mutableStateOf(viewModel.hasNotificationAccess()) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -198,6 +200,12 @@ fun HomeAndWidgetsSettingsSection(
                 viewModel.setNowPlayingEnabled(true)
             }
             pendingNowPlayingEnable = false
+        }
+        if (pendingBadgesEnable) {
+            if (granted) {
+                viewModel.setNotificationBadgesEnabled(true)
+            }
+            pendingBadgesEnable = false
         }
     }
 
@@ -231,6 +239,64 @@ fun HomeAndWidgetsSettingsSection(
                         showNowPlayingPermissionDialog = true
                     }
                 },
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_notification_badges_title),
+                description = stringResource(R.string.settings_notification_badges_summary),
+                checked = settings.notificationBadgesEnabled && notificationAccess,
+                onCheckedChange = { checked ->
+                    if (!checked) {
+                        pendingBadgesEnable = false
+                        viewModel.setNotificationBadgesEnabled(false)
+                    } else if (notificationAccess || viewModel.hasNotificationAccess()) {
+                        notificationAccess = true
+                        viewModel.setNotificationBadgesEnabled(true)
+                    } else {
+                        pendingBadgesEnable = true
+                        showNowPlayingPermissionDialog = true
+                    }
+                },
+            )
+
+            if (settings.notificationBadgesEnabled && notificationAccess) {
+                SettingsDivider()
+                SettingsChoiceSetting(
+                    title = stringResource(R.string.settings_notification_badge_style_title),
+                    description = stringResource(R.string.settings_notification_badge_style_summary),
+                    options = NotificationBadgeStyle.entries,
+                    selected = settings.notificationBadgeStyle,
+                    onSelect = viewModel::setNotificationBadgeStyle,
+                    columns = 2,
+                    label = {
+                        stringResource(
+                            when (it) {
+                                NotificationBadgeStyle.DOT -> R.string.notification_badge_style_dot
+                                NotificationBadgeStyle.COUNT -> R.string.notification_badge_style_count
+                            },
+                        )
+                    },
+                )
+            }
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_lock_home_rotation_title),
+                description = stringResource(R.string.settings_lock_home_rotation_summary),
+                checked = settings.lockHomeRotation,
+                onCheckedChange = viewModel::setLockHomeRotation,
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_adaptive_layout_title),
+                description = stringResource(R.string.settings_adaptive_layout_summary),
+                checked = settings.adaptiveLayoutEnabled,
+                onCheckedChange = viewModel::setAdaptiveLayoutEnabled,
             )
 
             SettingsDivider()
@@ -271,6 +337,64 @@ fun HomeAndWidgetsSettingsSection(
                         },
                     )
                 },
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_notification_badges_title),
+                description = stringResource(R.string.settings_notification_badges_summary),
+                checked = settings.notificationBadgesEnabled && notificationAccess,
+                onCheckedChange = { checked ->
+                    if (!checked) {
+                        pendingBadgesEnable = false
+                        viewModel.setNotificationBadgesEnabled(false)
+                    } else if (notificationAccess || viewModel.hasNotificationAccess()) {
+                        notificationAccess = true
+                        viewModel.setNotificationBadgesEnabled(true)
+                    } else {
+                        pendingBadgesEnable = true
+                        showNowPlayingPermissionDialog = true
+                    }
+                },
+            )
+
+            if (settings.notificationBadgesEnabled && notificationAccess) {
+                SettingsDivider()
+                SettingsChoiceSetting(
+                    title = stringResource(R.string.settings_notification_badge_style_title),
+                    description = stringResource(R.string.settings_notification_badge_style_summary),
+                    options = NotificationBadgeStyle.entries,
+                    selected = settings.notificationBadgeStyle,
+                    onSelect = viewModel::setNotificationBadgeStyle,
+                    columns = 2,
+                    label = {
+                        stringResource(
+                            when (it) {
+                                NotificationBadgeStyle.DOT -> R.string.notification_badge_style_dot
+                                NotificationBadgeStyle.COUNT -> R.string.notification_badge_style_count
+                            },
+                        )
+                    },
+                )
+            }
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_lock_home_rotation_title),
+                description = stringResource(R.string.settings_lock_home_rotation_summary),
+                checked = settings.lockHomeRotation,
+                onCheckedChange = viewModel::setLockHomeRotation,
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_adaptive_layout_title),
+                description = stringResource(R.string.settings_adaptive_layout_summary),
+                checked = settings.adaptiveLayoutEnabled,
+                onCheckedChange = viewModel::setAdaptiveLayoutEnabled,
             )
 
             SettingsDivider()
@@ -416,6 +540,15 @@ fun WidgetsSettingsCard(
             onSelect = viewModel::setWidgetStackPlacement,
             columns = 2,
             label = { stringResource(widgetPlacementLabelRes(it)) },
+        )
+
+        SettingsDivider()
+
+        SettingsToggleRow(
+            title = stringResource(R.string.settings_quick_notes_panel_title),
+            description = stringResource(R.string.settings_quick_notes_panel_summary),
+            checked = settings.quickNotesCardInPanel,
+            onCheckedChange = viewModel::setQuickNotesCardInPanel,
         )
 
         SettingsDivider()
@@ -599,6 +732,15 @@ fun AtoZDrowerSettingsCard(
                     },
                 )
             },
+        )
+
+        SettingsDivider()
+
+        SettingsToggleRow(
+            title = stringResource(R.string.settings_a_to_z_category_bar_title),
+            description = stringResource(R.string.settings_a_to_z_category_bar_summary),
+            checked = settings.aToZCategoryBarEnabled,
+            onCheckedChange = viewModel::setAToZCategoryBarEnabled,
         )
     }
 }

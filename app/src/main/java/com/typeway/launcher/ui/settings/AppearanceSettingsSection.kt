@@ -41,6 +41,7 @@ import com.typeway.launcher.data.AtAGlanceAlignment
 import com.typeway.launcher.data.ClockFontWeightOption
 import com.typeway.launcher.data.ColorPaletteOption
 import com.typeway.launcher.data.HomeTextColor
+import com.typeway.launcher.data.IconShapeOption
 import com.typeway.launcher.data.UserSettings
 import com.typeway.launcher.ui.theme.LocalAppDarkTheme
 import com.typeway.launcher.ui.theme.paletteSwatchColor
@@ -77,6 +78,24 @@ fun AppearanceSettingsSection(
                 description = stringResource(R.string.settings_amoled_black_summary),
                 checked = settings.amoledBlack,
                 onCheckedChange = viewModel::setAmoledBlack,
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_frosted_glass_title),
+                description = stringResource(R.string.settings_frosted_glass_summary),
+                checked = settings.frostedGlassEnabled,
+                onCheckedChange = viewModel::setFrostedGlassEnabled,
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_text_only_mode_title),
+                description = stringResource(R.string.settings_text_only_mode_summary),
+                checked = settings.textOnlyMode,
+                onCheckedChange = viewModel::setTextOnlyMode,
             )
 
             SettingsDivider()
@@ -210,6 +229,23 @@ fun IconPackAndThemedIconsCard(
                     )
                 }
             }
+            SettingsDivider()
+            SettingsChoiceSetting(
+                title = stringResource(R.string.settings_icon_shape_title),
+                description = stringResource(R.string.settings_icon_shape_summary),
+                options = IconShapeOption.entries,
+                selected = settings.iconShape,
+                onSelect = viewModel::setIconShape,
+                columns = 3,
+                label = { stringResource(iconShapeLabelRes(it)) },
+            )
+            SettingsDivider()
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_app_status_badges_title),
+                description = stringResource(R.string.settings_app_status_badges_summary),
+                checked = settings.showAppStatusBadgesEnabled,
+                onCheckedChange = viewModel::setShowAppStatusBadgesEnabled,
+            )
         }
     }
 
@@ -312,4 +348,12 @@ private fun clockWeightLabelRes(weight: ClockFontWeightOption): Int = when (weig
     ClockFontWeightOption.REGULAR -> R.string.clock_weight_regular
     ClockFontWeightOption.MEDIUM -> R.string.clock_weight_medium
     ClockFontWeightOption.BOLD -> R.string.clock_weight_bold
+}
+
+private fun iconShapeLabelRes(shape: IconShapeOption): Int = when (shape) {
+    IconShapeOption.SQUIRCLE -> R.string.icon_shape_squircle
+    IconShapeOption.ROUNDED_SQUARE -> R.string.icon_shape_rounded_square
+    IconShapeOption.CIRCLE -> R.string.icon_shape_circle
+    IconShapeOption.TEARDROP -> R.string.icon_shape_teardrop
+    IconShapeOption.HEXAGON -> R.string.icon_shape_hexagon
 }

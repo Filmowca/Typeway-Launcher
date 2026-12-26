@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -30,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -67,10 +69,14 @@ import com.typeway.launcher.R
 import com.typeway.launcher.data.AToZRailSide
 import com.typeway.launcher.data.AToZRailSize
 import com.typeway.launcher.data.AToZTopStripMode
+import com.typeway.launcher.data.AppCategory
 import com.typeway.launcher.data.AppEntry
 import com.typeway.launcher.data.AppEntryKind
 import com.typeway.launcher.data.WebShortcutUrlUtils
 import com.typeway.launcher.ui.components.AppIcon
+import com.typeway.launcher.ui.components.LocalFrostedGlassEnabled
+import com.typeway.launcher.ui.components.LocalTextOnlyMode
+import com.typeway.launcher.ui.components.NotificationBadge
 import com.typeway.launcher.ui.components.TypewayHaptics
 import com.typeway.launcher.ui.components.rememberTypewayHaptics
 import com.typeway.launcher.ui.system.KeyboardUtils
@@ -100,10 +106,14 @@ fun AppDrawerOverlay(
     railSize: AToZRailSize = AToZRailSize.STANDARD,
     railSide: AToZRailSide = AToZRailSide.RIGHT,
     monitoredUsagePackages: Set<String> = emptySet(),
+    notificationCounts: Map<String, Int> = emptyMap(),
+    showCategoryBar: Boolean = true,
+    appAliases: Map<String, List<String>> = emptyMap(),
 ) {
     BackHandler(onBack = onClose)
 
     val haptics = rememberTypewayHaptics()
+    val frosted = LocalFrostedGlassEnabled.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val density = LocalDensity.current
@@ -112,6 +122,40 @@ fun AppDrawerOverlay(
     val view = LocalView.current
     val context = LocalContext.current
     val installDateFormatter = remember(context) { DateFormat.getMediumDateFormat(context) }
+
+    var selectedCategory by remember { mutableStateOf(AppCategory.ALL) }
+    var selectedTag by remember { mutableStateOf<String?>(null) }
+
+    val availableCategories = remember(apps) {
+        val present = apps.mapTo(HashSet()) { it.category }
+        listOf(AppCategory.ALL) + AppCategory.entries.filter { it != AppCategory.ALL && it in present }
+    }
+    val customTags = remember(appAliases, apps) {
+        val appIds = apps.mapTo(HashSet()) { it.id }
+        appAliases.asSequence()
+            .filter { (id, _) -> id in appIds }
+            .flatMap { (_, tags) -> tags.asSequence() }
+            .map { it.trim() }
+            .filter { it.length >= 2 }
+            .distinctBy { it.lowercase() }
+            .sortedBy { it.lowercase() }
+            .take(8)
+            .toList()
+    }
+    val displayedApps = remember(apps, selectedCategory, selectedTag, appAliases, showCategoryBar) {
+        if (!showCategoryBar) {
+            apps
+        } else if (selectedTag != null) {
+            val tagLower = selectedTag!!.lowercase()
+            apps.filter { app ->
+                appAliases[app.id].orEmpty().any { it.trim().equals(tagLower, ignoreCase = true) }
+            }
+        } else if (selectedCategory != AppCategory.ALL) {
+            apps.filter { it.category == selectedCategory }
+        } else {
+            apps
+        }
+    }
 
     // Extra safety inside the drawer itself: guarantee focus is cleared and the IME is closed
     // immediately on composition, even when opened via a gesture or hardware shortcut.
@@ -122,13 +166,14 @@ fun AppDrawerOverlay(
         KeyboardUtils.hideKeyboard(view, keyboardController)
     }
 
-    val drawerPlan = remember(apps, topStripApps, topStripMode) {
+    val isFiltered = showCategoryBar && (selectedCategory != AppCategory.ALL || selectedTag != null)
+    val drawerPlan = remember(displayedApps, topStripApps, topStripMode, isFiltered) {
         AToZDrawerPlanner.plan(
-            apps = apps,
+            apps = displayedApps,
             labelOf = { app -> app.label },
             idOf = { app -> app.id },
-            bottomApps = topStripApps,
-            bottomMode = topStripMode,
+            bottomApps = if (isFiltered) emptyList() else topStripApps,
+            bottomMode = if (isFiltered) AToZTopStripMode.OFF else topStripMode,
         )
     }
     val sections = drawerPlan.alphabeticalSections
@@ -149,7 +194,7 @@ fun AppDrawerOverlay(
 
     Surface(
         modifier = modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background,
+        color = MaterialTheme.colorScheme.background.copy(alpha = if (frosted) 0.86f else 1f),
         contentColor = MaterialTheme.colorScheme.onBackground,
     ) {
         Column(
@@ -180,7 +225,40 @@ fun AppDrawerOverlay(
                 }
             }
 
-            if (apps.isEmpty()) {
+            if (showCategoryBar && (availableCategories.size > 2 || customTags.isNotEmpty())) {
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 6.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(items = availableCategories, key = { "cat_${it.name}" }) { cat ->
+                        FilterChip(
+                            selected = selectedTag == null && selectedCategory == cat,
+                            onClick = {
+                                selectedTag = null
+                                selectedCategory = cat
+                                scope.launch { listState.scrollToItem(0) }
+                            },
+                            label = { Text(text = stringResource(cat.labelRes())) },
+                        )
+                    }
+                    items(items = customTags, key = { "tag_$it" }) { tag ->
+                        FilterChip(
+                            selected = selectedTag == tag,
+                            onClick = {
+                                selectedTag = if (selectedTag == tag) null else tag
+                                selectedCategory = AppCategory.ALL
+                                scope.launch { listState.scrollToItem(0) }
+                            },
+                            label = { Text(text = "#$tag") },
+                        )
+                    }
+                }
+            }
+
+            if (displayedApps.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -243,6 +321,7 @@ fun AppDrawerOverlay(
                                     subtitle = webSubtitle,
                                     hasUsageReminder = app.packageName.isNotBlank() &&
                                         app.packageName in monitoredUsagePackages,
+                                    notificationCount = notificationCounts[app.packageName] ?: 0,
                                     haptics = haptics,
                                     onClick = { onLaunchApp(app) },
                                     onLongClick = { onLongPressApp(app) },
@@ -300,6 +379,7 @@ fun AppDrawerOverlay(
                                     subtitle = subtitle,
                                     hasUsageReminder = app.packageName.isNotBlank() &&
                                         app.packageName in monitoredUsagePackages,
+                                    notificationCount = notificationCounts[app.packageName] ?: 0,
                                     haptics = haptics,
                                     onClick = { onLaunchApp(app) },
                                     onLongClick = { onLongPressApp(app) },
@@ -462,6 +542,18 @@ fun AppDrawerOverlay(
     }
 }
 
+private fun AppCategory.labelRes(): Int = when (this) {
+    AppCategory.ALL -> R.string.category_all
+    AppCategory.COMMUNICATION -> R.string.category_communication
+    AppCategory.SOCIAL -> R.string.category_social
+    AppCategory.MEDIA -> R.string.category_media
+    AppCategory.PRODUCTIVITY -> R.string.category_productivity
+    AppCategory.GAMES -> R.string.category_games
+    AppCategory.TOOLS -> R.string.category_tools
+    AppCategory.SHORTCUTS -> R.string.category_shortcuts
+    AppCategory.OTHER -> R.string.category_other
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DrawerAppRow(
@@ -471,7 +563,9 @@ private fun DrawerAppRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     hasUsageReminder: Boolean = false,
+    notificationCount: Int = 0,
 ) {
+    val textOnly = LocalTextOnlyMode.current
     val shape = RoundedCornerShape(16.dp)
     Surface(
         modifier = Modifier
@@ -491,11 +585,13 @@ private fun DrawerAppRow(
         color = Color.Transparent,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = if (textOnly) 11.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppIcon(app = app, size = 42.dp)
-            Spacer(modifier = Modifier.width(14.dp))
+            if (!textOnly) {
+                AppIcon(app = app, size = 42.dp, notificationCount = notificationCount)
+                Spacer(modifier = Modifier.width(14.dp))
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = app.label,
@@ -513,6 +609,10 @@ private fun DrawerAppRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+            }
+            if (textOnly && notificationCount > 0) {
+                Spacer(modifier = Modifier.width(8.dp))
+                NotificationBadge(count = notificationCount)
             }
             if (hasUsageReminder) {
                 Spacer(modifier = Modifier.width(8.dp))

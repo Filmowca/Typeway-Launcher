@@ -22,6 +22,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,6 +46,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -131,19 +134,27 @@ import com.typeway.launcher.data.FavoriteItemType
 import com.typeway.launcher.data.FavoritesConfig
 import com.typeway.launcher.data.FavoritesOps
 import com.typeway.launcher.data.HomeButtonAction
+import com.typeway.launcher.data.HomeSwipeAction
+import com.typeway.launcher.data.QuickNote
+import com.typeway.launcher.data.QuickNotesOps
 import com.typeway.launcher.data.SupportReminderDecision
 import com.typeway.launcher.data.UserSettings
 import com.typeway.launcher.data.WebShortcutUrlUtils
 import com.typeway.launcher.media.NowPlayingState
 import com.typeway.launcher.search.ContactEntry
+import com.typeway.launcher.search.DirectCommand
+import com.typeway.launcher.search.DirectCommandParser
 import com.typeway.launcher.search.FileEntry
 import com.typeway.launcher.search.InlineCalculator
 import com.typeway.launcher.search.HiddenAppsAccess
 import com.typeway.launcher.search.InlineResult
+import com.typeway.launcher.search.ResolvedSearchBang
+import com.typeway.launcher.search.SearchBangParser
 import com.typeway.launcher.search.SearchOrderInput
 import com.typeway.launcher.search.SearchOrderPlanner
 import com.typeway.launcher.search.SearchResultGroup
 import com.typeway.launcher.search.SearchSlot
+import com.typeway.launcher.search.SearchableAppShortcut
 import com.typeway.launcher.search.SystemActionId
 import com.typeway.launcher.search.SystemActionMatch
 import com.typeway.launcher.search.SystemActionsProvider
@@ -153,13 +164,20 @@ import com.typeway.launcher.security.rememberHiddenAppsUnlockRequest
 import com.typeway.launcher.service.AccessibilityStatus
 import com.typeway.launcher.service.NotificationShadeHelper
 import com.typeway.launcher.ui.components.AppIcon
+import com.typeway.launcher.ui.components.LocalFrostedGlassEnabled
+import com.typeway.launcher.ui.components.LocalTextOnlyMode
+import com.typeway.launcher.ui.components.NotificationBadge
 import com.typeway.launcher.ui.components.rememberTypewayHaptics
 import com.typeway.launcher.ui.home.AddToFolderDialog
 import com.typeway.launcher.ui.home.AppDrawerOverlay
 import com.typeway.launcher.ui.home.AppContextMenuSheet
 import com.typeway.launcher.ui.home.AtAGlanceSection
+import com.typeway.launcher.ui.home.CalendarEventSearchRow
 import com.typeway.launcher.ui.home.ContactSearchResultRow
+import com.typeway.launcher.ui.home.CustomIconPickerSheet
+import com.typeway.launcher.ui.home.DirectCommandResultCard
 import com.typeway.launcher.ui.home.EditAliasesDialog
+import com.typeway.launcher.ui.home.EditAppLabelDialog
 import com.typeway.launcher.ui.home.FavoriteDisplayItem
 import com.typeway.launcher.ui.home.FavoriteItemActionsSheet
 import com.typeway.launcher.ui.home.FavoritesIdleZone
@@ -168,7 +186,13 @@ import com.typeway.launcher.ui.home.FolderSheet
 import com.typeway.launcher.ui.home.HomeFocusPolicy
 import com.typeway.launcher.ui.home.HomeFocusState
 import com.typeway.launcher.ui.home.HomeQuickMenuSheet
+import com.typeway.launcher.ui.home.MindfulDelayDialog
+import com.typeway.launcher.ui.home.MindfulDelayPolicy
+import com.typeway.launcher.ui.home.QuickNoteCreateCard
+import com.typeway.launcher.ui.home.QuickNoteResultRow
+import com.typeway.launcher.ui.home.SearchBangResultCard
 import com.typeway.launcher.ui.home.SearchGroupLabel
+import com.typeway.launcher.ui.home.SearchableShortcutRow
 import com.typeway.launcher.ui.home.SupportReminderDialog
 import com.typeway.launcher.ui.home.SystemActionResultRow
 import com.typeway.launcher.ui.home.TextInputDialog
@@ -182,6 +206,7 @@ import com.typeway.launcher.ui.home.WidgetOptionsSheet
 import com.typeway.launcher.ui.home.desiredHeightDp
 import com.typeway.launcher.ui.home.isHomeStackPanelVisible
 import com.typeway.launcher.ui.home.computeFavoritesLayoutMetrics
+import com.typeway.launcher.ui.settings.AppPickerSheet
 import com.typeway.launcher.ui.settings.SettingsCategory
 import com.typeway.launcher.ui.system.KeyboardUtils
 import com.typeway.launcher.ui.system.OverlayBackHandler
@@ -340,10 +365,28 @@ fun HomeScreen(
     var showCreateWebShortcutDialog by remember { mutableStateOf(false) }
     var editingWebShortcut by remember { mutableStateOf<CustomWebShortcut?>(null) }
     var showUsageAccessDialog by remember { mutableStateOf(false) }
+    var mindfulDelayTargetApp by remember { mutableStateOf<AppEntry?>(null) }
+    var renameAppTarget by remember { mutableStateOf<AppEntry?>(null) }
+    var customIconTarget by remember { mutableStateOf<AppEntry?>(null) }
+    var swipeUpPickerItemId by remember { mutableStateOf<String?>(null) }
     val installedBrowsers by viewModel.installedBrowsers.collectAsStateWithLifecycle()
+    val quickNotes by viewModel.quickNotes.collectAsStateWithLifecycle()
+    val customSearchBangs by viewModel.customSearchBangs.collectAsStateWithLifecycle()
+    val currencyRates by viewModel.currencyRates.collectAsStateWithLifecycle()
+    val activeNotifications by viewModel.activeNotifications.collectAsStateWithLifecycle()
+    val notificationCounts by viewModel.notificationCounts.collectAsStateWithLifecycle()
+    val shortcutResults by viewModel.shortcutResults.collectAsStateWithLifecycle()
+    val calendarEventResults by viewModel.calendarEventResults.collectAsStateWithLifecycle()
+    val quickNoteResults by viewModel.quickNoteResults.collectAsStateWithLifecycle()
+    val iconPacks by viewModel.iconPacks.collectAsStateWithLifecycle()
     val shortcutPinnedToast = stringResource(R.string.pin_shortcut_added_toast)
     val usageReminderOnToast = stringResource(R.string.usage_reminder_enabled_toast)
     val usageReminderOffToast = stringResource(R.string.usage_reminder_disabled_toast)
+    val quickNoteSavedToast = stringResource(R.string.quick_note_saved_toast)
+    val quickNoteCopiedToast = stringResource(R.string.quick_note_copied_toast)
+    val appSuspendedToast = stringResource(R.string.app_suspended_toast)
+    val mindfulOnToast = stringResource(R.string.mindful_delay_enabled_toast)
+    val mindfulOffToast = stringResource(R.string.mindful_delay_disabled_toast)
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -389,7 +432,11 @@ fun HomeScreen(
         showHomeMenu ||
         showCreateWebShortcutDialog ||
         editingWebShortcut != null ||
-        showUsageAccessDialog
+        showUsageAccessDialog ||
+        mindfulDelayTargetApp != null ||
+        renameAppTarget != null ||
+        customIconTarget != null ||
+        swipeUpPickerItemId != null
     val anyOverlayOpen = overlayOpen || rootOverlayOpen
     val currentFocusState by rememberUpdatedState(
         HomeFocusState(isAllAppsOpen = isAllAppsOpen, isAnyOverlayOpen = anyOverlayOpen),
@@ -427,12 +474,35 @@ fun HomeScreen(
         showCreateWebShortcutDialog = false
         editingWebShortcut = null
         showUsageAccessDialog = false
+        mindfulDelayTargetApp = null
+        renameAppTarget = null
+        customIconTarget = null
+        swipeUpPickerItemId = null
     }
 
     fun closeOverlayForLaunch() {
         clearOverlayStates()
         isAllAppsOpen = false
         focusManager.clearFocus(force = true)
+    }
+
+    fun requestLaunchApp(app: AppEntry) {
+        if (settings.showAppStatusBadgesEnabled && app.isSuspended) {
+            Toast.makeText(context, appSuspendedToast, Toast.LENGTH_SHORT).show()
+        }
+        if (MindfulDelayPolicy.shouldIntercept(
+                enabled = settings.mindfulDelayEnabled,
+                selectedPackages = settings.mindfulDelayPackages,
+                packageName = app.packageName,
+            )
+        ) {
+            closeOverlayForLaunch()
+            hideKeyboardCompletely()
+            mindfulDelayTargetApp = app
+            return
+        }
+        focusManager.clearFocus(force = true)
+        viewModel.launchApp(app)
     }
 
     fun restoreSearchFocusAndKeyboard(forceSystemIme: Boolean = false) {
@@ -699,7 +769,21 @@ fun HomeScreen(
         shortcutsState?.appId == shortcutTargetApp.id &&
         shortcutsState?.loading == true
 
-    val inlineResult = remember(query) { InlineCalculator.evaluate(query) }
+    val resolvedBang = remember(query, settings.searchBangsEnabled, customSearchBangs) {
+        if (settings.searchBangsEnabled) SearchBangParser.parse(query, customSearchBangs) else null
+    }
+    val quickNoteDraft = remember(query, settings.quickNotesEnabled) {
+        if (settings.quickNotesEnabled) QuickNotesOps.parseCreateCommand(query) else null
+    }
+    val directCommand = remember(query, settings.directPhoneAndTimerEnabled) {
+        if (settings.directPhoneAndTimerEnabled) DirectCommandParser.parse(query) else null
+    }
+    val inlineResult = remember(query, settings.currencyConversionEnabled, currencyRates) {
+        InlineCalculator.evaluate(
+            input = query,
+            currencyRates = if (settings.currencyConversionEnabled) currencyRates else null,
+        )
+    }
     val quickActionMatches = remember(query, settings.quickActionsEnabled) {
         if (settings.quickActionsEnabled) {
             SystemActionsProvider.match(query, limit = QUICK_ACTION_RESULT_LIMIT)
@@ -718,6 +802,12 @@ fun HomeScreen(
         fileResults,
         inlineResult,
         webSearchUrl,
+        resolvedBang,
+        quickNoteDraft,
+        directCommand,
+        shortcutResults,
+        calendarEventResults,
+        quickNoteResults,
     ) {
         SearchOrderPlanner.plan(
             SearchOrderInput(
@@ -728,6 +818,12 @@ fun HomeScreen(
                 contactIds = contactResults.map { it.contactId.toString() },
                 fileIds = fileResults.map { it.uri },
                 hasWebFallback = webSearchUrl != null,
+                hasSearchBang = resolvedBang != null,
+                hasQuickNoteCreate = quickNoteDraft != null,
+                hasDirectCommand = directCommand != null,
+                shortcutIds = shortcutResults.map { it.key },
+                calendarEventIds = calendarEventResults.map { "${it.eventId}:${it.beginMillis}" },
+                quickNoteIds = quickNoteResults.map { it.id },
             ),
         )
     }
@@ -737,11 +833,58 @@ fun HomeScreen(
     }
     val contactsById = remember(contactResults) { contactResults.associateBy { it.contactId.toString() } }
     val filesByUri = remember(fileResults) { fileResults.associateBy { it.uri } }
+    val shortcutsByKey = remember(shortcutResults) { shortcutResults.associateBy { it.key } }
+    val calendarEventsByKey = remember(calendarEventResults) {
+        calendarEventResults.associateBy { "${it.eventId}:${it.beginMillis}" }
+    }
+    val quickNotesById = remember(quickNoteResults) { quickNoteResults.associateBy { it.id } }
 
     fun copyCalculatorResult(result: InlineResult) {
         clipboard.setText(AnnotatedString(result.clipboardValue))
         Toast.makeText(context, calculatorCopiedMessage, Toast.LENGTH_SHORT).show()
         typewayHaptics.confirm()
+    }
+
+    fun copyQuickNote(note: QuickNote) {
+        clipboard.setText(AnnotatedString(note.text))
+        Toast.makeText(context, quickNoteCopiedToast, Toast.LENGTH_SHORT).show()
+        typewayHaptics.confirm()
+    }
+
+    fun saveQuickNoteDraft(text: String) {
+        viewModel.addQuickNote(text)
+        viewModel.clearQuery()
+        Toast.makeText(context, quickNoteSavedToast, Toast.LENGTH_SHORT).show()
+        typewayHaptics.confirm()
+    }
+
+    fun executeDirectCommand(cmd: DirectCommand) {
+        when (cmd) {
+            is DirectCommand.PhoneNumber -> {
+                hideKeyboardCompletely()
+                viewModel.dialPhoneNumber(cmd.dialNumber)
+            }
+
+            is DirectCommand.SetTimer -> {
+                val ok = viewModel.setSystemTimer(cmd.durationSeconds, cmd.label)
+                if (ok) {
+                    if (settings.clearSearchOnAppLaunch) viewModel.clearQuery()
+                    hideKeyboardCompletely()
+                } else {
+                    Toast.makeText(context, quickActionUnavailableMessage, Toast.LENGTH_SHORT).show()
+                }
+            }
+
+            is DirectCommand.SetAlarm -> {
+                val ok = viewModel.setSystemAlarm(cmd.hour, cmd.minute, cmd.label)
+                if (ok) {
+                    if (settings.clearSearchOnAppLaunch) viewModel.clearQuery()
+                    hideKeyboardCompletely()
+                } else {
+                    Toast.makeText(context, quickActionUnavailableMessage, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 
     fun performQuickAction(action: SystemActionId) {
@@ -766,16 +909,58 @@ fun HomeScreen(
         }
     }
 
+    fun executeHomeSwipe(action: HomeSwipeAction, appPackage: String?) {
+        when (action) {
+            HomeSwipeAction.NONE -> Unit
+            HomeSwipeAction.CAMERA -> {
+                if (!viewModel.launchCamera()) {
+                    Toast.makeText(context, quickActionUnavailableMessage, Toast.LENGTH_SHORT).show()
+                }
+            }
+
+            HomeSwipeAction.FLASHLIGHT -> performQuickAction(SystemActionId.FLASHLIGHT)
+            HomeSwipeAction.CALCULATOR -> {
+                if (!viewModel.launchCalculatorApp()) {
+                    Toast.makeText(context, quickActionUnavailableMessage, Toast.LENGTH_SHORT).show()
+                }
+            }
+
+            HomeSwipeAction.AZ_DRAWER -> openAppDrawer()
+            HomeSwipeAction.QUICK_NOTE -> {
+                viewModel.onQueryChange("+ ")
+                restoreSearchFocusAndKeyboard(forceSystemIme = true)
+            }
+
+            HomeSwipeAction.LAUNCH_APP -> {
+                if (!viewModel.launchPackageFromSwipe(appPackage)) {
+                    Toast.makeText(context, quickActionUnavailableMessage, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
     fun executeTopSearchResult() {
         if (!settings.enterLaunchesTopResult) return
         val top = searchPlan.firstOrNull() ?: return
         when (top) {
-            SearchSlot.Calculator -> inlineResult?.let { copyCalculatorResult(it) }
-            is SearchSlot.App -> appsByIdSearch[top.id]?.let { app ->
-                focusManager.clearFocus(force = true)
-                viewModel.launchApp(app)
+            SearchSlot.SearchBang -> resolvedBang?.let { bang ->
+                if (settings.clearSearchOnAppLaunch) viewModel.clearQuery()
+                viewModel.openWebUrl(bang.url)
             }
 
+            SearchSlot.QuickNoteCreate -> quickNoteDraft?.let { saveQuickNoteDraft(it) }
+            SearchSlot.DirectCommand -> directCommand?.let { executeDirectCommand(it) }
+            SearchSlot.Calculator -> inlineResult?.let { copyCalculatorResult(it) }
+            is SearchSlot.App -> appsByIdSearch[top.id]?.let { app -> requestLaunchApp(app) }
+            is SearchSlot.AppShortcut -> shortcutsByKey[top.id]?.let { item ->
+                appsById[item.appId]?.let { parent -> viewModel.launchShortcut(parent, item.shortcut) }
+            }
+
+            is SearchSlot.CalendarEvent -> calendarEventsByKey[top.id]?.let { ev ->
+                viewModel.openCalendarApp(ev.beginMillis)
+            }
+
+            is SearchSlot.QuickNoteItem -> quickNotesById[top.id]?.let { copyQuickNote(it) }
             is SearchSlot.QuickAction -> quickMatchesById[top.id]?.let { match ->
                 performQuickAction(match.action)
             }
@@ -855,6 +1040,8 @@ fun HomeScreen(
 
     // Transparent root over the system wallpaper + a single configurable dim scrim.
     Box(modifier = modifier.fillMaxSize()) {
+        val hasHorizontalHomeSwipe = settings.swipeLeftAction != HomeSwipeAction.NONE ||
+            settings.swipeRightAction != HomeSwipeAction.NONE
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -882,6 +1069,39 @@ fun HomeScreen(
                             },
                         )
                     }
+                }
+                .pointerInput(
+                    anyOverlayOpen,
+                    query.isEmpty(),
+                    hasHorizontalHomeSwipe,
+                    settings.swipeLeftAction,
+                    settings.swipeLeftAppPackage,
+                    settings.swipeRightAction,
+                    settings.swipeRightAppPackage,
+                ) {
+                    if (anyOverlayOpen || query.isNotEmpty() || !hasHorizontalHomeSwipe) return@pointerInput
+                    var dragX = 0f
+                    var triggered = false
+                    val thresholdPx = SWIPE_HORIZONTAL_THRESHOLD.toPx()
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            dragX = 0f
+                            triggered = false
+                        },
+                        onHorizontalDrag = { _, dragAmount ->
+                            dragX += dragAmount
+                            if (!triggered && abs(dragX) >= thresholdPx) {
+                                triggered = true
+                                if (dragX < 0f && settings.swipeLeftAction != HomeSwipeAction.NONE) {
+                                    typewayHaptics.confirm()
+                                    executeHomeSwipe(settings.swipeLeftAction, settings.swipeLeftAppPackage)
+                                } else if (dragX > 0f && settings.swipeRightAction != HomeSwipeAction.NONE) {
+                                    typewayHaptics.confirm()
+                                    executeHomeSwipe(settings.swipeRightAction, settings.swipeRightAppPackage)
+                                }
+                            }
+                        },
+                    )
                 },
         )
 
@@ -940,16 +1160,27 @@ fun HomeScreen(
                     0.dp
                 }
 
-                // Unified left-right Home panel: Now Playing + native widgets share one pager.
-                // Its items never reserve space when empty, and its height clamps safely inside the
-                // remaining middle budget so Favorites and the search bar are never pushed out.
-                val homeStackItems = remember(nowPlaying, settings.nowPlayingEnabled, settings.widgets) {
+                // Unified left-right Home panel: Now Playing + optional Quick Notes + native widgets
+                // share one pager. Its items never reserve space when empty, and its height clamps
+                // safely inside the remaining middle budget so Favorites and Search never clip.
+                val homeStackItems = remember(
+                    nowPlaying,
+                    settings.nowPlayingEnabled,
+                    settings.widgets,
+                    quickNotes,
+                    settings.quickNotesEnabled,
+                    settings.quickNotesCardInPanel,
+                ) {
                     HomeStackPlanner.plan(
                         nowPlaying = nowPlaying,
                         nowPlayingEnabled = settings.nowPlayingEnabled,
                         widgetSlots = settings.widgets,
+                        quickNotes = quickNotes,
+                        showQuickNotesCard = settings.quickNotesEnabled && settings.quickNotesCardInPanel,
                     )
                 }
+                val isWideScreen = settings.adaptiveLayoutEnabled && maxWidth >= 600.dp
+                val useLandscapeTwoColumn = isWideScreen && maxWidth > maxHeight && !isSearching
                 val desiredStackIndicatorSpace =
                     if (homeStackItems.size >= 2) WIDGET_STACK_INDICATOR_SPACE else 0.dp
                 val desiredPanelTotal = if (homeStackItems.isNotEmpty()) {
@@ -978,187 +1209,73 @@ fun HomeScreen(
                     indicatorSpace = WIDGET_STACK_INDICATOR_SPACE,
                 )
 
-                Column(modifier = Modifier.fillMaxSize()) {
-                    AnimatedVisibility(
-                        visible = showTopArea,
-                        enter = fadeIn(tween(180)) + expandVertically(tween(220)),
-                        exit = fadeOut(tween(120)) + shrinkVertically(tween(180)),
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp)
-                                .padding(top = topPadding, bottom = topBottomPadding),
-                        ) {
-                            if (hasHeaderContent) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .onSizeChanged { size ->
-                                            topHeaderHeightDp = with(density) { size.height.toDp() }
-                                        },
-                                ) {
-                                    if (settings.showAtAGlance) {
-                                        AtAGlanceSection(
-                                            settings = settings,
-                                            calendarPermissionGranted = calendarPermissionGranted,
-                                            calendarEvents = calendarEvents,
-                                            weather = weather,
-                                            weatherLoading = weatherLoading,
-                                            weatherError = weatherError,
-                                            onClockClick = viewModel::openClockApp,
-                                            onCalendarClick = { millis -> viewModel.openCalendarApp(millis) },
-                                            onWeatherClick = viewModel::openWeatherApp,
-                                            onWeatherRefresh = viewModel::refreshWeatherNow,
-                                            onWeatherSettingsClick = openSettingsAction,
-                                            compact = compactTop,
-                                        )
-                                    }
-                                    if (showWidgetPrompt) {
-                                        WeatherWidgetOnlyPrompt(
-                                            onAddWidget = openWidgetPickerFromHome,
-                                            compact = compactTop,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
+                val favoritesColumnsEffective = if (isWideScreen && !useLandscapeTwoColumn) {
+                    (settings.favoriteColumns + 1).coerceAtMost(7)
+                } else {
+                    settings.favoriteColumns
+                }
 
-                    AnimatedContent(
-                        targetState = isSearching,
-                        transitionSpec = {
-                            fadeIn(tween(170)) togetherWith fadeOut(tween(110))
-                        },
-                        label = "middleZone",
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                    ) { searching ->
-                        if (searching) {
-                            val activeUsagePackages = if (settings.usageRemindersEnabled) {
-                                settings.usageReminderPackages
-                            } else {
-                                emptySet()
-                            }
-                            SearchModeContent(
-                                query = query,
-                                plan = searchPlan,
-                                inlineResult = inlineResult,
-                                appsById = appsByIdSearch,
-                                monitoredUsagePackages = activeUsagePackages,
-                                quickMatchesById = quickMatchesById,
-                                contactsById = contactsById,
-                                filesByUri = filesByUri,
-                                webSearchUrl = webSearchUrl,
-                                webEngine = settings.webSearchEngine,
-                                whatsappAvailable = whatsappAvailable,
-                                flashlightOn = flashlightOn,
-                                showEnterHint = settings.enterLaunchesTopResult,
-                                hideKeyboardOnScroll = settings.hideKeyboardOnScroll && settings.allowHidingKeyboard,
-                                imeVisible = imeVisible,
-                                onHideKeyboard = { hideKeyboardCompletely() },
-                                onLaunchApp = { app ->
-                                    focusManager.clearFocus(force = true)
-                                    viewModel.launchApp(app)
-                                },
-                                onLongPressApp = { app ->
-                                    prepareOverlay()
-                                    appMenuApp = app
-                                },
-                                onOpenQuickAction = { match -> performQuickAction(match.action) },
-                                onCopyCalculator = { result -> copyCalculatorResult(result) },
-                                onOpenWebUrl = viewModel::openWebUrl,
-                                onOpenContact = viewModel::openContactCard,
-                                onCallContact = viewModel::dialContact,
-                                onSmsContact = viewModel::smsContact,
-                                onWhatsAppContact = viewModel::openWhatsApp,
-                                onOpenFile = viewModel::openIndexedFile,
-                            )
-                        } else {
-                            Column(
-                                modifier = Modifier.fillMaxSize(),
-                                verticalArrangement = Arrangement.Bottom,
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                val favoritesModifier = if (favoritesZoneHeight > 0.dp) {
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .height(favoritesZoneHeight)
+                val renderFavoritesIdle: @Composable (Modifier) -> Unit = { favMod ->
+                    FavoritesIdleZone(
+                        items = resolvedFavorites,
+                        displayMode = settings.favoritesDisplayMode,
+                        iconSize = settings.favoriteIconSizeDp.dp,
+                        columns = favoritesColumnsEffective,
+                        rowCount = favoritesRows,
+                        showLabels = settings.showFavoriteLabels,
+                        resetTick = homeResetTick,
+                        notificationCounts = notificationCounts,
+                        favoriteSwipeEnabled = settings.favoriteIconSwipeEnabled,
+                        favoriteSwipeActions = settings.favoriteSwipeActions,
+                        onSwipeUpFavorite = { favItem ->
+                            val targetKey = settings.favoriteSwipeActions[favItem.itemId]
+                            if (!targetKey.isNullOrBlank()) {
+                                val targetApp = appsById[targetKey]
+                                if (targetApp != null) {
+                                    requestLaunchApp(targetApp)
                                 } else {
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .weight(1f)
-                                }
-                                val renderFavorites: @Composable () -> Unit = {
-                                    FavoritesIdleZone(
-                                        items = resolvedFavorites,
-                                        displayMode = settings.favoritesDisplayMode,
-                                        iconSize = settings.favoriteIconSizeDp.dp,
-                                        columns = settings.favoriteColumns,
-                                        rowCount = favoritesRows,
-                                        showLabels = settings.showFavoriteLabels,
-                                        resetTick = homeResetTick,
-                                        onLaunchApp = { app -> viewModel.launchApp(app) },
-                                        onOpenFolder = { folderItem ->
-                                            typewayHaptics.contextClick()
-                                            prepareOverlay()
-                                            folderSheetRequest = FolderSheetRequest(folderItem.folder.id, startEditing = false)
-                                        },
-                                        onLongPressApp = { appItem ->
-                                            prepareOverlay()
-                                            favoriteMenuTarget = FavoriteMenuTarget(appItem.itemId)
-                                        },
-                                        onLongPressFolder = { folderItem ->
-                                            prepareOverlay()
-                                            favoriteMenuTarget = FavoriteMenuTarget(folderItem.itemId)
-                                        },
-                                        modifier = favoritesModifier,
-                                    )
-                                }
-                                val renderPanel: @Composable () -> Unit = {
-                                    HomeWidgetStackPanel(
-                                        items = homeStackItems,
-                                        availableHeight = panelBudget,
-                                        defaultWidgetHeightDp = settings.widgetStackHeight.heightDp,
-                                        widgetHost = viewModel.widgetHost,
-                                        onLongPressWidget = { slot ->
-                                            prepareOverlay()
-                                            widgetOptionsId = slot.appWidgetId
-                                        },
-                                        onInvalidSlot = { invalidId -> viewModel.removeWidgetSlot(invalidId) },
-                                        onOpenMediaPlayer = { viewModel.openNowPlayingPlayer(context) },
-                                        onNowPlayingPrevious = viewModel::nowPlayingPrevious,
-                                        onNowPlayingToggle = viewModel::nowPlayingToggle,
-                                        onNowPlayingNext = viewModel::nowPlayingNext,
-                                        modifier = Modifier.padding(horizontal = 16.dp),
-                                    )
-                                }
-                                when (settings.widgetStackPlacement) {
-                                    WidgetStackPlacement.ABOVE_FAVORITES -> {
-                                        if (stackVisible) {
-                                            renderPanel()
-                                            if (favoritesZoneHeight > 0.dp) {
-                                                Spacer(modifier = Modifier.height(8.dp))
-                                            }
-                                        }
-                                        renderFavorites()
-                                    }
-
-                                    WidgetStackPlacement.BELOW_FAVORITES -> {
-                                        renderFavorites()
-                                        if (stackVisible) {
-                                            if (favoritesZoneHeight > 0.dp) {
-                                                Spacer(modifier = Modifier.height(8.dp))
-                                            }
-                                            renderPanel()
-                                        }
-                                    }
+                                    viewModel.launchComponentKey(targetKey)
                                 }
                             }
-                        }
-                    }
-
+                        },
+                        onLaunchApp = { app -> requestLaunchApp(app) },
+                        onOpenFolder = { folderItem ->
+                            typewayHaptics.contextClick()
+                            prepareOverlay()
+                            folderSheetRequest = FolderSheetRequest(folderItem.folder.id, startEditing = false)
+                        },
+                        onLongPressApp = { appItem ->
+                            prepareOverlay()
+                            favoriteMenuTarget = FavoriteMenuTarget(appItem.itemId)
+                        },
+                        onLongPressFolder = { folderItem ->
+                            prepareOverlay()
+                            favoriteMenuTarget = FavoriteMenuTarget(folderItem.itemId)
+                        },
+                        modifier = favMod,
+                    )
+                }
+                val renderHomePanel: @Composable (androidx.compose.ui.unit.Dp) -> Unit = { budget ->
+                    HomeWidgetStackPanel(
+                        items = homeStackItems,
+                        availableHeight = budget,
+                        defaultWidgetHeightDp = settings.widgetStackHeight.heightDp,
+                        widgetHost = viewModel.widgetHost,
+                        onLongPressWidget = { slot ->
+                            prepareOverlay()
+                            widgetOptionsId = slot.appWidgetId
+                        },
+                        onInvalidSlot = { invalidId -> viewModel.removeWidgetSlot(invalidId) },
+                        onOpenMediaPlayer = { viewModel.openNowPlayingPlayer(context) },
+                        onNowPlayingPrevious = viewModel::nowPlayingPrevious,
+                        onNowPlayingToggle = viewModel::nowPlayingToggle,
+                        onNowPlayingNext = viewModel::nowPlayingNext,
+                        onCopyQuickNote = { note -> copyQuickNote(note) },
+                        onDeleteQuickNote = viewModel::removeQuickNote,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+                val renderSearchBarBox: @Composable () -> Unit = {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1188,6 +1305,242 @@ fun HomeScreen(
                         )
                     }
                 }
+
+                if (useLandscapeTwoColumn) {
+                    val landscapePanelBudget = (maxHeight - 130.dp).coerceAtLeast(0.dp)
+                    // D18: Responsive landscape / tablet / foldable two-column idle layout.
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(0.46f)
+                                .fillMaxHeight(),
+                            verticalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            if (hasHeaderContent) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                                ) {
+                                    if (settings.showAtAGlance) {
+                                        AtAGlanceSection(
+                                            settings = settings,
+                                            calendarPermissionGranted = calendarPermissionGranted,
+                                            calendarEvents = calendarEvents,
+                                            weather = weather,
+                                            weatherLoading = weatherLoading,
+                                            weatherError = weatherError,
+                                            onClockClick = viewModel::openClockApp,
+                                            onCalendarClick = { millis -> viewModel.openCalendarApp(millis) },
+                                            onWeatherClick = viewModel::openWeatherApp,
+                                            onWeatherRefresh = viewModel::refreshWeatherNow,
+                                            onWeatherSettingsClick = openSettingsAction,
+                                            compact = true,
+                                        )
+                                    }
+                                    if (showWidgetPrompt) {
+                                        WeatherWidgetOnlyPrompt(
+                                            onAddWidget = openWidgetPickerFromHome,
+                                            compact = true,
+                                        )
+                                    }
+                                }
+                            }
+                            if (isHomeStackPanelVisible(homeStackItems.size, landscapePanelBudget)) {
+                                renderHomePanel(landscapePanelBudget)
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .weight(0.54f)
+                                .fillMaxHeight(),
+                            verticalArrangement = Arrangement.Bottom,
+                        ) {
+                            val favMod = if (favoritesZoneHeight > 0.dp) {
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(favoritesZoneHeight)
+                            } else {
+                                Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                            }
+                            renderFavoritesIdle(favMod)
+                            renderSearchBarBox()
+                        }
+                    }
+                } else {
+                    val columnContentMod = if (isWideScreen) {
+                        Modifier
+                            .widthIn(max = 680.dp)
+                            .fillMaxHeight()
+                            .align(Alignment.Center)
+                    } else {
+                        Modifier.fillMaxSize()
+                    }
+                    Column(modifier = columnContentMod) {
+                        AnimatedVisibility(
+                            visible = showTopArea,
+                            enter = fadeIn(tween(180)) + expandVertically(tween(220)),
+                            exit = fadeOut(tween(120)) + shrinkVertically(tween(180)),
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp)
+                                    .padding(top = topPadding, bottom = topBottomPadding),
+                            ) {
+                                if (hasHeaderContent) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .onSizeChanged { size ->
+                                                topHeaderHeightDp = with(density) { size.height.toDp() }
+                                            },
+                                    ) {
+                                        if (settings.showAtAGlance) {
+                                            AtAGlanceSection(
+                                                settings = settings,
+                                                calendarPermissionGranted = calendarPermissionGranted,
+                                                calendarEvents = calendarEvents,
+                                                weather = weather,
+                                                weatherLoading = weatherLoading,
+                                                weatherError = weatherError,
+                                                onClockClick = viewModel::openClockApp,
+                                                onCalendarClick = { millis -> viewModel.openCalendarApp(millis) },
+                                                onWeatherClick = viewModel::openWeatherApp,
+                                                onWeatherRefresh = viewModel::refreshWeatherNow,
+                                                onWeatherSettingsClick = openSettingsAction,
+                                                compact = compactTop,
+                                            )
+                                        }
+                                        if (showWidgetPrompt) {
+                                            WeatherWidgetOnlyPrompt(
+                                                onAddWidget = openWidgetPickerFromHome,
+                                                compact = compactTop,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        AnimatedContent(
+                            targetState = isSearching,
+                            transitionSpec = {
+                                fadeIn(tween(170)) togetherWith fadeOut(tween(110))
+                            },
+                            label = "middleZone",
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                        ) { searching ->
+                            if (searching) {
+                                val activeUsagePackages = if (settings.usageRemindersEnabled) {
+                                    settings.usageReminderPackages
+                                } else {
+                                    emptySet()
+                                }
+                                SearchModeContent(
+                                    query = query,
+                                    plan = searchPlan,
+                                    inlineResult = inlineResult,
+                                    resolvedBang = resolvedBang,
+                                    quickNoteDraft = quickNoteDraft,
+                                    directCommand = directCommand,
+                                    appsById = appsByIdSearch,
+                                    shortcutsByKey = shortcutsByKey,
+                                    calendarEventsByKey = calendarEventsByKey,
+                                    quickNotesById = quickNotesById,
+                                    notificationCounts = notificationCounts,
+                                    monitoredUsagePackages = activeUsagePackages,
+                                    quickMatchesById = quickMatchesById,
+                                    contactsById = contactsById,
+                                    filesByUri = filesByUri,
+                                    webSearchUrl = webSearchUrl,
+                                    webEngine = settings.webSearchEngine,
+                                    whatsappAvailable = whatsappAvailable,
+                                    flashlightOn = flashlightOn,
+                                    showEnterHint = settings.enterLaunchesTopResult,
+                                    hideKeyboardOnScroll = settings.hideKeyboardOnScroll && settings.allowHidingKeyboard,
+                                    imeVisible = imeVisible,
+                                    onHideKeyboard = { hideKeyboardCompletely() },
+                                    onLaunchApp = { app -> requestLaunchApp(app) },
+                                    onLongPressApp = { app ->
+                                        prepareOverlay()
+                                        appMenuApp = app
+                                    },
+                                    onLaunchSearchShortcut = { item ->
+                                        appsById[item.appId]?.let { parent ->
+                                            focusManager.clearFocus(force = true)
+                                            viewModel.launchShortcut(parent, item.shortcut)
+                                        }
+                                    },
+                                    onOpenCalendarEvent = { ev -> viewModel.openCalendarApp(ev.beginMillis) },
+                                    onSaveQuickNote = { text -> saveQuickNoteDraft(text) },
+                                    onCopyQuickNote = { note -> copyQuickNote(note) },
+                                    onDeleteQuickNote = viewModel::removeQuickNote,
+                                    onExecuteDirectCommand = { cmd -> executeDirectCommand(cmd) },
+                                    onSmsNumber = viewModel::smsPhoneNumber,
+                                    onWhatsAppNumber = viewModel::openWhatsAppNumber,
+                                    onOpenQuickAction = { match -> performQuickAction(match.action) },
+                                    onCopyCalculator = { result -> copyCalculatorResult(result) },
+                                    onOpenWebUrl = viewModel::openWebUrl,
+                                    onOpenContact = viewModel::openContactCard,
+                                    onCallContact = viewModel::dialContact,
+                                    onSmsContact = viewModel::smsContact,
+                                    onWhatsAppContact = viewModel::openWhatsApp,
+                                    onOpenFile = viewModel::openIndexedFile,
+                                )
+                            } else {
+                                Column(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalArrangement = Arrangement.Bottom,
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    val favoritesModifier = if (favoritesZoneHeight > 0.dp) {
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .height(favoritesZoneHeight)
+                                    } else {
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .weight(1f)
+                                    }
+                                    when (settings.widgetStackPlacement) {
+                                        WidgetStackPlacement.ABOVE_FAVORITES -> {
+                                            if (stackVisible) {
+                                                renderHomePanel(panelBudget)
+                                                if (favoritesZoneHeight > 0.dp) {
+                                                    Spacer(modifier = Modifier.height(8.dp))
+                                                }
+                                            }
+                                            renderFavoritesIdle(favoritesModifier)
+                                        }
+
+                                        WidgetStackPlacement.BELOW_FAVORITES -> {
+                                            renderFavoritesIdle(favoritesModifier)
+                                            if (stackVisible) {
+                                                if (favoritesZoneHeight > 0.dp) {
+                                                    Spacer(modifier = Modifier.height(8.dp))
+                                                }
+                                                renderHomePanel(panelBudget)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        renderSearchBarBox()
+                    }
+                }
             }
         }
 
@@ -1204,10 +1557,12 @@ fun HomeScreen(
                 railSize = settings.aToZRailSize,
                 railSide = settings.aToZRailSide,
                 monitoredUsagePackages = activeUsagePackages,
+                notificationCounts = notificationCounts,
+                showCategoryBar = settings.aToZCategoryBarEnabled,
+                appAliases = customization.aliases,
                 onLaunchApp = { app ->
                     isAllAppsOpen = false
-                    focusManager.clearFocus(force = true)
-                    viewModel.launchApp(app)
+                    requestLaunchApp(app)
                 },
                 onLongPressApp = { app -> appMenuApp = app },
                 onClose = { closeDrawerAndRestoreKeyboard() },
@@ -1259,7 +1614,7 @@ fun HomeScreen(
                 },
                 onLaunchApp = { app ->
                     closeOverlayForLaunch()
-                    viewModel.launchApp(app)
+                    requestLaunchApp(app)
                 },
                 onLongPressApp = { app ->
                     folderSheetRequest = null
@@ -1306,6 +1661,43 @@ fun HomeScreen(
                     if (!showUsageAccessDialog && !isAllAppsOpen) {
                         restoreSearchFocusAndKeyboard()
                     }
+                }
+            } else {
+                null
+            },
+            isMindfulDelayActive = settings.mindfulDelayEnabled &&
+                menuApp.packageName in settings.mindfulDelayPackages,
+            onToggleMindfulDelay = if (canRemind) {
+                {
+                    val wasOn = menuApp.packageName in settings.mindfulDelayPackages
+                    if (!wasOn && !settings.mindfulDelayEnabled) {
+                        viewModel.setMindfulDelayEnabled(true)
+                    }
+                    viewModel.toggleMindfulDelayForPackage(menuApp.packageName)
+                    Toast.makeText(
+                        context,
+                        if (wasOn) mindfulOffToast else mindfulOnToast,
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                    closeOverlayAndRestoreKeyboard()
+                }
+            } else {
+                null
+            },
+            activeNotifications = activeNotifications[menuApp.packageName].orEmpty(),
+            onOpenNotification = { notif ->
+                closeOverlayForLaunch()
+                viewModel.openActiveNotification(notif)
+            },
+            onDismissNotification = { key -> viewModel.dismissNotification(key) },
+            onRenameApp = {
+                appMenuApp = null
+                renameAppTarget = menuApp
+            },
+            onPickCustomIcon = if (menuApp.kind == AppEntryKind.APP) {
+                {
+                    appMenuApp = null
+                    customIconTarget = menuApp
                 }
             } else {
                 null
@@ -1492,6 +1884,54 @@ fun HomeScreen(
                         }
                     }
                 },
+                isMindfulDelayActive = favoriteApp != null &&
+                    settings.mindfulDelayEnabled &&
+                    favoriteApp.packageName in settings.mindfulDelayPackages,
+                onToggleMindfulDelay = favoriteApp?.takeIf { canRemindFav }?.let { app ->
+                    {
+                        val wasOn = app.packageName in settings.mindfulDelayPackages
+                        if (!wasOn && !settings.mindfulDelayEnabled) {
+                            viewModel.setMindfulDelayEnabled(true)
+                        }
+                        viewModel.toggleMindfulDelayForPackage(app.packageName)
+                        Toast.makeText(
+                            context,
+                            if (wasOn) mindfulOffToast else mindfulOnToast,
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                        closeOverlayAndRestoreKeyboard()
+                    }
+                },
+                activeNotifications = favoriteApp?.let { activeNotifications[it.packageName].orEmpty() }
+                    .orEmpty(),
+                onOpenNotification = { notif ->
+                    closeOverlayForLaunch()
+                    viewModel.openActiveNotification(notif)
+                },
+                onDismissNotification = { key -> viewModel.dismissNotification(key) },
+                onRenameApp = favoriteApp?.let { app ->
+                    {
+                        favoriteMenuTarget = null
+                        renameAppTarget = app
+                    }
+                },
+                onPickCustomIcon = favoriteApp?.takeIf { it.kind == AppEntryKind.APP }?.let { app ->
+                    {
+                        favoriteMenuTarget = null
+                        customIconTarget = app
+                    }
+                },
+                swipeUpActionLabel = settings.favoriteSwipeActions[favItem.id]?.let { targetKey ->
+                    appsById[targetKey]?.label
+                },
+                onConfigureSwipeUpAction = if (settings.favoriteIconSwipeEnabled) {
+                    {
+                        favoriteMenuTarget = null
+                        swipeUpPickerItemId = favItem.id
+                    }
+                } else {
+                    null
+                },
                 onEditWebShortcut = favoriteApp?.takeIf { it.kind == AppEntryKind.WEB_SHORTCUT }?.let { app ->
                     {
                         val found = viewModel.findCustomWebShortcut(app)
@@ -1643,6 +2083,81 @@ fun HomeScreen(
         )
     }
 
+    val delayApp = mindfulDelayTargetApp
+    if (delayApp != null) {
+        MindfulDelayDialog(
+            app = delayApp,
+            delaySeconds = settings.mindfulDelaySeconds,
+            onCancel = {
+                mindfulDelayTargetApp = null
+                restoreSearchFocusAndKeyboard()
+            },
+            onContinue = {
+                mindfulDelayTargetApp = null
+                focusManager.clearFocus(force = true)
+                viewModel.launchApp(delayApp)
+            },
+        )
+    }
+
+    val appToRename = renameAppTarget
+    if (appToRename != null) {
+        EditAppLabelDialog(
+            originalLabel = appToRename.originalLabel,
+            currentCustomLabel = customization.customLabels[appToRename.id],
+            onSave = { custom ->
+                viewModel.setAppCustomLabel(appToRename.id, custom)
+                closeOverlayAndRestoreKeyboard()
+            },
+            onDismiss = { closeOverlayAndRestoreKeyboard() },
+        )
+    }
+
+    val iconApp = customIconTarget
+    if (iconApp != null) {
+        CustomIconPickerSheet(
+            appLabel = iconApp.label,
+            installedPacks = iconPacks,
+            initialPackPackage = settings.iconPackPackage,
+            hasCustomIcon = customization.customIcons.containsKey(iconApp.id),
+            loadDrawableNames = viewModel::listIconPackDrawables,
+            loadDrawableBitmap = viewModel::loadIconPackDrawable,
+            onSelectIcon = { packPkg, drawableName ->
+                viewModel.setAppCustomIcon(iconApp.id, packPkg, drawableName)
+                closeOverlayAndRestoreKeyboard()
+            },
+            onResetIcon = {
+                viewModel.setAppCustomIcon(iconApp.id, null, null)
+                closeOverlayAndRestoreKeyboard()
+            },
+            onDismiss = { closeOverlayAndRestoreKeyboard() },
+        )
+    }
+
+    val swipeTargetFavId = swipeUpPickerItemId
+    if (swipeTargetFavId != null) {
+        val currentTargetKey = settings.favoriteSwipeActions[swipeTargetFavId]
+        val currentTargetPkg = currentTargetKey?.let { appsById[it]?.packageName }
+        AppPickerSheet(
+            title = stringResource(R.string.favorite_swipe_up_picker_title),
+            apps = apps,
+            selectedPackage = currentTargetPkg,
+            allowDefault = true,
+            defaultTitle = stringResource(R.string.swipe_action_none),
+            onSelectPackage = { selectedPkg ->
+                if (selectedPkg == null) {
+                    viewModel.setFavoriteSwipeAction(swipeTargetFavId, null)
+                    closeOverlayAndRestoreKeyboard()
+                }
+            },
+            onSelectApp = { selectedApp ->
+                viewModel.setFavoriteSwipeAction(swipeTargetFavId, selectedApp.id)
+                closeOverlayAndRestoreKeyboard()
+            },
+            onDismiss = { closeOverlayAndRestoreKeyboard() },
+        )
+    }
+
     val activeWidgetId = widgetOptionsId
     if (activeWidgetId != null) {
         val slot = settings.widgets.firstOrNull { it.appWidgetId == activeWidgetId }
@@ -1665,7 +2180,14 @@ private fun SearchModeContent(
     query: String,
     plan: List<SearchSlot>,
     inlineResult: InlineResult?,
+    resolvedBang: ResolvedSearchBang?,
+    quickNoteDraft: String?,
+    directCommand: DirectCommand?,
     appsById: Map<String, AppEntry>,
+    shortcutsByKey: Map<String, SearchableAppShortcut>,
+    calendarEventsByKey: Map<String, UpcomingEvent>,
+    quickNotesById: Map<String, QuickNote>,
+    notificationCounts: Map<String, Int>,
     monitoredUsagePackages: Set<String>,
     quickMatchesById: Map<String, SystemActionMatch>,
     contactsById: Map<String, ContactEntry>,
@@ -1680,6 +2202,14 @@ private fun SearchModeContent(
     onHideKeyboard: () -> Unit,
     onLaunchApp: (AppEntry) -> Unit,
     onLongPressApp: (AppEntry) -> Unit,
+    onLaunchSearchShortcut: (SearchableAppShortcut) -> Unit,
+    onOpenCalendarEvent: (UpcomingEvent) -> Unit,
+    onSaveQuickNote: (String) -> Unit,
+    onCopyQuickNote: (QuickNote) -> Unit,
+    onDeleteQuickNote: (String) -> Unit,
+    onExecuteDirectCommand: (DirectCommand) -> Unit,
+    onSmsNumber: (String) -> Unit,
+    onWhatsAppNumber: (String) -> Unit,
     onOpenQuickAction: (SystemActionMatch) -> Unit,
     onCopyCalculator: (InlineResult) -> Unit,
     onOpenWebUrl: (String) -> Unit,
@@ -1691,7 +2221,7 @@ private fun SearchModeContent(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        if (webEngine != WebSearchEngine.OFF) {
+        if (webEngine != WebSearchEngine.OFF && resolvedBang == null) {
             WebSearchPillsRow(
                 engine = webEngine,
                 query = query,
@@ -1704,7 +2234,14 @@ private fun SearchModeContent(
                 query = query,
                 plan = plan,
                 inlineResult = inlineResult,
+                resolvedBang = resolvedBang,
+                quickNoteDraft = quickNoteDraft,
+                directCommand = directCommand,
                 appsById = appsById,
+                shortcutsByKey = shortcutsByKey,
+                calendarEventsByKey = calendarEventsByKey,
+                quickNotesById = quickNotesById,
+                notificationCounts = notificationCounts,
                 monitoredUsagePackages = monitoredUsagePackages,
                 quickMatchesById = quickMatchesById,
                 contactsById = contactsById,
@@ -1719,6 +2256,14 @@ private fun SearchModeContent(
                 onHideKeyboard = onHideKeyboard,
                 onLaunchApp = onLaunchApp,
                 onLongPressApp = onLongPressApp,
+                onLaunchSearchShortcut = onLaunchSearchShortcut,
+                onOpenCalendarEvent = onOpenCalendarEvent,
+                onSaveQuickNote = onSaveQuickNote,
+                onCopyQuickNote = onCopyQuickNote,
+                onDeleteQuickNote = onDeleteQuickNote,
+                onExecuteDirectCommand = onExecuteDirectCommand,
+                onSmsNumber = onSmsNumber,
+                onWhatsAppNumber = onWhatsAppNumber,
                 onOpenQuickAction = onOpenQuickAction,
                 onCopyCalculator = onCopyCalculator,
                 onOpenWebUrl = onOpenWebUrl,
@@ -1924,7 +2469,14 @@ private fun SearchResultsList(
     query: String,
     plan: List<SearchSlot>,
     inlineResult: InlineResult?,
+    resolvedBang: ResolvedSearchBang?,
+    quickNoteDraft: String?,
+    directCommand: DirectCommand?,
     appsById: Map<String, AppEntry>,
+    shortcutsByKey: Map<String, SearchableAppShortcut>,
+    calendarEventsByKey: Map<String, UpcomingEvent>,
+    quickNotesById: Map<String, QuickNote>,
+    notificationCounts: Map<String, Int>,
     monitoredUsagePackages: Set<String>,
     quickMatchesById: Map<String, SystemActionMatch>,
     contactsById: Map<String, ContactEntry>,
@@ -1939,6 +2491,14 @@ private fun SearchResultsList(
     onHideKeyboard: () -> Unit,
     onLaunchApp: (AppEntry) -> Unit,
     onLongPressApp: (AppEntry) -> Unit,
+    onLaunchSearchShortcut: (SearchableAppShortcut) -> Unit,
+    onOpenCalendarEvent: (UpcomingEvent) -> Unit,
+    onSaveQuickNote: (String) -> Unit,
+    onCopyQuickNote: (QuickNote) -> Unit,
+    onDeleteQuickNote: (String) -> Unit,
+    onExecuteDirectCommand: (DirectCommand) -> Unit,
+    onSmsNumber: (String) -> Unit,
+    onWhatsAppNumber: (String) -> Unit,
     onOpenQuickAction: (SystemActionMatch) -> Unit,
     onCopyCalculator: (InlineResult) -> Unit,
     onOpenWebUrl: (String) -> Unit,
@@ -1990,6 +2550,33 @@ private fun SearchResultsList(
             key = { _, slot -> searchSlotKey(slot) },
         ) { index, slot ->
             when (slot) {
+                SearchSlot.SearchBang -> resolvedBang?.let { bang ->
+                    SearchBangResultCard(
+                        bang = bang,
+                        showEnterHint = showEnterHint && index == 0,
+                        onClick = { onOpenWebUrl(bang.url) },
+                    )
+                }
+
+                SearchSlot.QuickNoteCreate -> quickNoteDraft?.let { text ->
+                    QuickNoteCreateCard(
+                        noteText = text,
+                        showEnterHint = showEnterHint && index == 0,
+                        onSave = { onSaveQuickNote(text) },
+                    )
+                }
+
+                SearchSlot.DirectCommand -> directCommand?.let { cmd ->
+                    DirectCommandResultCard(
+                        command = cmd,
+                        whatsappAvailable = whatsappAvailable,
+                        showEnterHint = showEnterHint && index == 0,
+                        onExecutePrimary = { onExecuteDirectCommand(cmd) },
+                        onSms = onSmsNumber,
+                        onWhatsApp = onWhatsAppNumber,
+                    )
+                }
+
                 SearchSlot.Calculator -> inlineResult?.let { result ->
                     InlineCalculatorCard(
                         result = result,
@@ -2006,9 +2593,32 @@ private fun SearchResultsList(
                         showEnterHint = showEnterHint && slot.isTopMatch,
                         hasUsageReminder = app.packageName.isNotBlank() &&
                             app.packageName in monitoredUsagePackages,
+                        notificationCount = notificationCounts[app.packageName] ?: 0,
                         onClick = { onLaunchApp(app) },
                         onLongClick = { onLongPressApp(app) },
                         modifier = Modifier.animateItem(),
+                    )
+                }
+
+                is SearchSlot.AppShortcut -> shortcutsByKey[slot.id]?.let { item ->
+                    SearchableShortcutRow(
+                        item = item,
+                        onClick = { onLaunchSearchShortcut(item) },
+                    )
+                }
+
+                is SearchSlot.CalendarEvent -> calendarEventsByKey[slot.id]?.let { ev ->
+                    CalendarEventSearchRow(
+                        event = ev,
+                        onClick = { onOpenCalendarEvent(ev) },
+                    )
+                }
+
+                is SearchSlot.QuickNoteItem -> quickNotesById[slot.id]?.let { note ->
+                    QuickNoteResultRow(
+                        note = note,
+                        onCopy = { onCopyQuickNote(note) },
+                        onDelete = { onDeleteQuickNote(note.id) },
                     )
                 }
 
@@ -2046,6 +2656,9 @@ private fun SearchResultsList(
 
                 is SearchSlot.GroupHeader -> {
                     val labelRes = when (slot.group) {
+                        SearchResultGroup.APP_SHORTCUTS -> R.string.search_group_shortcuts
+                        SearchResultGroup.CALENDAR_EVENTS -> R.string.search_group_calendar
+                        SearchResultGroup.QUICK_NOTES -> R.string.search_group_quick_notes
                         SearchResultGroup.QUICK_ACTIONS -> R.string.search_group_actions
                         SearchResultGroup.CONTACTS -> R.string.search_group_contacts
                         SearchResultGroup.FILES -> R.string.search_group_files
@@ -2071,8 +2684,14 @@ private fun SearchResultsList(
 }
 
 private fun searchSlotKey(slot: SearchSlot): String = when (slot) {
+    SearchSlot.SearchBang -> "slot_search_bang"
+    SearchSlot.QuickNoteCreate -> "slot_quick_note_create"
+    SearchSlot.DirectCommand -> "slot_direct_command"
     SearchSlot.Calculator -> "slot_calculator"
     is SearchSlot.App -> "slot_app_${slot.id}"
+    is SearchSlot.AppShortcut -> "slot_shortcut_${slot.id}"
+    is SearchSlot.CalendarEvent -> "slot_calendar_${slot.id}"
+    is SearchSlot.QuickNoteItem -> "slot_quick_note_${slot.id}"
     is SearchSlot.QuickAction -> "slot_quick_${slot.id}"
     is SearchSlot.Contact -> "slot_contact_${slot.id}"
     is SearchSlot.File -> "slot_file_${slot.id}"
@@ -2160,26 +2779,29 @@ private fun AppResultRow(
     isTopMatch: Boolean,
     showEnterHint: Boolean,
     hasUsageReminder: Boolean,
+    notificationCount: Int = 0,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val typewayHaptics = rememberTypewayHaptics()
+    val textOnly = LocalTextOnlyMode.current
+    val frosted = LocalFrostedGlassEnabled.current
     val shape = RoundedCornerShape(20.dp)
     val containerColor = if (isTopMatch) {
-        MaterialTheme.colorScheme.secondaryContainer
+        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (frosted) 0.82f else 1f)
     } else {
-        MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f)
+        MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = if (frosted) 0.74f else 0.94f)
     }
     val contentColor = if (isTopMatch) {
         MaterialTheme.colorScheme.onSecondaryContainer
     } else {
         MaterialTheme.colorScheme.onSurface
     }
-    val border = if (isTopMatch) {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
-    } else {
-        null
+    val border = when {
+        isTopMatch -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+        frosted -> BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f))
+        else -> null
     }
     val subtitle = remember(app.kind, app.webUrl) {
         if (app.kind == AppEntryKind.WEB_SHORTCUT) {
@@ -2206,11 +2828,13 @@ private fun AppResultRow(
         border = border,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = if (textOnly) 12.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppIcon(app = app, size = 44.dp)
-            Spacer(modifier = Modifier.width(14.dp))
+            if (!textOnly) {
+                AppIcon(app = app, size = 44.dp, notificationCount = notificationCount)
+                Spacer(modifier = Modifier.width(14.dp))
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = app.label,
@@ -2228,6 +2852,10 @@ private fun AppResultRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+            }
+            if (textOnly && notificationCount > 0) {
+                Spacer(modifier = Modifier.width(8.dp))
+                NotificationBadge(count = notificationCount)
             }
             if (hasUsageReminder) {
                 Spacer(modifier = Modifier.width(6.dp))
@@ -2269,20 +2897,27 @@ private fun SearchBar(
 ) {
     val currentOnSearchBarTap by rememberUpdatedState(onSearchBarTap)
     val amoled = LocalAmoledBlack.current
+    val frosted = LocalFrostedGlassEnabled.current
     val searchBorder = BorderStroke(
         width = 1.dp,
-        color = MaterialTheme.colorScheme.outlineVariant.copy(
-            alpha = if (amoled) 0.55f else 0.28f,
-        ),
+        color = if (frosted) {
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f)
+        } else {
+            MaterialTheme.colorScheme.outlineVariant.copy(
+                alpha = if (amoled) 0.55f else 0.28f,
+            )
+        },
     )
 
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(
+            alpha = if (frosted) 0.74f else 1f,
+        ),
         border = searchBorder,
-        tonalElevation = 2.dp,
-        shadowElevation = 2.dp,
+        tonalElevation = if (frosted) 0.dp else 2.dp,
+        shadowElevation = if (frosted) 0.dp else 2.dp,
     ) {
         Row(
             modifier = Modifier
@@ -2410,3 +3045,4 @@ private const val QUICK_ACTION_RESULT_LIMIT = 4
 private val SWIPE_HIDE_THRESHOLD = 56.dp
 private val SWIPE_OPEN_SHADE_THRESHOLD = 64.dp
 private val SWIPE_OPEN_DRAWER_THRESHOLD = 64.dp
+private val SWIPE_HORIZONTAL_THRESHOLD = 72.dp

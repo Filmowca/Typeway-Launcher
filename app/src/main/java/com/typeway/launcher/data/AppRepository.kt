@@ -71,6 +71,9 @@ class AppRepository(context: Context) {
     @Volatile
     private var activeIconPack: String? = null
 
+    @Volatile
+    private var customIconOverrides: Map<String, String> = emptyMap()
+
     /** Invoked when the selected icon pack can no longer be loaded (e.g. uninstalled). */
     var onActiveIconPackUnavailable: ((String) -> Unit)? = null
 
@@ -149,6 +152,24 @@ class AppRepository(context: Context) {
         iconPackManager.invalidate()
         refresh()
     }
+
+    /** Updates per-app custom icon overrides (`componentKey -> "$packPackage/$drawableName"`). */
+    fun setCustomIcons(overrides: Map<String, String>) {
+        if (overrides == customIconOverrides) return
+        customIconOverrides = overrides
+        refresh()
+    }
+
+    suspend fun listIconPackDrawables(packPackage: String): List<String> =
+        withContext(Dispatchers.IO) { iconPackManager.listDrawableNames(packPackage) }
+
+    suspend fun loadIconPackDrawable(packPackage: String, drawableName: String): ImageBitmap? =
+        withContext(Dispatchers.IO) {
+            val sizePx = (ICON_SIZE_DP * appContext.resources.displayMetrics.density)
+                .roundToInt()
+                .coerceAtLeast(1)
+            iconPackManager.loadDrawableByName(packPackage, drawableName, null, sizePx)
+        }
 
     /** Re-reads launchable activities and pinned shortcuts across all profiles. */
     fun refresh() {
@@ -304,12 +325,36 @@ class AppRepository(context: Context) {
         val entries = ArrayList<AppEntry>()
         val seenIds = HashSet<String>()
         val firstInstallTimes = HashMap<String, Long>()
-        fun installTimeFor(packageName: String): Long = firstInstallTimes.getOrPut(packageName) {
-            runCatching {
-                @Suppress("DEPRECATION")
-                packageManager.getPackageInfo(packageName, 0).firstInstallTime
-            }.getOrDefault(0L)
+        val archivedFlags = HashMap<String, Boolean>()
+        fun loadPkgMeta(packageName: String) {
+            if (packageName in firstInstallTimes) return
+            val pkgInfo = runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                    packageManager.getPackageInfo(
+                        packageName,
+                        PackageManager.PackageInfoFlags.of(PackageManager.MATCH_ARCHIVED_PACKAGES),
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    packageManager.getPackageInfo(packageName, 0)
+                }
+            }.getOrNull()
+            firstInstallTimes[packageName] = pkgInfo?.firstInstallTime ?: 0L
+            archivedFlags[packageName] = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                (pkgInfo?.archiveTimeMillis ?: 0L) > 0L
+            } else {
+                false
+            }
         }
+        fun installTimeFor(packageName: String): Long {
+            loadPkgMeta(packageName)
+            return firstInstallTimes[packageName] ?: 0L
+        }
+        fun isArchivedFor(packageName: String): Boolean {
+            loadPkgMeta(packageName)
+            return archivedFlags[packageName] == true
+        }
+        val customIconsSnapshot = customIconOverrides
 
         val canReadShortcuts = runCatching { service.hasShortcutHostPermission() }.getOrDefault(false)
 
@@ -325,9 +370,28 @@ class AppRepository(context: Context) {
                     continue
                 }
 
+                val id = ComponentKeys.forComponent(component.flattenToString(), userSerial)
+                if (!seenIds.add(id)) continue
+
                 val label = info.label?.toString()?.trim().takeUnless { it.isNullOrEmpty() }
                     ?: component.packageName
-                val packIcon = if (packAvailable) {
+                val customSpec = customIconsSnapshot[id]
+                val customIcon = if (customSpec != null) {
+                    val slash = customSpec.indexOf('/')
+                    if (slash > 0 && slash < customSpec.lastIndex) {
+                        iconPackManager.loadDrawableByName(
+                            packPackage = customSpec.substring(0, slash),
+                            drawableName = customSpec.substring(slash + 1),
+                            userHandle = user,
+                            sizePx = iconSizePx,
+                        )
+                    } else {
+                        null
+                    }
+                } else {
+                    null
+                }
+                val packIcon = customIcon ?: if (packAvailable) {
                     iconPackManager.getIconBitmap(
                         packageName = component.packageName,
                         className = component.className,
@@ -355,8 +419,14 @@ class AppRepository(context: Context) {
                     null
                 }
 
-                val id = ComponentKeys.forComponent(component.flattenToString(), userSerial)
-                if (!seenIds.add(id)) continue
+                val appInfo = info.applicationInfo
+                val isSuspended = (appInfo.flags and ApplicationInfo.FLAG_SUSPENDED) != 0
+                val isArchived = isArchivedFor(component.packageName)
+                val category = AppCategoryClassifier.classify(
+                    androidCategory = appInfo.category,
+                    isShortcut = false,
+                    packageName = component.packageName,
+                )
 
                 entries += AppEntry(
                     id = id,
@@ -370,6 +440,10 @@ class AppRepository(context: Context) {
                     userHandle = user,
                     iconFromPack = packIcon != null,
                     firstInstallTime = installTimeFor(component.packageName),
+                    originalLabel = label,
+                    isSuspended = isSuspended,
+                    isArchived = isArchived,
+                    category = category,
                 )
             }
 
@@ -413,6 +487,8 @@ class AppRepository(context: Context) {
                         firstInstallTime = shortcut.lastChangedTimestamp,
                         kind = AppEntryKind.PINNED_SHORTCUT,
                         pinnedShortcutId = shortcutId,
+                        originalLabel = label,
+                        category = AppCategory.SHORTCUTS,
                     )
                 }
             }

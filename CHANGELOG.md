@@ -3,6 +3,34 @@
 All notable changes to **Typeway Launcher** are documented here.
 Format based on Keep a Changelog; versioning follows semantic releases (`vMAJOR.MINOR.PATCH`).
 
+## [1.2.0] — 2026-12-25
+
+### Added
+- **Universal Search power-user suite (A1–A6, every feature toggleable in Settings → Search & Keyboard):**
+  - **App Shortcuts search (A1):** searches deep static & dynamic app shortcuts across profiles right from Home search.
+  - **Search Bangs & custom bangs (A2):** built-in `!yt`, `!w`, `!wpl`, `!m`, `!g`, `!ddg`, `!a`, `!amz`, `!gh`, `!r`, `!play`, `!tr` prefixes (leading or trailing) plus a Custom Search Bangs manager for user-defined `%s` templates.
+  - **Local Calendar Event search (A3):** matches local calendar events directly in Universal Search (memory-only, opt-in `READ_CALENDAR`).
+  - **Extended Calculator & opt-in Currency Converter (A4):** offline digital storage (`B`/`KB`/`MB`/`GB`/`TB`/`KiB`/`MiB`/`GiB`), volume (`ml`/`l`/`gal`/`fl oz`/`cup`), area (`cm²`/`m²`/`km²`/`ha`/`ft²`/`acre`), speed (`m/s`/`km/h`/`mph`/`kn`), time (`s`/`min`/`h`/`d`/`wk`), Kelvin temperature, offline world timezones (`time tokyo`, `czas londyn`), date countdowns (`days until 2027-01-01`, `dni do świąt`), and opt-in ECB/Frankfurter currency conversion (`100 usd to pln`, `50€ na zł`, OFF by default, 12h local DataStore cache).
+  - **Expanded Quick Actions & Direct Commands (A5):** added NFC, Hotspot, Location (GPS), Mobile Network and Dark Mode quick actions; direct phone number recognition (Call / SMS / WhatsApp) and `timer`/`minutnik` & `alarm`/`budzik` Clock intents.
+  - **Quick Local Scratchpad Notes (A6):** type `+ <note>` to save a local note in DataStore, search/copy/delete notes from Universal Search, and optionally show a Quick Notes page in the unified Home panel.
+- **Notification Dots / Badges & Mindful Launch Delay (B7–B8):**
+  - **In-memory Notification Badges (B7):** opt-in dot or unread count badges on Favorites, Folders, Search and A–Z (via existing Notification Access, never persisted to disk) plus inline notification preview & dismiss inside app long-press sheets.
+  - **Mindful Launch Delay ("Weź oddech" — B8):** calm breathing countdown (3 / 5 / 10 s) before opening user-selected apps, configurable from any app's long-press menu or **Settings → App List (A–Z) & Hidden Apps**.
+- **Visual customization & Android 15+ app states (C10–C12, D17):**
+  - **Icon Shapes & Text-Only Minimalist Mode (C10):** Squircle, Rounded Square, Circle, Teardrop and Hexagon icon masks plus a pure typography Text-Only mode (**Settings → Appearance & Colors**).
+  - **App Rename & Per-App Custom Icons (C11):** rename any app (original name remains searchable) and pick an individual icon from any installed icon pack via long-press context menus.
+  - **Frosted Glass surfaces (C12):** optional translucent glassmorphism styling with subtle luminous hairline borders across Search Bar, Now Playing, Folders and A–Z drawer.
+  - **Android 15+ Archived & Digital Wellbeing Suspended indicators (D17):** cloud badge on archived apps (`archiveTimeMillis > 0`), grayscale + hourglass badge and friendly toast on suspended apps (`FLAG_SUSPENDED`).
+- **Gestures, A–Z Categories, Adaptive Layout & Home Rotation Lock (D14–D16, D18):**
+  - **Swipe-Up on Favorite Icons (D14):** assign a secondary app launched by swiping up on any favorite app or folder.
+  - **Home Swipe Left / Right Gestures (D15):** configurable Camera, Flashlight, Calculator, A–Z Drawer, New Quick Note or Open App gestures on empty Home background (**Settings → Gestures & Permissions**).
+  - **A–Z Categories & Tags Filter Bar (D16):** offline category chips (`ApplicationInfo.category` + local heuristics) and custom user alias tags at the top of the A–Z drawer.
+  - **Responsive Landscape / Tablet / Foldable Layout (D18):** automatic two-column landscape Home layout and centered wide-screen column scaling on `>= 600 dp` displays.
+  - **Home Screen Rotation Lock:** optional toggle in **Settings → Home Screen & Widgets** locking **only** the Home screen to portrait orientation while Settings and all other apps rotate normally.
+
+### Changed
+- Version bumped to **1.2.0** (`versionCode = 15`); SAF Backup & Restore (`schemaVersion = 1`) preserves all new settings, custom search bangs, quick notes, custom labels, custom icons, favorite swipe actions, mindful delay packages and rotation lock with full backward compatibility for older backups.
+
 ## [1.1.0] — 2026-12-25
 
 ### Added

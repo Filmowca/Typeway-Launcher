@@ -15,12 +15,16 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.IOException
 
-/** Custom comma-separated aliases/tags per app component key, plus hidden app keys. */
+/** Custom comma-separated aliases/tags, display labels, custom icon overrides and hidden keys. */
 @Serializable
 data class AppCustomization(
     val schemaVersion: Int = 1,
     val aliases: Map<String, List<String>> = emptyMap(),
     val hiddenKeys: Set<String> = emptySet(),
+    /** Optional per-app custom display label overrides (`componentKey -> displayLabel`). */
+    val customLabels: Map<String, String> = emptyMap(),
+    /** Optional per-app custom icon overrides (`componentKey -> "$packPackage/$drawableName"`). */
+    val customIcons: Map<String, String> = emptyMap(),
 )
 
 object AppCustomizationCodec {
@@ -92,6 +96,57 @@ object AppCustomizationOps {
 
     fun toggleHidden(config: AppCustomization, componentKey: String): AppCustomization =
         if (componentKey in config.hiddenKeys) unhideApp(config, componentKey) else hideApp(config, componentKey)
+
+    fun customLabelFor(config: AppCustomization, componentKey: String): String? =
+        config.customLabels[componentKey]?.trim()?.takeIf { it.isNotEmpty() }
+
+    fun setCustomLabel(
+        config: AppCustomization,
+        componentKey: String,
+        label: String?,
+    ): AppCustomization {
+        if (componentKey.isBlank()) return config
+        val clean = label?.trim()?.take(60)?.takeIf { it.isNotEmpty() }
+        val updated = config.customLabels.toMutableMap()
+        if (clean == null) {
+            if (!updated.containsKey(componentKey)) return config
+            updated.remove(componentKey)
+        } else {
+            if (updated[componentKey] == clean) return config
+            updated[componentKey] = clean
+        }
+        return config.copy(customLabels = updated)
+    }
+
+    fun customIconFor(config: AppCustomization, componentKey: String): Pair<String, String>? {
+        val raw = config.customIcons[componentKey] ?: return null
+        val slash = raw.indexOf('/')
+        if (slash <= 0 || slash >= raw.lastIndex) return null
+        val pack = raw.substring(0, slash).trim()
+        val drawable = raw.substring(slash + 1).trim()
+        return if (pack.isNotEmpty() && drawable.isNotEmpty()) pack to drawable else null
+    }
+
+    fun setCustomIcon(
+        config: AppCustomization,
+        componentKey: String,
+        packPackage: String?,
+        drawableName: String?,
+    ): AppCustomization {
+        if (componentKey.isBlank()) return config
+        val updated = config.customIcons.toMutableMap()
+        val p = packPackage?.trim().orEmpty()
+        val d = drawableName?.trim().orEmpty()
+        if (p.isEmpty() || d.isEmpty()) {
+            if (!updated.containsKey(componentKey)) return config
+            updated.remove(componentKey)
+        } else {
+            val encoded = "$p/$d"
+            if (updated[componentKey] == encoded) return config
+            updated[componentKey] = encoded
+        }
+        return config.copy(customIcons = updated)
+    }
 }
 
 // Dedicated local-only DataStore file for aliases/tags and hidden apps.

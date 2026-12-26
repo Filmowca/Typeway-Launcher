@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SwipeUp
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Widgets
@@ -62,6 +63,7 @@ import com.typeway.launcher.data.AToZTopStripMode
 import com.typeway.launcher.data.AppThemeMode
 import com.typeway.launcher.data.ColorPaletteOption
 import com.typeway.launcher.data.HomeButtonAction
+import com.typeway.launcher.data.HomeSwipeAction
 import com.typeway.launcher.data.SupportLinkKind
 import com.typeway.launcher.data.SupportLinks
 import com.typeway.launcher.data.UserSettings
@@ -455,6 +457,9 @@ fun SearchAndKeyboardSettingsScreen(
             SettingsSectionHeader(text = stringResource(R.string.settings_section_search_sources))
             SearchSourcesSettingsSection(viewModel = viewModel)
 
+            SettingsSectionHeader(text = stringResource(R.string.settings_section_search_power))
+            SearchPowerSettingsSection(viewModel = viewModel, settings = settings)
+
             SettingsSectionHeader(text = stringResource(R.string.settings_section_aliases_history))
             AliasesAndHistorySettingsSection(viewModel = viewModel)
         }
@@ -482,6 +487,9 @@ fun AppListAndHiddenSettingsScreen(
             SettingsSectionHeader(text = stringResource(R.string.settings_section_usage_reminders))
             UsageRemindersSettingsSection(viewModel = viewModel, settings = settings)
 
+            SettingsSectionHeader(text = stringResource(R.string.settings_section_mindful_delay))
+            MindfulDelaySettingsSection(viewModel = viewModel, settings = settings)
+
             SettingsSectionHeader(text = stringResource(R.string.settings_section_hidden_apps_privacy))
             HiddenAppsSettingsSection(viewModel = viewModel, settings = settings)
         }
@@ -499,8 +507,10 @@ fun GesturesAndPermissionsSettingsScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    val apps by viewModel.apps.collectAsStateWithLifecycle()
     var accessibilityEnabled by remember { mutableStateOf(AccessibilityStatus.isEnabled(context)) }
     var showAccessibilityDialog by remember { mutableStateOf(false) }
+    var pickingSwipeSide by remember { mutableStateOf<String?>(null) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         accessibilityEnabled = AccessibilityStatus.isEnabled(context)
@@ -551,12 +561,64 @@ fun GesturesAndPermissionsSettingsScreen(
                 )
                 SettingsDivider(inset = 56.dp)
                 SettingsToggleRow(
+                    title = stringResource(R.string.settings_favorite_icon_swipe_title),
+                    description = stringResource(R.string.settings_favorite_icon_swipe_summary),
+                    checked = settings.favoriteIconSwipeEnabled,
+                    onCheckedChange = viewModel::setFavoriteIconSwipeEnabled,
+                    leadingIcon = Icons.Filled.SwipeUp,
+                )
+                SettingsDivider(inset = 56.dp)
+                SettingsToggleRow(
                     title = stringResource(R.string.settings_haptics_title),
                     description = stringResource(R.string.settings_haptics_summary),
                     checked = settings.hapticsEnabled,
                     onCheckedChange = viewModel::setHapticsEnabled,
                     leadingIcon = Icons.Filled.TouchApp,
                 )
+                SettingsDivider()
+                SettingsChoiceSetting(
+                    title = stringResource(R.string.settings_swipe_left_action_title),
+                    description = stringResource(R.string.settings_swipe_left_action_summary),
+                    options = HomeSwipeAction.entries,
+                    selected = settings.swipeLeftAction,
+                    onSelect = viewModel::setSwipeLeftAction,
+                    columns = 2,
+                    label = { stringResource(homeSwipeActionLabelRes(it)) },
+                )
+                if (settings.swipeLeftAction == HomeSwipeAction.LAUNCH_APP) {
+                    SettingsDivider()
+                    val leftAppLabel = settings.swipeLeftAppPackage?.let { pkg ->
+                        apps.firstOrNull { it.packageName == pkg }?.label ?: pkg
+                    } ?: stringResource(R.string.swipe_action_pick_app_none)
+                    SettingsValueRow(
+                        icon = Icons.Filled.Apps,
+                        title = stringResource(R.string.settings_swipe_left_app_title),
+                        subtitle = leftAppLabel,
+                        onClick = { pickingSwipeSide = "left" },
+                    )
+                }
+                SettingsDivider()
+                SettingsChoiceSetting(
+                    title = stringResource(R.string.settings_swipe_right_action_title),
+                    description = stringResource(R.string.settings_swipe_right_action_summary),
+                    options = HomeSwipeAction.entries,
+                    selected = settings.swipeRightAction,
+                    onSelect = viewModel::setSwipeRightAction,
+                    columns = 2,
+                    label = { stringResource(homeSwipeActionLabelRes(it)) },
+                )
+                if (settings.swipeRightAction == HomeSwipeAction.LAUNCH_APP) {
+                    SettingsDivider()
+                    val rightAppLabel = settings.swipeRightAppPackage?.let { pkg ->
+                        apps.firstOrNull { it.packageName == pkg }?.label ?: pkg
+                    } ?: stringResource(R.string.swipe_action_pick_app_none)
+                    SettingsValueRow(
+                        icon = Icons.Filled.Apps,
+                        title = stringResource(R.string.settings_swipe_right_app_title),
+                        subtitle = rightAppLabel,
+                        onClick = { pickingSwipeSide = "right" },
+                    )
+                }
                 SettingsDivider()
                 SettingsChoiceSetting(
                     title = stringResource(R.string.settings_home_button_action_title),
@@ -593,6 +655,35 @@ fun GesturesAndPermissionsSettingsScreen(
             },
         )
     }
+
+    val swipeSide = pickingSwipeSide
+    if (swipeSide != null) {
+        val isLeft = swipeSide == "left"
+        AppPickerSheet(
+            title = stringResource(
+                if (isLeft) R.string.settings_swipe_left_app_title else R.string.settings_swipe_right_app_title,
+            ),
+            apps = apps,
+            selectedPackage = if (isLeft) settings.swipeLeftAppPackage else settings.swipeRightAppPackage,
+            allowDefault = true,
+            defaultTitle = stringResource(R.string.swipe_action_none),
+            onSelectPackage = { pkg ->
+                if (isLeft) viewModel.setSwipeLeftAppPackage(pkg) else viewModel.setSwipeRightAppPackage(pkg)
+                pickingSwipeSide = null
+            },
+            onDismiss = { pickingSwipeSide = null },
+        )
+    }
+}
+
+private fun homeSwipeActionLabelRes(action: HomeSwipeAction): Int = when (action) {
+    HomeSwipeAction.NONE -> R.string.swipe_action_none
+    HomeSwipeAction.CAMERA -> R.string.swipe_action_camera
+    HomeSwipeAction.FLASHLIGHT -> R.string.swipe_action_flashlight
+    HomeSwipeAction.CALCULATOR -> R.string.swipe_action_calculator
+    HomeSwipeAction.AZ_DRAWER -> R.string.swipe_action_az_drawer
+    HomeSwipeAction.QUICK_NOTE -> R.string.swipe_action_quick_note
+    HomeSwipeAction.LAUNCH_APP -> R.string.swipe_action_launch_app
 }
 
 /** Collapsible Android 15/16 "Restricted settings" guidance with one-tap App Info button. */

@@ -24,6 +24,7 @@ import com.typeway.launcher.calendar.UpcomingEvent
 import com.typeway.launcher.data.AToZRailSide
 import com.typeway.launcher.data.AToZRailSize
 import com.typeway.launcher.data.AToZTopStripMode
+import com.typeway.launcher.data.AppCategory
 import com.typeway.launcher.data.AppCustomization
 import com.typeway.launcher.data.AppCustomizationCodec
 import com.typeway.launcher.data.AppCustomizationOps
@@ -46,8 +47,14 @@ import com.typeway.launcher.data.FavoritesOps
 import com.typeway.launcher.data.FavoritesRepository
 import com.typeway.launcher.data.FrecencyCalculator
 import com.typeway.launcher.data.HomeButtonAction
+import com.typeway.launcher.data.HomeSwipeAction
 import com.typeway.launcher.data.HomeTextColor
+import com.typeway.launcher.data.IconShapeOption
+import com.typeway.launcher.data.NotificationBadgeStyle
 import com.typeway.launcher.data.PinnedShortcutRecord
+import com.typeway.launcher.data.QuickNote
+import com.typeway.launcher.data.QuickNotesOps
+import com.typeway.launcher.data.QuickNotesRepository
 import com.typeway.launcher.data.SettingsRepository
 import com.typeway.launcher.data.ShortcutsUiState
 import com.typeway.launcher.data.SupportReminderDecision
@@ -65,10 +72,15 @@ import com.typeway.launcher.media.NowPlayingController
 import com.typeway.launcher.media.NowPlayingState
 import com.typeway.launcher.network.SimpleHttpClient
 import com.typeway.launcher.search.AppSearchMatcher
+import com.typeway.launcher.search.CalendarSearchLogic
 import com.typeway.launcher.search.ContactEntry
 import com.typeway.launcher.search.ContactPhoneUtils
 import com.typeway.launcher.search.ContactSearchLogic
 import com.typeway.launcher.search.ContactsSearchProvider
+import com.typeway.launcher.search.CurrencyRatesRepository
+import com.typeway.launcher.search.CurrencyRatesSnapshot
+import com.typeway.launcher.search.CustomSearchBang
+import com.typeway.launcher.search.CustomSearchBangsRepository
 import com.typeway.launcher.search.FileEntry
 import com.typeway.launcher.search.FileSearchLogic
 import com.typeway.launcher.search.FilesSearchMode
@@ -77,9 +89,13 @@ import com.typeway.launcher.search.HiddenAppsAccess
 import com.typeway.launcher.search.PreparedSearchCandidate
 import com.typeway.launcher.search.SearchCandidate
 import com.typeway.launcher.search.SearchNormalizer
+import com.typeway.launcher.search.SearchableAppShortcut
+import com.typeway.launcher.search.ShortcutSearchLogic
 import com.typeway.launcher.search.SystemActionId
 import com.typeway.launcher.search.SystemActionsController
 import com.typeway.launcher.search.WebSearchEngine
+import com.typeway.launcher.service.ActiveAppNotification
+import com.typeway.launcher.service.NotificationBadgesStore
 import com.typeway.launcher.ui.settings.SettingsCategory
 import com.typeway.launcher.update.ApkInstallOutcome
 import com.typeway.launcher.update.ApkInstaller
@@ -153,6 +169,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val usageRepository = UsageRepository(application)
     private val customizationRepository = AppCustomizationRepository(application)
     private val shortcutsRepository = AppShortcutsRepository(application)
+    private val quickNotesRepository = QuickNotesRepository(application)
+    private val customSearchBangsRepository = CustomSearchBangsRepository(application)
+    private val currencyRatesRepository = CurrencyRatesRepository(application)
     private val contactsProvider = ContactsSearchProvider(application)
     private val filesProvider = FilesSearchProvider(application)
     private val iconPackManager = IconPackManager(application)
@@ -213,67 +232,118 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _installedBrowsers = MutableStateFlow<List<BrowserAppInfo>>(emptyList())
     val installedBrowsers: StateFlow<List<BrowserAppInfo>> = _installedBrowsers.asStateFlow()
 
+    val customization: StateFlow<AppCustomization> = customizationRepository.customization.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = AppCustomization(),
+    )
+
+    val quickNotes: StateFlow<List<QuickNote>> = quickNotesRepository.notes.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = emptyList(),
+    )
+
+    val customSearchBangs: StateFlow<List<CustomSearchBang>> =
+        customSearchBangsRepository.customBangs.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = emptyList(),
+        )
+
+    val currencyRates: StateFlow<CurrencyRatesSnapshot?> = currencyRatesRepository.snapshot.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = null,
+    )
+
+    /** In-memory active notifications per package when Notification Badges are enabled. */
+    val activeNotifications: StateFlow<Map<String, List<ActiveAppNotification>>> = combine(
+        NotificationBadgesStore.byPackage,
+        settingsRepository.settings.map { it.notificationBadgesEnabled }.distinctUntilChanged(),
+    ) { map, enabled ->
+        if (enabled) map else emptyMap()
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = emptyMap(),
+    )
+
+    val notificationCounts: StateFlow<Map<String, Int>> = activeNotifications
+        .map { map -> map.mapValues { (_, list) -> list.size } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = emptyMap(),
+        )
+
     /**
      * Unified catalog of installed apps, OS-pinned shortcuts (e.g. Chrome / Samsung Internet /
-     * Firefox "Add to Home screen"), and custom browser URL shortcuts.
+     * Firefox "Add to Home screen"), and custom browser URL shortcuts, with per-app custom display
+     * labels applied while keeping original system labels searchable.
      */
     val apps: StateFlow<List<AppEntry>> = combine(
         appRepository.apps,
         webShortcutsData,
-    ) { installedApps, shortcutsData ->
-        if (shortcutsData.webShortcuts.isEmpty() && shortcutsData.pinnedShortcuts.isEmpty()) {
-            installedApps
-        } else {
-            val pinnedLabels = shortcutsData.pinnedShortcuts.associate { record ->
-                WebShortcutUrlUtils.pinnedComponentKey(
-                    packageName = record.packageName,
-                    shortcutId = record.shortcutId,
-                    userSerialNumber = record.userSerialNumber,
-                ) to record.customLabel
+        customization.map { it.customLabels }.distinctUntilChanged(),
+    ) { installedApps, shortcutsData, customLabels ->
+        val pinnedLabels = shortcutsData.pinnedShortcuts.associate { record ->
+            WebShortcutUrlUtils.pinnedComponentKey(
+                packageName = record.packageName,
+                shortcutId = record.shortcutId,
+                userSerialNumber = record.userSerialNumber,
+            ) to record.customLabel
+        }
+        val iconByPackage = HashMap<String, androidx.compose.ui.graphics.ImageBitmap?>()
+        for (entry in installedApps) {
+            if (entry.kind == AppEntryKind.APP && entry.icon != null && entry.packageName !in iconByPackage) {
+                iconByPackage[entry.packageName] = entry.icon
             }
-            val iconByPackage = HashMap<String, androidx.compose.ui.graphics.ImageBitmap?>()
-            for (entry in installedApps) {
-                if (entry.kind == AppEntryKind.APP && entry.icon != null && entry.packageName !in iconByPackage) {
-                    iconByPackage[entry.packageName] = entry.icon
-                }
-            }
+        }
 
-            val adjustedInstalled = installedApps.map { entry ->
-                if (entry.kind == AppEntryKind.PINNED_SHORTCUT) {
-                    val custom = pinnedLabels[entry.id]?.trim()?.takeIf { it.isNotEmpty() }
-                    if (custom != null && custom != entry.label) entry.copy(label = custom) else entry
+        val adjustedInstalled = installedApps.map { entry ->
+            val labelOverride = customLabels[entry.id]?.trim()?.takeIf { it.isNotEmpty() }
+                ?: if (entry.kind == AppEntryKind.PINNED_SHORTCUT) {
+                    pinnedLabels[entry.id]?.trim()?.takeIf { it.isNotEmpty() }
                 } else {
-                    entry
+                    null
                 }
+            if (labelOverride != null && labelOverride != entry.label) {
+                entry.copy(label = labelOverride, originalLabel = entry.originalLabel)
+            } else {
+                entry
             }
+        }
 
-            val customWebEntries = shortcutsData.webShortcuts.mapNotNull { shortcut ->
-                val cleanUrl = WebShortcutUrlUtils.normalizeUrl(shortcut.url) ?: return@mapNotNull null
-                val browserPkg = shortcut.browserPackage?.trim()?.takeIf { it.isNotEmpty() }
-                val id = WebShortcutUrlUtils.webComponentKey(shortcut.id)
-                val label = WebShortcutUrlUtils.suggestLabel(shortcut.label, cleanUrl)
-                AppEntry(
-                    id = id,
-                    label = label,
-                    componentName = ComponentName(appContext.packageName, "web.${shortcut.id}"),
-                    packageName = browserPkg.orEmpty(),
-                    activityName = cleanUrl,
-                    icon = browserPkg?.let { iconByPackage[it] },
-                    monochromeIcon = null,
-                    iconFromPack = false,
-                    firstInstallTime = shortcut.createdAtEpochMs,
-                    kind = AppEntryKind.WEB_SHORTCUT,
-                    webUrl = cleanUrl,
-                )
-            }
-
-            (adjustedInstalled + customWebEntries).sortedWith(
-                compareBy<AppEntry> { it.label.lowercase(Locale.getDefault()) }
-                    .thenBy { it.packageName }
-                    .thenBy { it.activityName }
-                    .thenBy { it.userSerialNumber },
+        val customWebEntries = shortcutsData.webShortcuts.mapNotNull { shortcut ->
+            val cleanUrl = WebShortcutUrlUtils.normalizeUrl(shortcut.url) ?: return@mapNotNull null
+            val browserPkg = shortcut.browserPackage?.trim()?.takeIf { it.isNotEmpty() }
+            val id = WebShortcutUrlUtils.webComponentKey(shortcut.id)
+            val baseLabel = WebShortcutUrlUtils.suggestLabel(shortcut.label, cleanUrl)
+            val customLabel = customLabels[id]?.trim()?.takeIf { it.isNotEmpty() }
+            AppEntry(
+                id = id,
+                label = customLabel ?: baseLabel,
+                componentName = ComponentName(appContext.packageName, "web.${shortcut.id}"),
+                packageName = browserPkg.orEmpty(),
+                activityName = cleanUrl,
+                icon = browserPkg?.let { iconByPackage[it] },
+                monochromeIcon = null,
+                iconFromPack = false,
+                firstInstallTime = shortcut.createdAtEpochMs,
+                kind = AppEntryKind.WEB_SHORTCUT,
+                webUrl = cleanUrl,
+                originalLabel = baseLabel,
+                category = AppCategory.SHORTCUTS,
             )
         }
+
+        (adjustedInstalled + customWebEntries).sortedWith(
+            compareBy<AppEntry> { it.label.lowercase(Locale.getDefault()) }
+                .thenBy { it.packageName }
+                .thenBy { it.activityName }
+                .thenBy { it.userSerialNumber },
+        )
     }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
@@ -290,12 +360,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
         initialValue = UsageData(),
-    )
-
-    val customization: StateFlow<AppCustomization> = customizationRepository.customization.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.Eagerly,
-        initialValue = AppCustomization(),
     )
 
     private val _shortcutsState = MutableStateFlow<ShortcutsUiState?>(null)
@@ -437,6 +501,60 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _files = MutableStateFlow<List<FileEntry>>(emptyList())
     val files: StateFlow<List<FileEntry>> = _files.asStateFlow()
 
+    private val _searchableShortcuts = MutableStateFlow<List<SearchableAppShortcut>>(emptyList())
+    private val _searchableCalendarEvents = MutableStateFlow<List<UpcomingEvent>>(emptyList())
+
+    /** Up to 4 matching app shortcuts for Universal Search (A1). */
+    val shortcutResults: StateFlow<List<SearchableAppShortcut>> = combine(
+        _query,
+        _searchableShortcuts,
+        settingsRepository.settings.map { it.searchAppShortcutsEnabled }.distinctUntilChanged(),
+    ) { rawQuery, allShortcuts, enabled ->
+        if (!enabled || rawQuery.isBlank()) {
+            emptyList()
+        } else {
+            ShortcutSearchLogic.match(allShortcuts, rawQuery, limit = 4)
+        }
+    }.flowOn(Dispatchers.Default).stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        initialValue = emptyList(),
+    )
+
+    /** Up to 4 matching local calendar events for Universal Search (A3, memory-only). */
+    val calendarEventResults: StateFlow<List<UpcomingEvent>> = combine(
+        _query,
+        _searchableCalendarEvents,
+        settingsRepository.settings.map { it.searchCalendarEventsEnabled }.distinctUntilChanged(),
+    ) { rawQuery, allEvents, enabled ->
+        if (!enabled || rawQuery.isBlank()) {
+            emptyList()
+        } else {
+            CalendarSearchLogic.match(allEvents, rawQuery, limit = 4)
+        }
+    }.flowOn(Dispatchers.Default).stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        initialValue = emptyList(),
+    )
+
+    /** Up to 4 matching local quick notes for Universal Search (A6). */
+    val quickNoteResults: StateFlow<List<QuickNote>> = combine(
+        _query,
+        quickNotes,
+        settingsRepository.settings.map { it.quickNotesEnabled }.distinctUntilChanged(),
+    ) { rawQuery, allNotes, enabled ->
+        if (!enabled || rawQuery.isBlank() || QuickNotesOps.parseCreateCommand(rawQuery) != null) {
+            emptyList()
+        } else {
+            QuickNotesOps.search(allNotes, rawQuery, limit = 4)
+        }
+    }.flowOn(Dispatchers.Default).stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        initialValue = emptyList(),
+    )
+
     private val _filesIndexing = MutableStateFlow(false)
     val filesIndexing: StateFlow<Boolean> = _filesIndexing.asStateFlow()
 
@@ -551,6 +669,32 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 .map { it.iconPackPackage }
                 .distinctUntilChanged()
                 .collect { pkg -> appRepository.setActiveIconPack(pkg) }
+        }
+        viewModelScope.launch {
+            customization
+                .map { it.customIcons }
+                .distinctUntilChanged()
+                .collect { overrides -> appRepository.setCustomIcons(overrides) }
+        }
+        viewModelScope.launch {
+            combine(
+                apps,
+                settingsRepository.settings.map { it.searchAppShortcutsEnabled }.distinctUntilChanged(),
+            ) { catalog, enabled -> catalog to enabled }.collectLatest { (catalog, enabled) ->
+                _searchableShortcuts.value = if (enabled) {
+                    shortcutsRepository.loadAllSearchableShortcuts(catalog)
+                } else {
+                    emptyList()
+                }
+            }
+        }
+        viewModelScope.launch {
+            settingsRepository.settings
+                .map { it.currencyConversionEnabled }
+                .distinctUntilChanged()
+                .collect { enabled ->
+                    if (enabled) currencyRatesRepository.refreshIfStale(force = false)
+                }
         }
         appRepository.onActiveIconPackUnavailable = { missingPackage ->
             viewModelScope.launch {
@@ -704,6 +848,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         // Use cached contacts on routine Home resumes; full reload happens on permission/toggle change.
         refreshContacts(force = false)
         refreshFiles(force = false)
+        if (settings.value.currencyConversionEnabled) {
+            viewModelScope.launch { currencyRatesRepository.refreshIfStale(force = false) }
+        }
         resumePendingUpdateInstall()
         nowPlayingController.onPermissionMaybeChanged()
     }
@@ -1056,6 +1203,253 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         app.packageName.isNotBlank() &&
             app.packageName != appContext.packageName &&
             app.packageName in settings.value.usageReminderPackages
+
+    // --- New feature settings & actions (v1.2.0) -------------------------------------------
+
+    fun setSearchAppShortcutsEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setSearchAppShortcutsEnabled(enabled) }
+    }
+
+    fun setSearchBangsEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setSearchBangsEnabled(enabled) }
+    }
+
+    fun setSearchCalendarEventsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setSearchCalendarEventsEnabled(enabled)
+            refreshCalendarOnResume()
+        }
+    }
+
+    fun setCurrencyConversionEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setCurrencyConversionEnabled(enabled) }
+    }
+
+    fun refreshCurrencyRatesNow() {
+        viewModelScope.launch { currencyRatesRepository.refreshIfStale(force = true) }
+    }
+
+    fun setDirectPhoneAndTimerEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setDirectPhoneAndTimerEnabled(enabled) }
+    }
+
+    fun setQuickNotesEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setQuickNotesEnabled(enabled) }
+    }
+
+    fun setQuickNotesCardInPanel(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setQuickNotesCardInPanel(enabled) }
+    }
+
+    fun addQuickNote(text: String) {
+        viewModelScope.launch { quickNotesRepository.add(text) }
+    }
+
+    fun removeQuickNote(noteId: String) {
+        viewModelScope.launch { quickNotesRepository.remove(noteId) }
+    }
+
+    fun saveCustomSearchBang(
+        prefix: String,
+        name: String,
+        urlTemplate: String,
+        existingId: String? = null,
+    ) {
+        viewModelScope.launch {
+            customSearchBangsRepository.upsert(prefix, name, urlTemplate, existingId)
+        }
+    }
+
+    fun removeCustomSearchBang(id: String) {
+        viewModelScope.launch { customSearchBangsRepository.remove(id) }
+    }
+
+    fun setNotificationBadgesEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setNotificationBadgesEnabled(enabled) }
+    }
+
+    fun setNotificationBadgeStyle(style: NotificationBadgeStyle) {
+        viewModelScope.launch { settingsRepository.setNotificationBadgeStyle(style) }
+    }
+
+    fun dismissNotification(key: String) {
+        NotificationBadgesStore.dismiss(key)
+    }
+
+    fun openActiveNotification(notif: ActiveAppNotification) {
+        val sent = runCatching {
+            notif.contentIntent?.send()
+            notif.contentIntent != null
+        }.getOrDefault(false)
+        if (!sent) {
+            launchPackage(notif.packageName)
+        }
+    }
+
+    fun setMindfulDelayEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setMindfulDelayEnabled(enabled) }
+    }
+
+    fun setMindfulDelaySeconds(seconds: Int) {
+        viewModelScope.launch { settingsRepository.setMindfulDelaySeconds(seconds) }
+    }
+
+    fun toggleMindfulDelayForPackage(packageName: String) {
+        if (packageName.isBlank() || packageName == appContext.packageName) return
+        viewModelScope.launch { settingsRepository.toggleMindfulDelayPackage(packageName) }
+    }
+
+    fun setMindfulDelayPackages(packages: Set<String>) {
+        viewModelScope.launch {
+            settingsRepository.setMindfulDelayPackages(packages - appContext.packageName)
+        }
+    }
+
+    fun isMindfulDelayActiveFor(app: AppEntry): Boolean =
+        app.packageName.isNotBlank() &&
+            app.packageName != appContext.packageName &&
+            app.packageName in settings.value.mindfulDelayPackages
+
+    fun setIconShape(shape: IconShapeOption) {
+        viewModelScope.launch { settingsRepository.setIconShape(shape) }
+    }
+
+    fun setTextOnlyMode(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setTextOnlyMode(enabled) }
+    }
+
+    fun setFrostedGlassEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setFrostedGlassEnabled(enabled) }
+    }
+
+    fun setShowAppStatusBadgesEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setShowAppStatusBadgesEnabled(enabled) }
+    }
+
+    fun setFavoriteIconSwipeEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setFavoriteIconSwipeEnabled(enabled) }
+    }
+
+    fun setFavoriteSwipeAction(favoriteItemId: String, targetComponentKey: String?) {
+        viewModelScope.launch {
+            settingsRepository.setFavoriteSwipeAction(favoriteItemId, targetComponentKey)
+        }
+    }
+
+    fun setSwipeLeftAction(action: HomeSwipeAction) {
+        viewModelScope.launch { settingsRepository.setSwipeLeftAction(action) }
+    }
+
+    fun setSwipeLeftAppPackage(packageName: String?) {
+        viewModelScope.launch { settingsRepository.setSwipeLeftAppPackage(packageName) }
+    }
+
+    fun setSwipeRightAction(action: HomeSwipeAction) {
+        viewModelScope.launch { settingsRepository.setSwipeRightAction(action) }
+    }
+
+    fun setSwipeRightAppPackage(packageName: String?) {
+        viewModelScope.launch { settingsRepository.setSwipeRightAppPackage(packageName) }
+    }
+
+    fun setAToZCategoryBarEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setAToZCategoryBarEnabled(enabled) }
+    }
+
+    fun setAdaptiveLayoutEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setAdaptiveLayoutEnabled(enabled) }
+    }
+
+    fun setLockHomeRotation(locked: Boolean) {
+        viewModelScope.launch { settingsRepository.setLockHomeRotation(locked) }
+    }
+
+    fun setAppCustomLabel(componentKey: String, customLabel: String?) {
+        updateCustomization { config ->
+            AppCustomizationOps.setCustomLabel(config, componentKey, customLabel)
+        }
+    }
+
+    fun setAppCustomIcon(componentKey: String, packPackage: String?, drawableName: String?) {
+        updateCustomization { config ->
+            AppCustomizationOps.setCustomIcon(config, componentKey, packPackage, drawableName)
+        }
+    }
+
+    suspend fun listIconPackDrawables(packPackage: String): List<String> =
+        appRepository.listIconPackDrawables(packPackage)
+
+    suspend fun loadIconPackDrawable(packPackage: String, drawableName: String) =
+        appRepository.loadIconPackDrawable(packPackage, drawableName)
+
+    fun dialPhoneNumber(rawNumber: String) {
+        val uri = ContactPhoneUtils.telUri(rawNumber) ?: return
+        startExternalActivity(Intent(Intent.ACTION_DIAL, Uri.parse(uri)))
+    }
+
+    fun smsPhoneNumber(rawNumber: String) {
+        val uri = ContactPhoneUtils.smsUri(rawNumber) ?: return
+        startExternalActivity(Intent(Intent.ACTION_SENDTO, Uri.parse(uri)))
+    }
+
+    fun openWhatsAppNumber(rawNumber: String) {
+        val url = ContactPhoneUtils.whatsappUrl(rawNumber) ?: return
+        val packageName = WHATSAPP_PACKAGES.firstOrNull { isPackageInstalled(it) }
+        if (packageName != null) {
+            val appIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(packageName)
+            if (startExternalActivity(appIntent)) {
+                usageReminderMonitor.onAppLaunchedFromLauncher(packageName)
+                return
+            }
+        }
+        startExternalActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    }
+
+    fun setSystemTimer(durationSeconds: Int, label: String?): Boolean {
+        val intent = Intent(AlarmClock.ACTION_SET_TIMER).apply {
+            putExtra(AlarmClock.EXTRA_LENGTH, durationSeconds)
+            if (!label.isNullOrBlank()) putExtra(AlarmClock.EXTRA_MESSAGE, label)
+            putExtra(AlarmClock.EXTRA_SKIP_UI, false)
+        }
+        return startExternalActivity(intent)
+    }
+
+    fun setSystemAlarm(hour: Int, minute: Int, label: String?): Boolean {
+        val intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
+            putExtra(AlarmClock.EXTRA_HOUR, hour)
+            putExtra(AlarmClock.EXTRA_MINUTES, minute)
+            if (!label.isNullOrBlank()) putExtra(AlarmClock.EXTRA_MESSAGE, label)
+            putExtra(AlarmClock.EXTRA_SKIP_UI, false)
+        }
+        return startExternalActivity(intent)
+    }
+
+    fun launchComponentKey(componentKey: String): Boolean {
+        val entry = apps.value.firstOrNull { it.id == componentKey } ?: return false
+        launchApp(entry)
+        return true
+    }
+
+    fun launchCamera(): Boolean {
+        val intents = listOf(
+            Intent("android.media.action.STILL_IMAGE_CAMERA"),
+            Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE),
+        )
+        for (intent in intents) {
+            if (startExternalActivity(intent)) return true
+        }
+        return false
+    }
+
+    fun launchCalculatorApp(): Boolean {
+        val selector = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALCULATOR)
+        return startExternalActivity(selector)
+    }
+
+    fun launchPackageFromSwipe(packageName: String?): Boolean {
+        val pkg = packageName?.trim()?.takeIf { it.isNotEmpty() } ?: return false
+        return launchPackage(pkg)
+    }
 
     // --- Custom Web Shortcuts & Browser Pinned Shortcuts -----------------------------------
 
@@ -1522,6 +1916,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private fun aliasesForSearch(app: AppEntry, custom: AppCustomization): List<String> {
         val customAliases = custom.aliases[app.id].orEmpty()
+        val originalLabelExtra = if (app.originalLabel.isNotBlank() && app.originalLabel != app.label) {
+            listOf(app.originalLabel)
+        } else {
+            emptyList()
+        }
         val extra = when {
             app.kind == AppEntryKind.WEB_SHORTCUT -> {
                 val host = app.webUrl?.let(WebShortcutUrlUtils::extractDisplayHost).orEmpty()
@@ -1533,7 +1932,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
             else -> emptyList()
         }
-        return if (extra.isEmpty()) customAliases else (customAliases + extra).distinct()
+        val combined = customAliases + originalLabelExtra + extra
+        return if (combined.isEmpty()) emptyList() else combined.distinct()
     }
 
     // --- Calendar (strictly opt-in) --------------------------------------------------------
@@ -1609,17 +2009,27 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val granted = calendarRepository.hasPermission()
             _calendarPermissionGranted.value = granted
             val current = settingsRepository.settings.first()
-            if (granted && current.calendarEnabled) {
+            if (granted && (current.calendarEnabled || current.searchCalendarEventsEnabled)) {
                 if (_availableCalendars.value.isEmpty() || !current.calendarSelectionInitialized) {
                     loadCalendarsAndInitializeIfNeeded()
                 }
                 val latest = settingsRepository.settings.first()
-                _calendarEvents.value = calendarRepository.loadUpcomingEvents(latest.selectedCalendarIds)
+                _calendarEvents.value = if (latest.calendarEnabled) {
+                    calendarRepository.loadUpcomingEvents(latest.selectedCalendarIds)
+                } else {
+                    emptyList()
+                }
+                _searchableCalendarEvents.value = if (latest.searchCalendarEventsEnabled) {
+                    calendarRepository.loadSearchableEvents(latest.selectedCalendarIds)
+                } else {
+                    emptyList()
+                }
             } else {
                 if (!granted && current.calendarEnabled) {
                     settingsRepository.setCalendarEnabled(false)
                 }
                 _calendarEvents.value = emptyList()
+                _searchableCalendarEvents.value = emptyList()
             }
         }
     }
@@ -2028,6 +2438,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                         usage = if (includeUsage) usageRepository.usageData.first() else null,
                         includeUsage = includeUsage,
                         webShortcuts = webShortcutsRepository.shortcutsData.first().webShortcuts,
+                        customBangs = customSearchBangsRepository.customBangs.first(),
+                        quickNotes = quickNotesRepository.notes.first(),
                     )
                     val bytes = BackupManager.encode(backup).toByteArray(Charsets.UTF_8)
                     val resolver = appContext.contentResolver
@@ -2063,6 +2475,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                             val importedSettings = BackupManager.toImportedSettings(backup, accessibleFolders)
                             settingsRepository.applyBackupSettings(importedSettings)
                             webShortcutsRepository.replaceWebShortcuts(backup.webShortcuts)
+                            customSearchBangsRepository.replaceAll(backup.customBangs)
+                            quickNotesRepository.replaceAll(backup.quickNotes)
                             favoritesRepository.update { backup.favorites }
                             customizationRepository.update { backup.customization }
                             if (includeUsage) {

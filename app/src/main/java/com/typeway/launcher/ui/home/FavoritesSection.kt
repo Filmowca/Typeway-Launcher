@@ -5,6 +5,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -37,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -53,7 +55,12 @@ import com.typeway.launcher.data.FavoriteFolder
 import com.typeway.launcher.data.FavoritesDisplayMode
 import com.typeway.launcher.data.UserSettings
 import com.typeway.launcher.ui.components.AppIcon
+import com.typeway.launcher.ui.components.LocalFrostedGlassEnabled
 import com.typeway.launcher.ui.components.LocalHapticsEnabled
+import com.typeway.launcher.ui.components.LocalIconShapeOption
+import com.typeway.launcher.ui.components.LocalTextOnlyMode
+import com.typeway.launcher.ui.components.NotificationBadge
+import com.typeway.launcher.ui.components.toComposeShape
 import com.typeway.launcher.ui.theme.LocalHomeOverlayPalette
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -166,7 +173,13 @@ fun FavoritesIdleZone(
     onLongPressFolder: (FavoriteDisplayItem.Folder) -> Unit,
     modifier: Modifier = Modifier,
     resetTick: Long = 0L,
+    notificationCounts: Map<String, Int> = emptyMap(),
+    favoriteSwipeEnabled: Boolean = false,
+    favoriteSwipeActions: Map<String, String> = emptyMap(),
+    onSwipeUpFavorite: (FavoriteDisplayItem) -> Unit = {},
 ) {
+    val textOnly = LocalTextOnlyMode.current
+    val effectiveDisplayMode = if (textOnly) FavoritesDisplayMode.COMPACT_PILLS else displayMode
     BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.BottomCenter,
@@ -176,7 +189,7 @@ fun FavoritesIdleZone(
         } else {
             val density = LocalDensity.current
             val metrics = remember(
-                displayMode,
+                effectiveDisplayMode,
                 iconSize,
                 columns,
                 showLabels,
@@ -186,7 +199,7 @@ fun FavoritesIdleZone(
                 density,
             ) {
                 computeFavoritesLayoutMetrics(
-                    displayMode = displayMode,
+                    displayMode = effectiveDisplayMode,
                     iconSize = iconSize,
                     columns = columns,
                     showLabels = showLabels,
@@ -207,13 +220,17 @@ fun FavoritesIdleZone(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                when (displayMode) {
+                when (effectiveDisplayMode) {
                     FavoritesDisplayMode.ICONS_WITH_LABELS -> FavoritesIconGrid(
                         items = items,
                         metrics = metrics,
                         iconSize = iconSize,
                         showLabels = showLabels,
                         gridState = gridState,
+                        notificationCounts = notificationCounts,
+                        favoriteSwipeEnabled = favoriteSwipeEnabled,
+                        favoriteSwipeActions = favoriteSwipeActions,
+                        onSwipeUpFavorite = onSwipeUpFavorite,
                         onLaunchApp = onLaunchApp,
                         onOpenFolder = onOpenFolder,
                         onLongPressApp = onLongPressApp,
@@ -224,6 +241,10 @@ fun FavoritesIdleZone(
                         items = items,
                         metrics = metrics,
                         gridState = gridState,
+                        notificationCounts = notificationCounts,
+                        favoriteSwipeEnabled = favoriteSwipeEnabled,
+                        favoriteSwipeActions = favoriteSwipeActions,
+                        onSwipeUpFavorite = onSwipeUpFavorite,
                         onLaunchApp = onLaunchApp,
                         onOpenFolder = onOpenFolder,
                         onLongPressApp = onLongPressApp,
@@ -322,6 +343,10 @@ private fun FavoritesIconGrid(
     iconSize: Dp,
     showLabels: Boolean,
     gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
+    notificationCounts: Map<String, Int>,
+    favoriteSwipeEnabled: Boolean,
+    favoriteSwipeActions: Map<String, String>,
+    onSwipeUpFavorite: (FavoriteDisplayItem) -> Unit,
     onLaunchApp: (AppEntry) -> Unit,
     onOpenFolder: (FavoriteDisplayItem.Folder) -> Unit,
     onLongPressApp: (FavoriteDisplayItem.App) -> Unit,
@@ -338,6 +363,7 @@ private fun FavoritesIconGrid(
         horizontalArrangement = Arrangement.spacedBy(metrics.horizontalSpacing),
     ) {
         items(items = items, key = { it.itemId }) { item ->
+            val hasSwipeUp = favoriteSwipeEnabled && !favoriteSwipeActions[item.itemId].isNullOrBlank()
             when (item) {
                 is FavoriteDisplayItem.App -> FavoriteAppCell(
                     item = item,
@@ -345,6 +371,9 @@ private fun FavoritesIconGrid(
                     cellWidth = metrics.cellWidth,
                     cellHeight = metrics.cellHeight,
                     showLabel = showLabels,
+                    notificationCount = notificationCounts[item.app.packageName] ?: 0,
+                    hasSwipeUpAction = hasSwipeUp,
+                    onSwipeUp = { onSwipeUpFavorite(item) },
                     onClick = { onLaunchApp(item.app) },
                     onLongClick = { onLongPressApp(item) },
                 )
@@ -355,11 +384,39 @@ private fun FavoritesIconGrid(
                     cellWidth = metrics.cellWidth,
                     cellHeight = metrics.cellHeight,
                     showLabel = showLabels,
+                    notificationCount = item.apps.sumOf { notificationCounts[it.packageName] ?: 0 },
+                    hasSwipeUpAction = hasSwipeUp,
+                    onSwipeUp = { onSwipeUpFavorite(item) },
                     onClick = { onOpenFolder(item) },
                     onLongClick = { onLongPressFolder(item) },
                 )
             }
         }
+    }
+}
+
+private fun Modifier.favoriteSwipeUpGesture(
+    enabled: Boolean,
+    onSwipeUp: () -> Unit,
+): Modifier {
+    if (!enabled) return this
+    return this.pointerInput(enabled) {
+        var totalDragY = 0f
+        var triggered = false
+        val thresholdPx = 36.dp.toPx()
+        detectVerticalDragGestures(
+            onDragStart = {
+                totalDragY = 0f
+                triggered = false
+            },
+            onVerticalDrag = { _, dragAmount ->
+                totalDragY += dragAmount
+                if (!triggered && totalDragY <= -thresholdPx) {
+                    triggered = true
+                    onSwipeUp()
+                }
+            },
+        )
     }
 }
 
@@ -371,6 +428,9 @@ private fun FavoriteAppCell(
     cellWidth: Dp,
     cellHeight: Dp,
     showLabel: Boolean,
+    notificationCount: Int,
+    hasSwipeUpAction: Boolean,
+    onSwipeUp: () -> Unit,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
@@ -382,6 +442,13 @@ private fun FavoriteAppCell(
             .width(cellWidth)
             .height(cellHeight)
             .clip(RoundedCornerShape(18.dp))
+            .favoriteSwipeUpGesture(
+                enabled = hasSwipeUpAction,
+                onSwipeUp = {
+                    if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onSwipeUp()
+                },
+            )
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = {
@@ -393,7 +460,7 @@ private fun FavoriteAppCell(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        AppIcon(app = item.app, size = iconSize)
+        AppIcon(app = item.app, size = iconSize, notificationCount = notificationCount)
         if (showLabel) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -421,6 +488,9 @@ private fun FavoriteFolderCell(
     cellWidth: Dp,
     cellHeight: Dp,
     showLabel: Boolean,
+    notificationCount: Int,
+    hasSwipeUpAction: Boolean,
+    onSwipeUp: () -> Unit,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
@@ -432,6 +502,13 @@ private fun FavoriteFolderCell(
             .width(cellWidth)
             .height(cellHeight)
             .clip(RoundedCornerShape(18.dp))
+            .favoriteSwipeUpGesture(
+                enabled = hasSwipeUpAction,
+                onSwipeUp = {
+                    if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onSwipeUp()
+                },
+            )
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = {
@@ -443,7 +520,7 @@ private fun FavoriteFolderCell(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        FolderPreview(apps = item.apps, size = iconSize)
+        FolderPreview(apps = item.apps, size = iconSize, notificationCount = notificationCount)
         if (showLabel) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -468,46 +545,64 @@ private fun FavoriteFolderCell(
 private fun FolderPreview(
     apps: List<AppEntry>,
     size: Dp,
+    notificationCount: Int = 0,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalHomeOverlayPalette.current
-    val shape = RoundedCornerShape(percent = 28)
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(shape)
-            .background(Color.Black.copy(alpha = 0.30f))
-            .border(BorderStroke(1.dp, palette.textColor.copy(alpha = 0.18f)), shape),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (apps.isEmpty()) {
-            Icon(
-                imageVector = Icons.Filled.Folder,
-                contentDescription = null,
-                tint = palette.textColor,
-                modifier = Modifier.size(size * 0.5f),
-            )
-        } else {
-            val gap = size * 0.06f
-            val miniSize = size * 0.41f
-            val previewApps = apps.take(4)
-            Column(
-                verticalArrangement = Arrangement.spacedBy(gap),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                previewApps.chunked(2).forEach { rowApps ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        rowApps.forEach { app ->
-                            AppIcon(
-                                app = app,
-                                size = miniSize,
-                                cornerPercent = 30,
-                                fallbackTextSize = (miniSize.value * 0.42f).sp,
-                            )
+    val frosted = LocalFrostedGlassEnabled.current
+    val shape = LocalIconShapeOption.current.toComposeShape()
+    Box(modifier = modifier.size(size)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(shape)
+                .background(
+                    if (frosted) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.56f)
+                    else Color.Black.copy(alpha = 0.30f),
+                )
+                .border(
+                    BorderStroke(1.dp, palette.textColor.copy(alpha = if (frosted) 0.30f else 0.18f)),
+                    shape,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (apps.isEmpty()) {
+                Icon(
+                    imageVector = Icons.Filled.Folder,
+                    contentDescription = null,
+                    tint = palette.textColor,
+                    modifier = Modifier.size(size * 0.5f),
+                )
+            } else {
+                val gap = size * 0.06f
+                val miniSize = size * 0.41f
+                val previewApps = apps.take(4)
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(gap),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    previewApps.chunked(2).forEach { rowApps ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            rowApps.forEach { app ->
+                                AppIcon(
+                                    app = app,
+                                    size = miniSize,
+                                    cornerPercent = 30,
+                                    fallbackTextSize = (miniSize.value * 0.42f).sp,
+                                )
+                            }
                         }
                     }
                 }
             }
+        }
+        if (notificationCount > 0) {
+            NotificationBadge(
+                count = notificationCount,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 2.dp, y = (-2).dp),
+            )
         }
     }
 }
@@ -517,11 +612,16 @@ private fun FavoritesPillGrid(
     items: List<FavoriteDisplayItem>,
     metrics: FavoritesLayoutMetrics,
     gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
+    notificationCounts: Map<String, Int>,
+    favoriteSwipeEnabled: Boolean,
+    favoriteSwipeActions: Map<String, String>,
+    onSwipeUpFavorite: (FavoriteDisplayItem) -> Unit,
     onLaunchApp: (AppEntry) -> Unit,
     onOpenFolder: (FavoriteDisplayItem.Folder) -> Unit,
     onLongPressApp: (FavoriteDisplayItem.App) -> Unit,
     onLongPressFolder: (FavoriteDisplayItem.Folder) -> Unit,
 ) {
+    val textOnly = LocalTextOnlyMode.current
     LazyHorizontalGrid(
         rows = GridCells.Fixed(metrics.rows),
         state = gridState,
@@ -533,44 +633,62 @@ private fun FavoritesPillGrid(
         horizontalArrangement = Arrangement.spacedBy(metrics.horizontalSpacing),
     ) {
         items(items = items, key = { it.itemId }) { item ->
+            val hasSwipeUp = favoriteSwipeEnabled && !favoriteSwipeActions[item.itemId].isNullOrBlank()
             when (item) {
-                is FavoriteDisplayItem.App -> FavoritePill(
-                    modifier = Modifier.width(metrics.cellWidth),
-                    label = item.app.label,
-                    onClick = { onLaunchApp(item.app) },
-                    onLongClick = { onLongPressApp(item) },
-                    leading = {
-                        AppIcon(
-                            app = item.app,
-                            size = 28.dp,
-                            cornerPercent = 30,
-                            fallbackTextSize = 10.sp,
-                        )
-                    },
-                )
+                is FavoriteDisplayItem.App -> {
+                    val count = notificationCounts[item.app.packageName] ?: 0
+                    FavoritePill(
+                        modifier = Modifier
+                            .width(metrics.cellWidth)
+                            .favoriteSwipeUpGesture(enabled = hasSwipeUp) { onSwipeUpFavorite(item) },
+                        label = item.app.label,
+                        notificationCount = if (textOnly) count else 0,
+                        onClick = { onLaunchApp(item.app) },
+                        onLongClick = { onLongPressApp(item) },
+                        leading = if (textOnly) null else {
+                            {
+                                AppIcon(
+                                    app = item.app,
+                                    size = 28.dp,
+                                    cornerPercent = 30,
+                                    fallbackTextSize = 10.sp,
+                                    notificationCount = count,
+                                )
+                            }
+                        },
+                    )
+                }
 
-                is FavoriteDisplayItem.Folder -> FavoritePill(
-                    modifier = Modifier.width(metrics.cellWidth),
-                    label = item.folder.name,
-                    onClick = { onOpenFolder(item) },
-                    onLongClick = { onLongPressFolder(item) },
-                    leading = {
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clip(RoundedCornerShape(percent = 30))
-                                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Folder,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                    },
-                )
+                is FavoriteDisplayItem.Folder -> {
+                    val count = item.apps.sumOf { notificationCounts[it.packageName] ?: 0 }
+                    FavoritePill(
+                        modifier = Modifier
+                            .width(metrics.cellWidth)
+                            .favoriteSwipeUpGesture(enabled = hasSwipeUp) { onSwipeUpFavorite(item) },
+                        label = item.folder.name,
+                        notificationCount = count,
+                        onClick = { onOpenFolder(item) },
+                        onLongClick = { onLongPressFolder(item) },
+                        leading = if (textOnly) null else {
+                            {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(LocalIconShapeOption.current.toComposeShape())
+                                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Folder,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
+                            }
+                        },
+                    )
+                }
             }
         }
     }
@@ -582,11 +700,13 @@ private fun FavoritePill(
     label: String,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
-    leading: @Composable () -> Unit,
+    leading: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
+    notificationCount: Int = 0,
 ) {
     val haptics = LocalHapticFeedback.current
     val hapticsEnabled = LocalHapticsEnabled.current
+    val frosted = LocalFrostedGlassEnabled.current
     val shape = RoundedCornerShape(50)
     Surface(
         modifier = modifier
@@ -600,16 +720,19 @@ private fun FavoritePill(
                 },
             ),
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (frosted) 0.72f else 0.92f),
+        border = if (frosted) BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.20f)) else null,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 10.dp),
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            leading()
-            Spacer(modifier = Modifier.width(8.dp))
+            if (leading != null) {
+                leading()
+                Spacer(modifier = Modifier.width(8.dp))
+            }
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
@@ -618,6 +741,10 @@ private fun FavoritePill(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
+            if (notificationCount > 0) {
+                Spacer(modifier = Modifier.width(6.dp))
+                NotificationBadge(count = notificationCount)
+            }
         }
     }
 }
