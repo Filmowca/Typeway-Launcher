@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
 </head>
-<body data-repo="Filmowca/Typeway-Launcher" data-owner="Filmowca" data-repo-name="Typeway-Launcher" data-fallback-version="1.0.0">
+<body data-repo="Filmowca/Typeway-Launcher" data-owner="Filmowca" data-repo-name="Typeway-Launcher" data-fallback-version="1.2.1">
   <a class="skip-link" href="#demo" data-i18n="a11y.skip">Skip to live demo</a>
 
   <header class="site-header">
@@ -28,6 +28,7 @@
 
       <nav class="site-nav" data-i18n-aria="nav.aria" aria-label="Main navigation">
         <a href="#demo" data-i18n="nav.demo">Live demo</a>
+        <a href="#video" data-i18n="nav.video">Video</a>
         <a href="#features" data-i18n="nav.features">Features</a>
         <a href="#showcase" data-i18n="nav.showcase">Screenshots</a>
         <a href="#install" data-i18n="nav.install">Install</a>
@@ -79,10 +80,10 @@
             <span class="hero-name">Typeway</span>
             <span class="hero-tagline" data-i18n="hero.tagline">Fast, private, keyboard-first Android launcher</span>
           </h1>
-          <p class="lead" data-i18n="hero.lead">Everything one thumb away: bottom-up spotlight search, an offline calculator, zero-permission quick actions, a transparent swipeable widget stack, horizontal favorites, an instant A–Z rail and handcrafted Material You palettes. No ads, no trackers, no paywalls — your data stays on your device.</p>
+          <p class="lead" data-i18n="hero.lead">Everything one thumb away: bottom-up spotlight search with bangs, shortcuts, quick notes and currency conversion, a unified media &amp; widget panel, mindful pause &amp; usage alerts, custom icon shapes, frosted glass, gestures and Material You palettes. No ads, no trackers, no paywalls — your data stays on your device.</p>
 
           <div class="hero-actions">
-            <a class="btn btn-primary" id="downloadBtn" href="https://github.com/Filmowca/Typeway-Launcher/releases/latest" rel="noopener">
+            <a class="btn btn-primary" id="downloadBtn" data-release-download href="https://github.com/Filmowca/Typeway-Launcher/releases/latest" rel="noopener">
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v11m0 0l-4.2-4.2M12 14l4.2-4.2M4.5 17.5v1.8c0 .9.7 1.7 1.7 1.7h11.6c1 0 1.7-.8 1.7-1.7v-1.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <span data-i18n="hero.download">Download Latest APK</span>
             </a>
@@ -107,7 +108,7 @@
             <li><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hero.badgeSigned">Signed Releases</span></li>
           </ul>
           <p class="hero-version">
-            <span data-i18n="hero.versionLine">Source version 1.0.0 (versionCode 13) · Android 8.0+</span>
+            <span data-i18n="hero.versionLine">Source version 1.2.1 (versionCode 16) · Android 8.0+</span>
             <span aria-hidden="true">·</span>
             <a href="https://github.com/Filmowca/Typeway-Launcher/releases" target="_blank" rel="noopener" data-i18n="hero.allReleases">All releases</a>
           </p>
@@ -267,6 +268,54 @@
       </div>
     </section>
 
+    <section class="section section-alt" id="video">
+      <div class="wrap promo-grid">
+        <div class="promo-media">
+          <div class="promo-phone-frame">
+            <video class="promo-video" controls playsinline preload="metadata" poster="screenshots/01-home.jpg" data-i18n-aria="video.playerAria" aria-label="Typeway Launcher promotional video">
+              <source src="assets/typeway-promo-en.mp4" type="video/mp4">
+              <a href="assets/typeway-promo-en.mp4" data-i18n="video.fallbackLink">Download promo video (MP4)</a>
+            </video>
+          </div>
+          <p class="promo-caption" data-i18n="video.caption">9:16 vertical · 1080×1920 · local MP4 (zero YouTube trackers)</p>
+        </div>
+
+        <div class="promo-copy">
+          <span class="section-kicker" data-i18n="video.kicker">Official promo video</span>
+          <h2 data-i18n="video.title">See Typeway in action</h2>
+          <p class="promo-lead" data-i18n="video.lead">Watch a quick tour of Typeway's keyboard-first flow — from instant bottom-up search, bangs and quick tools to a calm, distraction-free Home screen.</p>
+          <ul class="promo-list">
+            <li>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span data-i18n="video.point1">Instant search — apps, bangs (!yt, !m), calendar, contacts, notes &amp; currency</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span data-i18n="video.point2">Mindful focus — breathing pause, 5/15/30/60 min usage alerts &amp; notification badges</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span data-i18n="video.point3">Your style — Material You, 6 pastels, icon shapes, text-only dock &amp; frosted glass</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span data-i18n="video.point4">One-handed ergonomics — swipe gestures, rotation lock &amp; 100% local-only privacy</span>
+            </li>
+          </ul>
+          <div class="promo-actions">
+            <a class="btn btn-primary" data-release-download href="https://github.com/Filmowca/Typeway-Launcher/releases/latest" rel="noopener">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v11m0 0l-4.2-4.2M12 14l4.2-4.2M4.5 17.5v1.8c0 .9.7 1.7 1.7 1.7h11.6c1 0 1.7-.8 1.7-1.7v-1.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span data-i18n="hero.download">Download Latest APK</span>
+            </a>
+            <a class="btn btn-tonal" href="assets/typeway-promo-en.mp4" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 6l10 6-10 6z" fill="currentColor"/></svg>
+              <span data-i18n="video.openDirect">Open video (MP4)</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="section" id="features">
       <div class="wrap">
         <header class="section-head">
@@ -277,33 +326,48 @@
         <div class="feature-grid">
           <article class="feature-card">
             <span class="feature-icon tone-0" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="10.5" cy="10.5" r="5.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.2 15.2L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
-            <h3 data-i18n="features.search.title">Bottom-up spotlight search</h3>
-            <p data-i18n="features.search.desc">The #1 match sits right above the keyboard — highlighted with an Enter hint — while results stack upward. Polish diacritics, acronyms, typo tolerance, aliases and local frecency included.</p>
+            <h3 data-i18n="features.search.title">Bottom-up spotlight search &amp; bangs</h3>
+            <p data-i18n="features.search.desc">The #1 match sits right above the keyboard with Polish diacritics, acronyms, typo tolerance, aliases, frecency, search bangs (!g, !yt, !m, !w, !gh), in-app shortcuts, browser shortcuts and calendar search.</p>
           </article>
           <article class="feature-card">
             <span class="feature-icon tone-1" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="5" y="3.5" width="14" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8.5 8h7M8.5 12h3M14.5 12h1M8.5 16h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-            <h3 data-i18n="features.calc.title">Offline calculator &amp; quick actions</h3>
-            <p data-i18n="features.calc.desc">Evaluate math and unit conversions offline, or toggle the flashlight with zero camera permission. Wi-Fi, Bluetooth, battery, sound and display actions are one search away.</p>
+            <h3 data-i18n="features.calc.title">Calculator, currency, notes &amp; timers</h3>
+            <p data-i18n="features.calc.desc">Evaluate math and unit conversions offline, convert currencies (cached ECB rates), save quick notes (+note), set timers &amp; alarms (timer 5m, alarm 7:30) or toggle the flashlight with zero camera permission.</p>
           </article>
           <article class="feature-card">
             <span class="feature-icon tone-2" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="3.5" y="5" width="13" height="9" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="18" y="8.5" width="3" height="5" rx="1" fill="currentColor"/><path d="M7 18h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-            <h3 data-i18n="features.home.title">Zero-clipping calm Home</h3>
-            <p data-i18n="features.home.desc">A height-aware layout keeps the search bar and horizontal favorites (1 or 2 rows) fully intact while a unified transparent media &amp; widget panel clamps smoothly to the space left.</p>
+            <h3 data-i18n="features.home.title">Calm Home, media panel &amp; landscape</h3>
+            <p data-i18n="features.home.desc">Height-aware Home keeps the search bar and horizontal favorites (1–2 rows) intact while a swipeable Now Playing &amp; widget panel animates per-widget heights. Supports Home rotation lock and adaptive landscape.</p>
           </article>
           <article class="feature-card">
             <span class="feature-icon tone-0" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 5v14M12 5v14M18 5v14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity="0.55"/><rect x="3.2" y="8" width="5.6" height="5.4" rx="2" fill="currentColor"/><rect x="15.2" y="11" width="5.6" height="5.4" rx="2" fill="currentColor"/></svg></span>
-            <h3 data-i18n="features.aToZ.title">Instant A–Z rail &amp; drawer</h3>
-            <p data-i18n="features.aToZ.desc">Touch any letter and jump instantly — no drag delay. A wider touch zone, nearest-section snapping, floating letter bubble, right/left placement and a Recently installed strip keep every app close.</p>
+            <h3 data-i18n="features.aToZ.title">Instant A–Z rail &amp; app categories</h3>
+            <p data-i18n="features.aToZ.desc">Touch any letter for zero-delay jumps with floating bubble, right/left rail, optional automatic category tabs (Games, Social, Tools…), Recently installed / Most used below Z, and direct app uninstall.</p>
           </article>
           <article class="feature-card">
-            <span class="feature-icon tone-1" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="8" cy="9" r="3.4" fill="currentColor"/><circle cx="15.5" cy="8" r="3.4" fill="currentColor" opacity="0.55"/><circle cx="12" cy="15.5" r="3.4" fill="currentColor" opacity="0.78"/></svg></span>
-            <h3 data-i18n="features.themes.title">Material You, pastels &amp; AMOLED</h3>
-            <p data-i18n="features.themes.desc">Follow wallpaper colors on Android 12+, pick one of six handcrafted pastel palettes or Monochrome, choose Light / Dark / System and switch on AMOLED true black for OLED displays.</p>
+            <span class="feature-icon tone-1" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 7.5v4.8l3.2 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <h3 data-i18n="features.wellbeing.title">Badges, mindful pause &amp; usage alerts</h3>
+            <p data-i18n="features.wellbeing.desc">See live notification count dots on icons, enable an optional 3–5 s breathing pause before distracting apps, and turn on per-app usage notifications firing after 5, 15, 30 and 60 minutes.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon tone-2" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="8" cy="9" r="3.4" fill="currentColor"/><circle cx="15.5" cy="8" r="3.4" fill="currentColor" opacity="0.55"/><circle cx="12" cy="15.5" r="3.4" fill="currentColor" opacity="0.78"/></svg></span>
+            <h3 data-i18n="features.themes.title">Material You, icon shapes &amp; frosted glass</h3>
+            <p data-i18n="features.themes.desc">Dynamic wallpaper colors, 6 pastel palettes, Monochrome &amp; AMOLED true black, external icon packs, adaptive icon shapes (circle, squircle, teardrop…), text-only favorites, per-app rename/custom icons and Android 12+ blur.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon tone-0" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 4v16M7 9l5-5 5 5M7 15l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <h3 data-i18n="features.gestures.title">One-handed gestures &amp; swipe actions</h3>
+            <p data-i18n="features.gestures.desc">Swipe down for notifications, swipe up for A–Z, double-tap to lock, configure Home swipe left/right actions and swipe up on any Favorite icon to launch a secondary app or action.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon tone-1" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="3.5" y="5" width="7.5" height="7.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="5" width="7.5" height="7.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="14.5" width="7.5" height="4.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="14.5" width="7.5" height="4.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
+            <h3 data-i18n="features.profiles.title">Work profiles, web shortcuts &amp; Android 15+</h3>
+            <p data-i18n="features.profiles.desc">Full Work Profile &amp; Samsung Dual Messenger support, one-tap native &amp; browser URL shortcut pinning, versioned local JSON Backup &amp; Restore via SAF, and Android 15+ archived/suspended app badges.</p>
           </article>
           <article class="feature-card">
             <span class="feature-icon tone-2" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3l7.5 3v5.4c0 4.6-3.1 8.6-7.5 10.1-4.4-1.5-7.5-5.5-7.5-10.1V6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 12l2.1 2.1 4-4.3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
             <h3 data-i18n="features.privacy.title">Private, local-first by design</h3>
-            <p data-i18n="features.privacy.desc">No ads, trackers, analytics, telemetry or cloud account. Settings, usage and backups stay in local DataStore/JSON; contacts and file indexes live in memory only. Sensitive permissions are strictly opt-in.</p>
+            <p data-i18n="features.privacy.desc">No ads, trackers, analytics, telemetry or cloud account. Settings, notes, usage and backups stay in local DataStore/JSON; contacts, calendar and file indexes live in memory only. Sensitive permissions are strictly opt-in.</p>
           </article>
         </div>
       </div>
@@ -314,7 +378,7 @@
         <header class="section-head">
           <span class="section-kicker" data-i18n="showcase.kicker">A quick look</span>
           <h2 data-i18n="showcase.title">Designed to feel calm, built to stay out of the way</h2>
-          <p data-i18n="showcase.lead">Real Typeway v1.0.0 screenshots captured on device. Regenerate all framed EN/PL visuals and the showcase strip with <code>python3 scripts/frame_screenshots.py</code>.</p>
+          <p data-i18n="showcase.lead">Real Typeway screenshots captured on device. Regenerate all framed EN/PL visuals and the showcase strip with <code>python3 scripts/frame_screenshots.py</code>.</p>
         </header>
         <figure class="showcase-strip">
           <img src="assets/showcase-strip.svg" alt="Typeway Launcher showcase strip with four real app screenshots: Home, search, all apps and Now Playing" loading="lazy" width="1280" height="540">
@@ -460,7 +524,7 @@
       </div>
     </div>
     <div class="wrap footer-bottom">
-      <span data-i18n="footer.built">Built with Kotlin &amp; Material 3 · Android 8.0+ · v1.0.0</span>
+      <span data-i18n="footer.built">Built with Kotlin &amp; Material 3 · Android 8.0+ · v1.2.1</span>
       <span data-i18n="footer.noTrackers">No cookies · No analytics · No trackers</span>
     </div>
   </footer>

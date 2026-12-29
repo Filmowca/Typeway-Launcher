@@ -18,7 +18,7 @@
 [![Android 8.0+ (minSdk 26)](https://img.shields.io/badge/Android-8.0%2B%20%28minSdk%2026%29-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Filmowca/Typeway-Launcher#faq)
 [![License: Free for Personal Use • All Rights Reserved](https://img.shields.io/badge/License-Free%20for%20Personal%20Use%20%E2%80%A2%20All%20Rights%20Reserved-EBD071?style=for-the-badge&labelColor=3D2E00)](LICENSE)
 
-[🌐 Live Interactive Demo](https://Filmowca.github.io/Typeway-Launcher/) &nbsp;·&nbsp; [⬇️ Download](#download) &nbsp;·&nbsp; [✨ Features](#features) &nbsp;·&nbsp; [🔒 Privacy](#privacy) &nbsp;·&nbsp; [📄 Privacy Policy](PRIVACY_POLICY.md) &nbsp;·&nbsp; [❓ FAQ](#faq) &nbsp;·&nbsp; [☕ Support](#support)
+[🌐 Live Interactive Demo](https://Filmowca.github.io/Typeway-Launcher/) &nbsp;·&nbsp; [🎬 Promo Video](#promo-video) &nbsp;·&nbsp; [⬇️ Download](#download) &nbsp;·&nbsp; [✨ Features](#features) &nbsp;·&nbsp; [🔒 Privacy](#privacy) &nbsp;·&nbsp; [📄 Privacy Policy](PRIVACY_POLICY.md) &nbsp;·&nbsp; [❓ FAQ](#faq) &nbsp;·&nbsp; [☕ Support](#support)
 
 </div>
 
@@ -48,7 +48,25 @@ Get the signed **`typeway-v<version>-github-release.apk`** from the [latest GitH
 - **Obtainium support** — paste `https://github.com/Filmowca/Typeway-Launcher` into [Obtainium](https://github.com/ImranR98/Obtainium) to track GitHub Releases automatically.
 - **Fallback builds** — if a release is built without signing secrets, a `-debug.apk` fallback is published instead. Signed release builds are recommended so each update installs cleanly over the previous one.
 
-> **Current source version:** `1.1.0` (`versionCode = 14`) · Android 8.0+ (`minSdk 26`) · `targetSdk 35`
+> **Current source version:** `1.2.1` (`versionCode = 16`) · Android 8.0+ (`minSdk 26`) · `targetSdk 35`
+
+---
+
+<a id="promo-video"></a>
+
+## 🎬 Promotional Video
+
+<p align="center">
+  <a href="https://Filmowca.github.io/Typeway-Launcher/#video">
+    <img src="https://img.shields.io/badge/%E2%96%B6%20Watch%20Promo%20Video-Typeway%20Website-6D5BD0?style=for-the-badge&logo=githubpages&logoColor=white" alt="Watch the Typeway Launcher promo video on the website">
+  </a>
+  &nbsp;
+  <a href="docs/assets/typeway-promo-en.mp4">
+    <img src="https://img.shields.io/badge/Direct%20MP4%20(1080%C3%971920)-docs%2Fassets%2Ftypeway--promo--en.mp4-4F46E5?style=for-the-badge&logo=github&logoColor=white" alt="Open or download the vertical MP4 promo video">
+  </a>
+</p>
+
+> Watch the vertical 9:16 promo tour directly in the embedded player on **[Filmowca.github.io/Typeway-Launcher/#video](https://Filmowca.github.io/Typeway-Launcher/#video)** (local MP4, zero YouTube trackers) or open [`docs/assets/typeway-promo-en.mp4`](docs/assets/typeway-promo-en.mp4).
 
 ---
 
@@ -101,9 +119,10 @@ Get the signed **`typeway-v<version>-github-release.apk`** from the [latest GitH
 - **Smart local matching** — Polish and common Latin diacritics (`zabka` → `Żabka`, `lodz` → `Łódź`), prefix and word-prefix matches, acronyms (`yt`, `gm`), Damerau-Levenshtein typo tolerance, ordered-subsequence matching and deterministic ranking.
 - **Local frecency ranking** — time-decayed launch frequency plus recent search picks, stored only on-device.
 - **Custom aliases & hidden apps** — add comma-separated aliases/tags (e.g. `bank, przelew`) and hide apps from search. Reveal hidden apps with a custom secret phrase (default `#tajne`, clearable to disable) and optional biometric/device-credential lock.
-- **Offline calculator & unit converter** — safe math expressions (`12*(3+4)`, `^`, `%`, comma decimals) and length/mass/temperature conversions (`50 km to mi`, `25 c na f`). Tap or press Enter to copy with toast and haptic feedback.
+- **Offline calculator, units, currency, notes & timers** — safe math expressions (`12*(3+4)`, `^`, `%`, comma decimals), length/mass/temperature conversions (`50 km to mi`, `25 c na f`), opt-in currency conversion (`100 usd pln`, cached ECB / Frankfurter rates), instant local quick notes (`+buy milk`, `notes` / `notatki`), and inline timer/alarm creation (`timer 5m`, `alarm 7:30`). Tap or press Enter to copy or execute.
+- **Search bangs, in-app shortcuts & browser URLs** — jump straight into searches with `!g`, `!yt`, `!m`, `!w`, `!gh` (plus your own custom bangs), search native Android app shortcuts directly, and pin custom browser/web URL shortcuts (including browser "Add to Home screen").
 - **Spotlight quick system actions** — flashlight (zero-permission `CameraManager.setTorchMode` toggle with live ON/OFF badge), Wi-Fi, Bluetooth, battery, sound & volume, display & brightness, apps and phone system settings, matched in Polish and English.
-- **Opt-in universal sources** — **Contacts** (fuzzy name + phone-digit search, up to 4 results with inline Call / SMS / WhatsApp, memory-only cache) and **Local Files** (SAF selected folders or all-files mode, max 4 levels / 3,000 files, file-type icons, parent folder, size, opened via SAF or `FileProvider`).
+- **Opt-in universal sources** — **Contacts** (fuzzy name + phone-digit search, up to 4 results with inline Call / SMS / WhatsApp, memory-only cache), **Calendar events** (search upcoming local events directly in spotlight) and **Local Files** (SAF selected folders or all-files mode, max 4 levels / 3,000 files, file-type icons, parent folder, size, opened via SAF or `FileProvider`).
 - **Web fallback** — DuckDuckGo, Google, Startpage, Brave Search or Off; a web search row sits above local results or at index `0` when nothing matches locally.
 
 ### 🏡 Calm Home Screen & At a Glance
@@ -116,7 +135,8 @@ Get the signed **`typeway-v<version>-github-release.apk`** from the [latest GitH
 - **Per-widget heights & smooth swipes** — every widget keeps its own height, with smart defaults derived from provider metadata (92–220 dp) and independent **Compact / Medium / Large / XL** chips (92 / 136 / 184 / 236 dp) in **Settings → Home Screen & Widgets → Widgets** alongside reorder/remove. Swiping animates smoothly between page heights, always clamped inside the measured vertical budget so neither Favorites nor the Search bar ever clip. Legacy widgets without an individual height fall back to the previous global setting.
 - **Lower, closer-to-apps placement** — choose **Above Favorites** or **Below Favorites** (default: below, directly under your apps near the search bar) in **Settings → Home Screen & Widgets**, alongside the legacy fallback height, widget reorder/remove and add-widget controls.
 - **Zero-clipping height-aware layout** — `BoxWithConstraints` above the search bar + IME guarantees the search bar, Favorites (1 or 2 rows), compacted At a Glance and the clamped media & widget panel never overlap or clip.
-- **Horizontal favorites & folders** — frameless dock anchored above the search bar with 1 or 2 fully intact rows (`LazyHorizontalGrid`), horizontal scrolling, a tiny overflow indicator, configurable icon size (32–56 dp), 4/5/6 columns, labels on/off, or compact pills. Folders open a Material 3 sheet with quick launch and inline editing; long-press menus surface native App Shortcuts first.
+- **Horizontal favorites, folders & text-only dock** — frameless dock anchored above the search bar with 1 or 2 fully intact rows (`LazyHorizontalGrid`), horizontal scrolling, a tiny overflow indicator, configurable icon size (32–56 dp), 4/5/6 columns, labels on/off, compact pills, or a minimalist **Text-only** mode. Folders open a Material 3 sheet with quick launch and inline editing; long-press menus surface native App Shortcuts, one-tap pinning, per-app usage alerts, rename/custom icon and direct Uninstall.
+- **Home rotation lock & adaptive landscape** — keep Home locked to portrait by default or turn off the lock for an adaptive two-pane landscape layout on phones and foldables/tablets.
 - **Gentle first-run onboarding** — skippable 3-step guide (welcome + default launcher, starter favorites picker, optional Open-Meteo city), replayable from Settings → About Typeway.
 - **Standalone "Typeway Settings" app icon** — open Settings from any Android app drawer, the APK installer's Open button, Typeway search (`settings` / `ustawienia`) or the A–Z drawer.
 
@@ -126,13 +146,15 @@ Get the signed **`typeway-v<version>-github-release.apk`** from the [latest GitH
 - **Appearance controls** — App theme (System / Light / Dark), **AMOLED True Black** mode with pure black backgrounds and deepened containers, localized circular palette swatches with active checkmarks.
 - **External Android icon packs** — supports standard `appfilter.xml` packs discovered through ADW, Nova, Go, LauncherPro and TeslaUnread theme intents, parsed from `res/xml` or `assets/`, with LRU-cached icons, package fallbacks and automatic reversion when a pack is uninstalled.
 - **Material You themed icons** — on Android 13+, apps with a monochrome adaptive-icon layer are tinted with the active palette's `primaryContainer` / `onPrimaryContainer`; other apps keep their normal icon.
-- **Multi-profile & Samsung Dual Messenger** — enumerates all `UserManager` profiles, applies work-profile / cloned-app badges, stores profile-aware keys (`#user:<serial>`), and launches apps, shortcuts and favorites on the exact profile — while existing favorites, aliases and backups remain backward compatible.
+- **Adaptive icon shapes, custom app names/icons & frosted glass** — mask adaptive icons to Circle, Squircle, Rounded Square, Teardrop or Pebble, rename any app or assign a custom icon, and enable subtle Android 12+ real window frosted-glass blur on the search bar and sheets.
+- **Notification badges, mindful pause & usage alerts** — optional live notification count badges on app icons, a calm 3–5 s breathing pause overlay before opening selected distracting apps, and opt-in per-app **Usage Time Notifications** firing after **5, 15, 30 and 60 minutes** of foreground use.
+- **Multi-profile, Samsung Dual Messenger & Android 15+ badges** — enumerates all `UserManager` profiles, applies work-profile / cloned-app badges, shows clear badges for Android 15+ archived/suspended apps, stores profile-aware keys (`#user:<serial>`), and launches apps, shortcuts and favorites on the exact profile — while existing favorites, aliases and backups remain backward compatible.
 
 ### 🖐️ One-Handed Ergonomics & Data Ownership
 
-- **Reliable swipe-down notification shade** — swipe down on idle Home to expand notifications (Accessibility global action when enabled, reflection fallback otherwise, or a friendly Snackbar whose action deep-links straight to **Settings → Gestures & Permissions**). Optional **double-tap Home to lock the screen** (Android 9+, using the Typeway Accessibility service) with a clear toggle and guidance dialog.
+- **One-handed gestures & Favorite swipe-up** — swipe down on idle Home for notifications, swipe up for A–Z, optional **double-tap to lock** (Android 9+ via Accessibility), customizable **Home swipe left / swipe right** actions, and optional **swipe up on any Favorite icon** to launch a secondary app or action.
 - **Calm categorized Settings** — a clean hub with seven focused sub-screens grouped into *Personalization & Experience* (Appearance & Colors, Home Screen & Widgets, Search & Keyboard, App List (A–Z) & Hidden Apps) and *System & App* (Gestures & Permissions, Backup & Updates, About Typeway), unified typography, AMOLED-friendly cards (`#121212`), dynamic one-line summaries, deep links from Snackbars/update banners, and Android 15/16 **Restricted Settings** accessibility guidance with one-tap **Open Typeway App Info**.
-- **Fast A–Z drawer** — starts immediately at the first alphabetical section; instant zero-slop alphabet rail (44 dp standard / 58 dp large touch zone, 10 dp edge breathing room, nearest-section snapping, floating letter bubble, crisp `CLOCK_TICK` haptics, right/left side setting) with a bottom `★` quick-jump anchor; swipe-up-to-open gesture. The optional **Recently installed** (default) or **Most used** section (5–8 apps) lives at the very bottom below **Z** with A–Z-style header, subtle divider, install-date subtitles and the same long-press menu. Every A–Z row supports long-press for the complete shared app menu (shortcuts, favorites, folders, aliases, hide, app info and **Uninstall** for non-system apps), updating the list live. Opening the A–Z drawer **always** clears search focus and dismisses any third-party keyboard until you return to Home.
+- **Fast A–Z drawer & automatic categories** — starts immediately at the first alphabetical section with optional automatic category filter tabs (*All, Social, Games, Media, Tools, Finance, Productivity, System*); instant zero-slop alphabet rail (44 dp standard / 58 dp large touch zone, 10 dp edge breathing room, nearest-section snapping, floating letter bubble, crisp `CLOCK_TICK` haptics, right/left side setting) with a bottom `★` quick-jump anchor; swipe-up-to-open gesture. The optional **Recently installed** (default) or **Most used** section (5–8 apps) lives at the very bottom below **Z** with A–Z-style header, subtle divider, install-date subtitles and the same long-press menu. Every A–Z row supports long-press for the complete shared app menu (shortcuts, favorites, folders, aliases, rename/icon, usage alerts, hide, app info and **Uninstall** for non-system apps), updating the list live. Opening the A–Z drawer **always** clears search focus and dismisses any third-party keyboard until you return to Home.
 - **Keyboard ergonomics** — auto-focus keyboard on resume, configurable hide/show behavior, hide while scrolling results, automatic keyboard dismissal in the A–Z drawer (search focus suppressed while open), clear-search-on-app-launch toggle, Enter-launches-top-result toggle and system Home-button action that always closes overlays and by default resets search + raises the keyboard (or Open A–Z Drawer / Nothing).
 - **Gentle voluntary support reminder** — a warm pastel card after 2 days (no checkbox), a second prompt after ~90 days or quarterly with **Never show again**, locale-ordered Suppi.pl / Ko-fi buttons, and a 3-second close cooldown; never shown during onboarding, search or overlays, and the opt-out travels with backups.
 - **Tactile haptic feedback** — subtle `CLOCK_TICK` / `CONTEXT_CLICK` / `CONFIRM` haptics for A–Z rail letters, folder open/close, calculator copy, flashlight toggle and long-press menus, with a global toggle.
@@ -156,15 +178,19 @@ Network access is used only for features you choose to enable or trigger: weathe
 | Permission | Required / Opt-In | Exact on-device purpose |
 | --- | --- | --- |
 | `QUERY_ALL_PACKAGES` | **Required** | Lists installed launchable apps, labels, icons, shortcuts and external icon packs across user profiles so they appear in search, favorites and the A–Z drawer. Never uploaded. |
-| `INTERNET` | **Required** (online features only) | Fetches Open-Meteo / MET Norway weather and city search results when weather is enabled, and checks/downloads GitHub release updates when you tap **Check for updates**. No ads or analytics endpoints. |
-| `REQUEST_INSTALL_PACKAGES` | **Opt-In** | Hands a user-downloaded update APK to Android's package installer. Android separately asks you to allow "Install unknown apps" for Typeway. |
-| `READ_CALENDAR` | **Opt-In** | Reads local calendar events for the next 48 hours to show the next 1–2 events in At a Glance. Requested only when **Show Calendar Events** is enabled; events are never uploaded or persisted by Typeway. |
+| `INTERNET` | **Required** (online features only) | Fetches Open-Meteo / MET Norway weather and city search results when weather is enabled, cached ECB / Frankfurter currency rates when currency conversion is enabled, and checks/downloads GitHub release updates when you tap **Check for updates**. No ads or analytics endpoints. |
+| `REQUEST_INSTALL_PACKAGES` | **Opt-In** (`github` flavor only) | Hands a user-downloaded update APK to Android's package installer. Android separately asks you to allow "Install unknown apps" for Typeway. Never declared in the Galaxy Store flavor. |
+| `REQUEST_DELETE_PACKAGES` | **Required** (normal; system confirmation) | Launches Android's system uninstall dialog when you tap **Uninstall** in an app's long-press menu. Android always asks for explicit user confirmation. |
+| `SET_ALARM` | **Required** (normal; no runtime prompt) | Passes inline `timer` and `alarm` search commands directly to your system Clock app. |
+| `READ_CALENDAR` | **Opt-In** | Reads local calendar events for At a Glance (next 48 hours) and optional calendar search. Requested only when enabled; events are never uploaded or persisted by Typeway. |
 | `ACCESS_COARSE_LOCATION` | **Opt-In** | Reads coarse device location for automatic weather only when **My location** is selected; sent only as coordinates to the chosen weather provider. Manual city search needs no location permission. |
 | `READ_CONTACTS` | **Opt-In** | Searches local contacts by fuzzy name and phone digits with inline Call / SMS / WhatsApp actions. Requested only when **Search Contacts** is enabled; contacts are cached in memory only. |
+| `POST_NOTIFICATIONS` | **Opt-In** (Android 13+) | Posts local on-device alerts for optional per-app **Usage Time Notifications** (5, 15, 30 and 60 min). Requested only when you enable usage reminders. |
+| `PACKAGE_USAGE_STATS` | **Opt-In** (system Usage Access) | Measures foreground time for apps where you explicitly enabled **Usage Time Notifications**. Never stored off-device or uploaded. |
 | `USE_BIOMETRIC` | **Required** (normal install-time; no runtime prompt) | Enables Android's framework `BiometricPrompt` for the optional hidden-apps biometric/device-credential lock. Authentication and biometric data stay inside Android's system prompt; the protection is off by default. |
 | `MANAGE_EXTERNAL_STORAGE` | **Opt-In** | Powers the **All local files** search mode (direct GitHub APK build) only after you select it and grant access in system settings. Indexes up to 4 directory levels / 3,000 files in memory, skipping hidden dot-folders and `Android/`. SAF **Selected folders** mode requires no broad storage permission. |
 | `READ_EXTERNAL_STORAGE` (`maxSdkVersion="32"`) | **Opt-In** | Legacy storage permission for **All local files** mode on Android 8–12 (API 26–32). Not requested on Android 13+. |
-| `BIND_NOTIFICATION_LISTENER_SERVICE` | **Opt-In** (system Notification Access) | Guards `TypewayNotificationListenerService`; you must grant Notification Access in system settings. Used for the optional **Now Playing** media controls (`MediaSessionManager` active sessions) and permission status. Notification content is never stored or uploaded. |
+| `BIND_NOTIFICATION_LISTENER_SERVICE` | **Opt-In** (system Notification Access) | Guards `TypewayNotificationListenerService`; you must grant Notification Access in system settings. Used for the optional **Now Playing** media controls (`MediaSessionManager` active sessions) and in-memory notification badge counts per package. Notification content is never stored or uploaded. |
 | `BIND_ACCESSIBILITY_SERVICE` | **Opt-In** (system Accessibility settings) | Guards `TypewayAccessibilityService` for reliable swipe-down notification-shade expansion (`GLOBAL_ACTION_NOTIFICATIONS`) and optional lock-screen / notification-shade gestures. Declared with `canRetrieveWindowContent="false"` — Typeway never reads screen content. |
 
 > **No `CAMERA` permission is declared:** the flashlight quick action toggles the rear torch with `CameraManager.setTorchMode()` (zero camera permission on Android 6+). Backup & Restore uses SAF, so no storage permission is needed for backups.
@@ -197,7 +223,7 @@ Only features that need a permission ask for it, at the moment you enable them. 
 Yes. Apps from all available user profiles are listed with work/cloned badges, launch and shortcuts target the exact profile, and favorites/aliases/hidden-app keys remain backward compatible with older local data and backups.
 
 **What is the current version?**
-Source version **`1.1.0`** (`versionCode = 14`). The Latest Release badge at the top always reflects the newest published GitHub Release.
+Source version **`1.2.1`** (`versionCode = 16`). The Latest Release badge at the top always reflects the newest published GitHub Release.
 
 ---
 

@@ -9,7 +9,7 @@
   // ---------------------------------------------------------------------------------------
   const body = document.body;
   const REPO = body.dataset.repo || 'Filmowca/Typeway-Launcher';
-  const FALLBACK_VERSION = body.dataset.fallbackVersion || '1.0.0';
+  const FALLBACK_VERSION = body.dataset.fallbackVersion || '1.2.1';
   const RELEASES_URL = 'https://github.com/' + REPO + '/releases';
   const LATEST_RELEASE_URL = RELEASES_URL + '/latest';
   const PALETTES = ['sage', 'lavender', 'peach', 'sky', 'sand', 'blush', 'monochrome'];
@@ -26,6 +26,7 @@
       'brand.subtitle': 'Launcher',
       'nav.aria': 'Main navigation',
       'nav.demo': 'Live demo',
+      'nav.video': 'Video',
       'nav.features': 'Features',
       'nav.showcase': 'Screenshots',
       'nav.install': 'Install',
@@ -50,7 +51,7 @@
 
       'hero.eyebrow': 'Source-Available — Free for Personal Use (All Rights Reserved)',
       'hero.tagline': 'Fast, private, keyboard-first Android launcher',
-      'hero.lead': 'Everything one thumb away: bottom-up spotlight search, an offline calculator, zero-permission quick actions, a transparent swipeable widget stack, horizontal favorites, an instant A–Z rail and handcrafted Material You palettes. No ads, no trackers, no paywalls — your data stays on your device.',
+      'hero.lead': 'Everything one thumb away: bottom-up spotlight search with bangs, shortcuts, quick notes and currency conversion, a unified media & widget panel, mindful pause & usage alerts, custom icon shapes, frosted glass, gestures and Material You palettes. No ads, no trackers, no paywalls — your data stays on your device.',
       'hero.download': 'Download Latest APK',
       'hero.obtainium': 'Add to Obtainium',
       'hero.github': 'View on GitHub',
@@ -59,7 +60,7 @@
       'hero.badgeAds': 'Zero Ads',
       'hero.badgeLocal': 'Local-Only',
       'hero.badgeSigned': 'Signed Releases',
-      'hero.versionLine': 'Source version 1.0.0 (versionCode 13) · Android 8.0+',
+      'hero.versionLine': 'Source version 1.2.1 (versionCode 16) · Android 8.0+',
       'hero.allReleases': 'All releases',
       'release.assetMeta': '{tag} · {file} · {size}',
       'release.assetMetaNoSize': '{tag} · {file}',
@@ -171,25 +172,43 @@
       'app.journal': 'Journal',
       'app.vault': 'Vault',
 
+      'video.kicker': 'Official promo video',
+      'video.title': 'See Typeway in action',
+      'video.lead': "Watch a quick tour of Typeway's keyboard-first flow — from instant bottom-up search, bangs and quick tools to a calm, distraction-free Home screen.",
+      'video.playerAria': 'Typeway Launcher promotional video',
+      'video.fallbackLink': 'Download promo video (MP4)',
+      'video.caption': '9:16 vertical · 1080×1920 · local MP4 (zero YouTube trackers)',
+      'video.point1': 'Instant search — apps, bangs (!yt, !m), calendar, contacts, notes & currency',
+      'video.point2': 'Mindful focus — breathing pause, 5/15/30/60 min usage alerts & notification badges',
+      'video.point3': 'Your style — Material You, 6 pastels, icon shapes, text-only dock & frosted glass',
+      'video.point4': 'One-handed ergonomics — swipe gestures, rotation lock & 100% local-only privacy',
+      'video.openDirect': 'Open video (MP4)',
+
       'features.kicker': 'Built for thumbs, tuned for privacy',
       'features.title': "Everything you need on Home — nothing you don't",
       'features.lead': 'A keyboard-first launcher that stays fast, quiet and completely local. Every feature is unlocked free for personal use.',
-      'features.search.title': 'Bottom-up spotlight search',
-      'features.search.desc': 'The #1 match sits right above the keyboard — highlighted with an Enter hint — while results stack upward. Polish diacritics, acronyms, typo tolerance, aliases and local frecency included.',
-      'features.calc.title': 'Offline calculator & quick actions',
-      'features.calc.desc': 'Evaluate math and unit conversions offline, or toggle the flashlight with zero camera permission. Wi-Fi, Bluetooth, battery, sound and display actions are one search away.',
-      'features.home.title': 'Zero-clipping calm Home',
-      'features.home.desc': 'A height-aware layout keeps the search bar and horizontal favorites (1 or 2 rows) fully intact while a unified transparent media & widget panel clamps smoothly to the space left.',
-      'features.aToZ.title': 'Instant A–Z rail & drawer',
-      'features.aToZ.desc': 'Touch any letter and jump instantly — no drag delay. A wider touch zone, nearest-section snapping, floating letter bubble, right/left placement and a Recently installed strip keep every app close.',
-      'features.themes.title': 'Material You, pastels & AMOLED',
-      'features.themes.desc': 'Follow wallpaper colors on Android 12+, pick one of six handcrafted pastel palettes or Monochrome, choose Light / Dark / System and switch on AMOLED true black for OLED displays.',
+      'features.search.title': 'Bottom-up spotlight search & bangs',
+      'features.search.desc': 'The #1 match sits right above the keyboard with Polish diacritics, acronyms, typo tolerance, aliases, frecency, search bangs (!g, !yt, !m, !w, !gh), in-app shortcuts, browser shortcuts and calendar search.',
+      'features.calc.title': 'Calculator, currency, notes & timers',
+      'features.calc.desc': 'Evaluate math and unit conversions offline, convert currencies (cached ECB rates), save quick notes (+note), set timers & alarms (timer 5m, alarm 7:30) or toggle the flashlight with zero camera permission.',
+      'features.home.title': 'Calm Home, media panel & landscape',
+      'features.home.desc': 'Height-aware Home keeps the search bar and horizontal favorites (1–2 rows) intact while a swipeable Now Playing & widget panel animates per-widget heights. Supports Home rotation lock and adaptive landscape.',
+      'features.aToZ.title': 'Instant A–Z rail & app categories',
+      'features.aToZ.desc': 'Touch any letter for zero-delay jumps with floating bubble, right/left rail, optional automatic category tabs (Games, Social, Tools…), Recently installed / Most used below Z, and direct app uninstall.',
+      'features.wellbeing.title': 'Badges, mindful pause & usage alerts',
+      'features.wellbeing.desc': 'See live notification count dots on icons, enable an optional 3–5 s breathing pause before distracting apps, and turn on per-app usage notifications firing after 5, 15, 30 and 60 minutes.',
+      'features.themes.title': 'Material You, icon shapes & frosted glass',
+      'features.themes.desc': 'Dynamic wallpaper colors, 6 pastel palettes, Monochrome & AMOLED true black, external icon packs, adaptive icon shapes (circle, squircle, teardrop…), text-only favorites, per-app rename/custom icons and Android 12+ blur.',
+      'features.gestures.title': 'One-handed gestures & swipe actions',
+      'features.gestures.desc': 'Swipe down for notifications, swipe up for A–Z, double-tap to lock, configure Home swipe left/right actions and swipe up on any Favorite icon to launch a secondary app or action.',
+      'features.profiles.title': 'Work profiles, web shortcuts & Android 15+',
+      'features.profiles.desc': 'Full Work Profile & Samsung Dual Messenger support, one-tap native & browser URL shortcut pinning, versioned local JSON Backup & Restore via SAF, and Android 15+ archived/suspended app badges.',
       'features.privacy.title': 'Private, local-first by design',
-      'features.privacy.desc': 'No ads, trackers, analytics, telemetry or cloud account. Settings, usage and backups stay in local DataStore/JSON; contacts and file indexes live in memory only. Sensitive permissions are strictly opt-in.',
+      'features.privacy.desc': 'No ads, trackers, analytics, telemetry or cloud account. Settings, notes, usage and backups stay in local DataStore/JSON; contacts, calendar and file indexes live in memory only. Sensitive permissions are strictly opt-in.',
 
       'showcase.kicker': 'A quick look',
       'showcase.title': "Designed to feel calm, built to stay out of the way",
-      'showcase.lead': 'Real Typeway v1.0.0 screenshots captured on device. Regenerate all framed EN/PL visuals and the showcase strip with python3 scripts/frame_screenshots.py.',
+      'showcase.lead': 'Real Typeway screenshots captured on device. Regenerate all framed EN/PL visuals and the showcase strip with python3 scripts/frame_screenshots.py.',
       'shots.home.title': 'Home',
       'shots.home.desc': 'At a Glance, horizontal favorites, search bar & SwiftKey keyboard',
       'shots.search.title': 'Spotlight search',
@@ -238,7 +257,7 @@
       'footer.privacy': 'Privacy Policy',
       'footer.licenseTitle': 'License',
       'footer.licenseText': 'Free for Personal Use — All Rights Reserved © 2026 Filmowca. Source code is published for transparency and security inspection only; copying, modification, redistribution and commercial use require prior written permission.',
-      'footer.built': 'Built with Kotlin & Material 3 · Android 8.0+ · v1.0.0',
+      'footer.built': 'Built with Kotlin & Material 3 · Android 8.0+ · v1.2.1',
       'footer.noTrackers': 'No cookies · No analytics · No trackers'
     },
     pl: {
@@ -248,6 +267,7 @@
       'brand.subtitle': 'Launcher',
       'nav.aria': 'Nawigacja główna',
       'nav.demo': 'Demo',
+      'nav.video': 'Wideo',
       'nav.features': 'Funkcje',
       'nav.showcase': 'Zrzuty ekranu',
       'nav.install': 'Instalacja',
@@ -272,7 +292,7 @@
 
       'hero.eyebrow': 'Source-Available — Free for Personal Use (All Rights Reserved)',
       'hero.tagline': 'Szybki, prywatny launcher z klawiaturą zawsze pod kciukiem',
-      'hero.lead': 'Wszystko na wyciągnięcie kciuka: wyszukiwanie od dołu pod klawiaturą, kalkulator offline, szybkie akcje bez uprawnień, przezroczysty przesuwany stos widżetów, poziome ulubione, natychmiastowy pasek A–Z i ręcznie dobrane palety Material You. Bez reklam, trackerów i paywalli — Twoje dane zostają na urządzeniu.',
+      'hero.lead': 'Wszystko na wyciągnięcie kciuka: wyszukiwanie od dołu ze skrótami (!yt, !m), notatkami i walutami, zunifikowany panel multimediów i widżetów, pauza uważności i alerty czasu, kształty ikon, matowe szkło, gesty i palety Material You. Bez reklam, trackerów i paywalli — Twoje dane zostają na urządzeniu.',
       'hero.download': 'Pobierz najnowszy APK',
       'hero.obtainium': 'Dodaj w Obtainium',
       'hero.github': 'Zobacz na GitHub',
@@ -281,7 +301,7 @@
       'hero.badgeAds': 'Zero reklam',
       'hero.badgeLocal': 'Tylko lokalnie',
       'hero.badgeSigned': 'Podpisane wydania',
-      'hero.versionLine': 'Wersja źródeł 1.0.0 (versionCode 13) · Android 8.0+',
+      'hero.versionLine': 'Wersja źródeł 1.2.1 (versionCode 16) · Android 8.0+',
       'hero.allReleases': 'Wszystkie wydania',
       'release.assetMeta': '{tag} · {file} · {size}',
       'release.assetMetaNoSize': '{tag} · {file}',
@@ -393,25 +413,43 @@
       'app.journal': 'Dziennik',
       'app.vault': 'Sejf',
 
+      'video.kicker': 'Oficjalny materiał promocyjny',
+      'video.title': 'Zobacz Typeway w akcji',
+      'video.lead': 'Obejrzyj krótki przegląd Typeway w praktyce — od błyskawicznego wyszukiwania od dołu, skrótów i szybkich narzędzi po spokojny, minimalistyczny ekran główny.',
+      'video.playerAria': 'Materiał wideo promujący Typeway Launcher',
+      'video.fallbackLink': 'Pobierz wideo promocyjne (MP4)',
+      'video.caption': 'Pionowe 9:16 · 1080×1920 · nagranie EN · lokalny plik MP4 (zero trackerów YouTube)',
+      'video.point1': 'Błyskawiczne wyszukiwanie — apki, skróty (!yt, !m), kalendarz, kontakty, notatki i waluty',
+      'video.point2': 'Świadomy fokus — pauza oddechowa, alerty czasu 5/15/30/60 min i kropki powiadomień',
+      'video.point3': 'Twój styl — Material You, 6 pasteli, kształty ikon, tryb tekstowy i matowe szkło',
+      'video.point4': 'Ergonomia jednej ręki — gesty przesunięcia, blokada obrotu i 100% prywatności lokalnie',
+      'video.openDirect': 'Otwórz wideo (MP4)',
+
       'features.kicker': 'Zaprojektowany pod kciuk, utwardzony pod prywatność',
       'features.title': 'Wszystko, czego potrzebujesz na pulpicie — i nic zbędnego',
       'features.lead': 'Launcher stawiający klawiaturę na pierwszym miejscu: szybki, cichy i w pełni lokalny. Każda funkcja odblokowana za darmo do użytku osobistego.',
-      'features.search.title': 'Wyszukiwanie od dołu pod kciukiem',
-      'features.search.desc': 'Najlepszy wynik #1 jest tuż nad klawiaturą — podświetlony z podpowiedzią Enter — a pozostałe układają się w górę. Polskie znaki, akronimy, tolerancja literówek, aliasy i lokalna frekwencja.',
-      'features.calc.title': 'Kalkulator offline i szybkie akcje',
-      'features.calc.desc': 'Licz działania i przeliczaj jednostki offline albo przełącz latarkę bez uprawnienia do kamery. Wi-Fi, Bluetooth, bateria, dźwięk i wyświetlacz są jedno wyszukanie stąd.',
-      'features.home.title': 'Spokojny pulpit bez przycinania',
-      'features.home.desc': 'Układ uwzględniający wysokość utrzymuje pasek wyszukiwania i poziome ulubione (1 lub 2 rzędy) w całości, a przezroczysty przesuwany stos widżetów płynnie dopasowuje się do wolnego miejsca.',
-      'features.aToZ.title': 'Natychmiastowy pasek A–Z i lista',
-      'features.aToZ.desc': 'Dotknij litery i przeskocz od razu — bez progu ruchu. Szersza strefa dotyku, przyciąganie do najbliższej sekcji, pływająca bańka z literą, prawa/lewa strona i pasek Ostatnio zainstalowane.',
-      'features.themes.title': 'Material You, pastele i AMOLED',
-      'features.themes.desc': 'Kolory tapety na Androidzie 12+, sześć ręcznie dobranych palet pastelowych lub Monochrom, wybór Jasny / Ciemny / Systemowy oraz AMOLED — prawdziwa czerń dla ekranów OLED.',
+      'features.search.title': 'Wyszukiwanie od dołu i skróty (!bangs)',
+      'features.search.desc': 'Najlepszy wynik #1 tuż nad klawiaturą — polskie znaki, akronimy, literówki, aliasy, frekwencja, skróty (!g, !yt, !m, !w, !gh), skróty wewnątrz aplikacji, skróty przeglądarki i wydarzenia kalendarza.',
+      'features.calc.title': 'Kalkulator, waluty, notatki i minutniki',
+      'features.calc.desc': 'Licz działania i przeliczaj jednostki offline, przeliczaj waluty (buforowane kursy EBC), zapisuj szybkie notatki (+notatka), ustawiaj minutniki i alarmy (timer 5m, budzik 7:30) lub włącz latarkę bez uprawnienia kamery.',
+      'features.home.title': 'Spokojny pulpit, panel multimediów i poziom',
+      'features.home.desc': 'Układ uwzględniający wysokość zachowuje pasek wyszukiwania i poziome ulubione (1–2 rzędy), a panel Teraz odtwarzane i widżetów płynnie animuje indywidualne wysokości. Obsługuje blokadę obrotu i układ poziomy.',
+      'features.aToZ.title': 'Natychmiastowy pasek A–Z i kategorie',
+      'features.aToZ.desc': 'Dotknij litery bez opóźnienia z pływającą bańką, wyborem strony paska, opcjonalnymi zakładkami kategorii (Gry, Społeczność, Narzędzia…), sekcją Ostatnio zainstalowane / Najczęściej używane pod Z i bezpośrednim odinstalowaniem.',
+      'features.wellbeing.title': 'Kropki powiadomień, pauza i alerty czasu',
+      'features.wellbeing.desc': 'Podgląd liczby powiadomień na ikonach, opcjonalna 3–5 s pauza oddechowa przed rozpraszającymi aplikacjami oraz przypomnienia o czasie korzystania po 5, 15, 30 i 60 minutach.',
+      'features.themes.title': 'Material You, kształty ikon i matowe szkło',
+      'features.themes.desc': 'Dynamiczne kolory tapety, 6 palet pastelowych, Monochrom i AMOLED, paczki ikon, kształty adaptacyjne (koło, squircle, łezka…), tekstowe ulubione, własne nazwy/ikony aplikacji oraz rozmycie tła Android 12+.',
+      'features.gestures.title': 'Gesty jednej ręki i akcje przesunięcia',
+      'features.gestures.desc': 'Przesuń w dół po powiadomienia, w górę po listę A–Z, stuknij dwukrotnie, aby zablokować ekran, ustaw gesty w lewo/prawo na pulpicie oraz gest w górę na wybranej ikonie Ulubionych.',
+      'features.profiles.title': 'Profile służbowe, skróty WWW i Android 15+',
+      'features.profiles.desc': 'Pełna obsługa Profilu służbowego i Samsung Dual Messenger, przypinanie skrótów natywnych i stron WWW, lokalna kopia JSON przez SAF oraz oznaczenia aplikacji zarchiwizowanych i wstrzymanych na Androidzie 15+.',
       'features.privacy.title': 'Prywatny i lokalny od podstaw',
-      'features.privacy.desc': 'Bez reklam, trackerów, analityki, telemetrii i kont w chmurze. Ustawienia, użycie i kopie zostają w lokalnym DataStore/JSON; kontakty i indeks plików żyją tylko w pamięci. Wrażliwe uprawnienia są wyłącznie opcjonalne.',
+      'features.privacy.desc': 'Bez reklam, trackerów, analityki, telemetrii i kont w chmurze. Ustawienia, notatki, użycie i kopie zostają w lokalnym DataStore/JSON; kontakty, kalendarz i indeks plików żyją tylko w pamięci. Wrażliwe uprawnienia są opcjonalne.',
 
       'showcase.kicker': 'Szybki rzut oka',
       'showcase.title': 'Spokojny wizualnie, zaprojektowany, by nie przeszkadzać',
-      'showcase.lead': 'Prawdziwe zrzuty Typeway v1.0.0 z urządzenia. Wygeneruj ponownie wszystkie obramowane grafiki EN/PL oraz pasek prezentacyjny przez python3 scripts/frame_screenshots.py.',
+      'showcase.lead': 'Prawdziwe zrzuty Typeway z urządzenia. Wygeneruj ponownie wszystkie obramowane grafiki EN/PL oraz pasek prezentacyjny przez python3 scripts/frame_screenshots.py.',
       'shots.home.title': 'Pulpit',
       'shots.home.desc': 'At a Glance, poziome ulubione, pasek wyszukiwania i klawiatura SwiftKey',
       'shots.search.title': 'Wyszukiwanie',
@@ -460,7 +498,7 @@
       'footer.privacy': 'Polityka prywatności',
       'footer.licenseTitle': 'Licencja',
       'footer.licenseText': 'Free for Personal Use — All Rights Reserved © 2026 Filmowca. Kod źródłowy publikujemy wyłącznie dla przejrzystości i weryfikacji bezpieczeństwa; kopiowanie, modyfikowanie, rozpowszechnianie i użycie komercyjne wymagają uprzedniej pisemnej zgody.',
-      'footer.built': 'Zbudowane w Kotlinie i Material 3 · Android 8.0+ · v1.0.0',
+      'footer.built': 'Zbudowane w Kotlinie i Material 3 · Android 8.0+ · v1.2.1',
       'footer.noTrackers': 'Bez ciasteczek · Bez analityki · Bez trackerów'
     }
   };
@@ -623,7 +661,7 @@
   const npToggle = document.getElementById('npToggle');
   const npPrev = document.getElementById('npPrev');
   const npNext = document.getElementById('npNext');
-  const downloadBtn = document.getElementById('downloadBtn');
+  const downloadBtns = Array.from(document.querySelectorAll('[data-release-download]'));
   const releaseMetaText = document.getElementById('releaseMetaText');
   const demoChips = document.getElementById('demoChips');
   const langButtons = Array.from(document.querySelectorAll('[data-lang]'));
@@ -875,10 +913,22 @@
   // ---------------------------------------------------------------------------------------
   function pickSignedReleaseAsset(assets) {
     if (!Array.isArray(assets)) return null;
+    const isValid = function (name) {
+      return !/unsigned|debug|galaxy/i.test(name);
+    };
     return assets.find(function (asset) {
       const name = String(asset.name || '');
-      return /-release\.apk$/i.test(name) && !/unsigned|debug/i.test(name);
+      return /-github-release\.apk$/i.test(name) && isValid(name);
+    }) || assets.find(function (asset) {
+      const name = String(asset.name || '');
+      return /-release\.apk$/i.test(name) && isValid(name);
     }) || null;
+  }
+
+  function setDownloadHref(url) {
+    downloadBtns.forEach(function (btn) {
+      btn.href = url;
+    });
   }
 
   function renderReleaseMeta() {
@@ -900,7 +950,7 @@
 
   function fetchLatestRelease() {
     state.release = { status: 'loading' };
-    if (downloadBtn) downloadBtn.href = LATEST_RELEASE_URL;
+    setDownloadHref(LATEST_RELEASE_URL);
     renderReleaseMeta();
     if (!window.fetch) {
       state.release = { status: 'error' };
@@ -924,16 +974,16 @@
           size: Number(asset.size || 0),
           url: String(asset.browser_download_url)
         };
-        if (downloadBtn) downloadBtn.href = state.release.url;
+        setDownloadHref(state.release.url);
       } else {
         const url = (data && typeof data.html_url === 'string' && data.html_url) ? data.html_url : LATEST_RELEASE_URL;
         state.release = { status: 'page', tag: tag, url: url };
-        if (downloadBtn) downloadBtn.href = url;
+        setDownloadHref(url);
       }
       renderReleaseMeta();
     }).catch(function () {
       state.release = { status: 'error' };
-      if (downloadBtn) downloadBtn.href = LATEST_RELEASE_URL;
+      setDownloadHref(LATEST_RELEASE_URL);
       renderReleaseMeta();
     });
   }
